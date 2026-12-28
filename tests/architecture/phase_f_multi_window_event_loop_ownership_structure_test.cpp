@@ -7,8 +7,10 @@ namespace {
 std::string read_source(const char* path) {
   const char* root = CGPUI_SOURCE_ROOT;
   std::ifstream source((root == nullptr ? std::string{"."} : root) + "/" + path);
-  return source ? std::string{std::istreambuf_iterator<char>(source), {}}
-                : std::string{};
+  std::string text{std::istreambuf_iterator<char>(source), {}};
+  // Match the same adjacent statements in Windows and Linux worktrees.
+  std::erase(text, '\r');
+  return text;
 }
 bool contains(const std::string& text, const char* value) {
   return text.find(value) != std::string::npos;
@@ -51,6 +53,9 @@ int main() {
       !contains(ownership, "release_retired(state_->windows.retired_native_windows_)") ||
       !contains(scheduling, "collect_retired_native_windows();") ||
       !contains(run, "collect_retired_native_windows();\n  deactivate_native_additional_windows();")) return 4;
+  const auto wake = events.find("std::holds_alternative<WindowWakeupRequested>(event)");
+  if (wake == std::string::npos || wake > events.find("handle_accessibility_action_event") ||
+      !contains(manifests, "\"window_runtime_wakeup_broadcast_test.cpp\"")) return 9;
   const std::size_t inactive = events.find("record == nullptr || !record->active");
   const std::size_t menu = events.find("handle_native_menu_command_event");
   if (inactive == std::string::npos || menu == std::string::npos ||

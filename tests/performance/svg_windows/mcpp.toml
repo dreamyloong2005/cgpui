@@ -1,0 +1,36 @@
+# Two final programs: only the second entry point calls the SVG rasterizer.
+[package]
+namespace = "cgpui"
+name = "tests-svg-windows"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../../packages/app" }
+cgpui.renderer = { path = "../../../packages/renderer" }
+cgpui.ui = { path = "../../../packages/ui" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../../packages/renderer-metal" }
+
+[targets.cgpui_svg_window_driver]
+kind = "lib"
+
+[build]
+sources = ["window.cpp", "trace.cpp"]
+
+[targets.lab_bitmap_window]
+kind = "bin"
+main = "bitmap.cpp"
+
+[targets.lab_svg_window]
+kind = "bin"
+main = "vector.cpp"
+
+[test]
+discover = ["source_test.cpp"]

@@ -1,0 +1,6 @@
+import cgpui.build;
+
+int main() {
+  if (cgpui_build::target_is("linux"))
+    cgpui_build::pkg_config({"xcb", "xcb-randr"});
+}

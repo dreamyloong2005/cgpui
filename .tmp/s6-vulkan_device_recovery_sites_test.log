@@ -1,0 +1,15 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling vulkan_device_recovery_sites_test (test)
+     Running bin/vulkan_device_recovery_sites_test
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+vulkan_device_recovery_sites_test ... ok (2.36s)
+
+ test result ok. 1 passed; 0 failed; finished in 13.82s (plan 7.14s · build 4.33s · run 2.36s)

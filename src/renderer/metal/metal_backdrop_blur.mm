@@ -97,6 +97,9 @@ Result<id<MTLRenderCommandEncoder>> metal_encode_backdrop_blur(
           [[MPSImageGaussianBlur alloc] initWithDevice:state.device sigma:sigma];
       blur.edgeMode = MPSImageEdgeModeClamp;
       blur.clipRect = MTLRegionMake2D(x0, y0, x1 - x0, y1 - y0);
+      // MPS maps the destination clip origin to this source coordinate.
+      // Keep the blurred patch aligned with the scene even away from (0, 0).
+      blur.offset = MPSOffset{static_cast<NSInteger>(x0), static_cast<NSInteger>(y0), 0};
       [blur encodeToCommandBuffer:command_buffer
                     sourceTexture:scene
                destinationTexture:state.backdrop_blurred];

@@ -1,7 +1,10 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 #include "runtime_window_scale_diagnostics_internal.hpp"
 #include "runtime_window_lifetime_internal.hpp"
-
+#include "runtime_route_scope_internal.hpp"
+#include "observation/dispatch_internal.hpp"
+#include "runtime_surface_extent_internal.hpp"
 namespace cgpui {
 
 void WindowRuntime::dispatch_view_event_for_record(
@@ -13,22 +16,23 @@ void WindowRuntime::dispatch_view_event_for_record(
   }
 
   update_input_state_for_record(record, event);
-
+  RuntimeRouteScope route(record.event_route, state_->input.dispatching_view_event_);
   begin_event_route_for_record(record, event);
-  state_->input.dispatching_view_event_ = true;
-  EventResult result =
-      dispatch_record_event_through_elements(record, view, event);
-  state_->input.dispatching_view_event_ = false;
+  const EventResult result = dispatch_record_event_through_elements(record, view, event);
+  route.routed();
   finish_event_dispatch_for_record(record, result);
 }
 
 void WindowRuntime::handle_native_additional_window_event(
     WindowRuntimeId runtime_id,
     const PlatformEvent& event) {
+  // The platform may broadcast a wake to every native window. Only the root
+  // pumps the scheduler; a child must not route it as input or trigger diagnostics.
+  if (std::holds_alternative<WindowWakeupRequested>(event)) return;
   WindowRuntimeRecord* record = find_window_runtime_record(runtime_id);
-  if (record == nullptr || !record->active) {
-    return;
-  }
+  if (record == nullptr || !record->active) return;
+  detail::CallbackPause pause(state_->diagnostics);
+  detail::DispatchScope trace(state_->diagnostics.dispatch_, state_->diagnostics.observation_, runtime_id);
   const RuntimeWindowCallbackScope callback_scope(*this);
   // Actions fired while this event is handled run in this window.
   const ActionWindowScope action_window{state_->actions.action_window_runtime_id_, runtime_id};
@@ -43,11 +47,11 @@ void WindowRuntime::handle_native_additional_window_event(
     return;
   }
   View* view = find_view(record->root_view_id);
-  if (view == nullptr) {
-    return;
-  }
-  if (const auto* resized = std::get_if<WindowResized>(&event);
-      resized != nullptr) {
+  if (view == nullptr) return;
+  if (const auto* resized = std::get_if<WindowResized>(&event)) {
+    if (auto sink = state_->diagnostics.observation_.lock()) sink->resize(runtime_id);
+    const bool restoring = runtime_surface_suspended(record->framebuffer_size, record->scale);
+    if (restoring) record->redraw_scheduled = false;
     record->framebuffer_size = resized->size;
     record->viewport_size = to_logical_pixels(resized->size, resized->scale);
     record->scale = resized->scale;
@@ -57,6 +61,10 @@ void WindowRuntime::handle_native_additional_window_event(
             *record->renderer, resized->size, resized->scale);
     record_platform_diagnostic(
         window_scale_diagnostic(*resized, resize_result.has_value()));
+    if (runtime_surface_suspended(resized->size, resized->scale))
+      state_->scheduling.frame_readiness_.clear(*this, runtime_id);
+    else if (restoring && resize_result && !runtime_surface_suspended(record->framebuffer_size, record->scale))
+      request_render_for_window(runtime_id);
     if (!resize_result && !state_->scheduling.frame_readiness_.handle(
             *this, runtime_id, resize_result.error())) fail_and_quit(resize_result.error());
     return;

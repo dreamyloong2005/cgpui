@@ -10,7 +10,10 @@ namespace {
 std::string read(const char* path) {
   std::ifstream input(std::filesystem::path(CGPUI_SOURCE_ROOT) / path);
   if (!input) throw std::runtime_error(std::string("missing frame admission owner: ") + path);
-  return {std::istreambuf_iterator<char>(input), {}};
+  std::string value{std::istreambuf_iterator<char>(input), {}};
+  // Match the same two consecutive statements on LF and CRLF checkouts.
+  std::erase(value, '\r');
+  return value;
 }
 bool has(const std::string& value, const char* token) { return value.find(token) != std::string::npos; }
 void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }

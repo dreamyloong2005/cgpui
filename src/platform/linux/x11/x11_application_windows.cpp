@@ -19,8 +19,9 @@ Result<std::unique_ptr<PlatformWindow>> X11Application::create_child_window(
     return std::unexpected(x11_error(
         ErrorCode::invalid_argument, "X11 child window requires an X11 parent"));
   }
-  return create_window_with_parent(
-      descriptor, std::move(callback), static_cast<xcb_window_t>(x11->window));
+  const auto native_parent = descriptor.kind == WindowKind::floating
+      ? screen_->root : static_cast<xcb_window_t>(x11->window);
+  return create_window_with_parent(descriptor, std::move(callback), native_parent);
 }
 
 Result<std::unique_ptr<PlatformWindow>> X11Application::create_window_with_parent(

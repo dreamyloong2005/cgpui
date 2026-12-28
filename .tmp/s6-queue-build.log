@@ -1,0 +1,16 @@
+   Workspace building member 'cgpui.tests-external-image'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.renderer              ran 0.09s
+  build.mcpp cgpui.renderer-vulkan       ran 0.08s
+  build.mcpp cgpui.tests-external-image  ran 0.04s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling renderer-vulkan v0.1.0 (packages/renderer-vulkan)
+   Compiling renderer-dx12 v0.1.0 (packages/renderer-dx12)
+   Compiling renderer v0.1.0 (packages/renderer)
+   Compiling tests-external-image v0.1.0 (tests/external_image)
+   Compiling native-pass v0.1.0 (packages/native-pass)
+   Compiling external-vulkan v0.1.0 (packages/external-vulkan)
+   Compiling external-dx12 v0.1.0 (packages/external-dx12)
+
+    Finished release [optimized] in 40.48s

@@ -1,5 +1,6 @@
 #include "cgpui/ui/element_tree.hpp"
 #include "cgpui/ui/paint.hpp"
+#include "element_layer_ordering.hpp"
 #include "ui_paint_internal.hpp"
 #include "vulkan_frame_draw_order_internal.hpp"
 
@@ -249,6 +250,17 @@ int test_ui_z_order_reaches_vulkan_cursor() {
   return cursor.next().has_value() ? 15 : 0;
 }
 
+int test_equal_layer_ties() {
+  std::vector<std::unique_ptr<cgpui::Element>> children;
+  children.push_back(std::make_unique<PrimitiveElement>(TestPrimitive::rounded, 0.1F, 5));
+  children.push_back(std::make_unique<PrimitiveElement>(TestPrimitive::solid, 0.2F, -1));
+  children.push_back(std::make_unique<PrimitiveElement>(TestPrimitive::text, 0.3F, 1, 5));
+  const std::vector<const cgpui::Element*> paint{children[1].get(), children[0].get(), children[2].get()};
+  const std::vector<const cgpui::Element*> hits{paint.rbegin(), paint.rend()};
+  return cgpui::paint_ordered_children(children) == paint &&
+         cgpui::hit_test_ordered_children(children) == hits ? 0 : 16;
+}
+
 int test_structure() {
   const std::string element_core =
       read_source("include/cgpui/ui/element_core.hpp");
@@ -277,7 +289,8 @@ int test_structure() {
       !contains(element_properties, "explicit_z_index != 0") ||
       !contains(tree_paint, "std::stable_sort(") ||
       !contains(tree_paint, "element->z_order()") ||
-      !contains(child_ordering, "return lhs.index < rhs.index;") ||
+      !contains(child_ordering, "std::stable_sort(") ||
+      !contains(child_ordering, "element.z_order()") ||
       !contains(
           render_view,
           "for (const auto& command : paint_list.commands())") ||
@@ -299,5 +312,6 @@ int main() {
   if (const int result = test_ui_z_order_reaches_vulkan_cursor(); result != 0) {
     return result;
   }
+  if (const int result = test_equal_layer_ties(); result != 0) return result;
   return test_structure();
 }

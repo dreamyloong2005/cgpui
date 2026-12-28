@@ -1,0 +1,80 @@
+bin/example-scene3d/lab_scene3d bytes=10339768 scene-pass=4 scene3d=4 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=1 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/example-scene3d/lab_scene3d: OK
+bin/hello-window/hello_window bytes=10240104 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/hello-window/hello_window: OK
+bin/tests-compute/lab_compute_probe bytes=10299128 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=2 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-compute/lab_compute_probe: OK
+bin/tests-external-image/lab_external_image bytes=10450584 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=1 native-dx12=0 native-vulkan=0 external-vulkan=1 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-external-image/lab_external_image: OK
+bin/tests-filters/lab_filter_probe bytes=10287824 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=2 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+image-filter expected=1 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S4 552-count.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S4 552-weighted.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S4 552-bars.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-filters/lab_filter_probe: OK
+bin/tests-meshes/lab_mesh_probe bytes=10298376 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=2 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-meshes/lab_mesh_probe: OK
+bin/tests-native-pass/lab_native_probe bytes=10284624 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=1 native-dx12=0 native-vulkan=1 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+image-filter expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S4 552-count.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S4 552-weighted.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S4 552-bars.cgcompute expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-native-pass/lab_native_probe: OK
+bin/tests-render-graph/lab_graph_probe bytes=10418784 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=2 mesh-pass=2 compute=2 render-graph=3 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+image-filter expected=1 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S3 532-tint.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S3 532-swap.cgmesh expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S4 552-count.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S4 552-weighted.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S4 552-bars.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S5 578-copy.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK
+S5 578-swap.cggraph expected=0 target/x86_64-linux-gnu/6eb160cc49c6ffe6/bin/tests-render-graph/lab_graph_probe: OK

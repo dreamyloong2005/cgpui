@@ -1,6 +1,7 @@
 #include "x11_application_internal.hpp"
 #include "x11_window_internal.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <climits>
 #include <poll.h>
@@ -28,8 +29,11 @@ void X11Application::dispatch_wakeup() {
       timer_deadline_.reset();
     }
   }
-  for (X11Window* window : windows_) {
-    if (window != nullptr) window->wakeup_requested();
+  // A root wakeup can collect closed windows or open new ones.
+  const auto pending = windows_;
+  for (auto* window : pending) {
+    if (window && std::ranges::find(windows_, window) != windows_.end())
+      window->wakeup_requested();
   }
 }
 

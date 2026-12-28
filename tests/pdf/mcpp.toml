@@ -1,0 +1,39 @@
+[package]
+namespace = "cgpui"
+name = "tests-pdf"
+version = "0.1.0"
+
+[dependencies]
+cgpui.pdf = { path = "../../packages/pdf" }
+cgpui.pdfium = { path = "../../packages/pdfium" }
+cgpui.example-pdf = { path = "../../examples/pdf" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_pdf_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_pdf_outline_probe]
+kind = "bin"
+main = "outline_native.cpp"
+
+[targets.lab_pdf_thumbnail_probe]
+kind = "bin"
+main = "thumbnail_native.cpp"
+
+# Explicitly launched only by the isolated X11 harness; never auto-discover.
+[targets.lab_pdf_clipboard_probe]
+kind = "bin"
+main = "clipboard_x11.cpp"
+
+[test]
+discover = ["provider_test.cpp", "reader_test.cpp", "reader_suspend_test.cpp", "reader_retirement_test.cpp",
+            "fixture_test.cpp",
+            "flow_test.cpp", "reader_flow_test.cpp", "search_scan_test.cpp", "reader_search_test.cpp",
+            "search_panel_test.cpp", "pdfium_text_test.cpp", "search_highlight_test.cpp",
+            "pdfium_layer_test.cpp", "selection_range_test.cpp", "selection_input_test.cpp",
+            "reader_selection_test.cpp", "selection_keyboard_test.cpp", "selection_keyboard_tasks_test.cpp",
+            "selection_pdfium_keyboard_test.cpp", "outline_fixture_test.cpp", "reader_outline_test.cpp",
+            "pdfium_outline_test.cpp", "pdfium_outline_real_test.cpp", "outline_panel_test.cpp",
+            "link_policy_test.cpp", "reader_link_test.cpp", "link_prompt_test.cpp",
+            "reader_thumbnails_test.cpp", "thumbnail_panel_test.cpp"]

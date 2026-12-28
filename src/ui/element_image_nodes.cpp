@@ -28,6 +28,10 @@ const ImageSource& ImageElement::source() const {
   return source_;
 }
 
+void ImageElement::set_source(ImageSource source) {
+  source_ = std::move(source);
+}
+
 const ImageAssetDescriptor& ImageElement::asset() const {
   return source_.asset();
 }

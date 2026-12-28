@@ -22,7 +22,7 @@ Result<VulkanQueueFamilySearch> VulkanRendererState::find_queue_families(
   VulkanQueueFamilies selected;
   for (std::uint32_t index = 0; index < queue_family_count; ++index) {
     const VkQueueFamilyProperties& properties = queue_families[index];
-    if (!selected.has_graphics && properties.queueCount > 0 &&
+    if (!selected.has_graphics && properties.queueCount >= (native_.producer.requested ? 2u : 1u) &&
         (properties.queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0) {
       selected.graphics = index;
       selected.has_graphics = true;
@@ -136,6 +136,11 @@ Result<void> VulkanRendererState::select_physical_device(VkPhysicalDevice prefer
     if (!*supports_swapchain) {
       continue;
     }
+    if (native_.producer.requested) {
+      auto available = has_device_extension(device, VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME);
+      if (!available) return std::unexpected(available.error());
+      if (!*available || !vulkan_timeline_available(instance_, device)) continue;
+    }
 
     const VulkanDeviceCandidate candidate{
         .device = device,
@@ -154,6 +159,9 @@ Result<void> VulkanRendererState::select_physical_device(VkPhysicalDevice prefer
   }
 
   if (!selected) {
+    if (native_.producer.requested)
+      return std::unexpected(vulkan_error(ErrorCode::renderer_initialization_failed,
+          "Vulkan producer requires two same-family graphics queues, presentation and VK_KHR_timeline_semaphore"));
     return std::unexpected(vulkan_error(
         ErrorCode::renderer_initialization_failed,
         "No Vulkan 1.1 physical device supports graphics, present, and "

@@ -4,6 +4,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <memory>
 #include <thread>
 #include <variant>
 
@@ -37,16 +38,26 @@ int main() {
   auto app = cgpui::create_platform_application();
   if (!app) return 2;
   std::atomic_int wakeup_count{0};
+  std::unique_ptr<cgpui::PlatformWindow> retired;
+  std::atomic_int survivor_count{0};
   auto window = (*app)->create_window(
       cgpui::WindowDescriptor{
           .title = "CGPUI Wayland Event Loop Wakeup Test",
           .size = cgpui::Size{320.0F, 240.0F}},
       [&](const cgpui::PlatformEvent& event) {
         if (std::holds_alternative<cgpui::WindowWakeupRequested>(event)) {
+          retired.reset(); // The runtime collects closed windows on root wakeup.
           wakeup_count.fetch_add(1);
         }
       });
   if (!window) return 3;
+  auto second = (*app)->create_window({}, [](const auto&) {});
+  if (!second) return 10;
+  retired = std::move(*second);
+  auto survivor = (*app)->create_window({}, [&](const cgpui::PlatformEvent& event) {
+    if (std::holds_alternative<cgpui::WindowWakeupRequested>(event)) ++survivor_count;
+  });
+  if (!survivor) return 11;
 
   for (int request = 0; request < 32; ++request) (*app)->request_wakeup();
   std::atomic_bool finished{false};
@@ -74,5 +85,6 @@ int main() {
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
   if (run_result != 0) return finish(8);
   if (wakeup_count.load() != 2) return finish(9);
+  if (survivor_count.load() != 2) return finish(12);
   return finish(0);
 }

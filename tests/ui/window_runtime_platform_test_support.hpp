@@ -44,8 +44,7 @@ class FakeApplication final : public cgpui::PlatformApplication {
     if (window_.callback) window_.callback(cgpui::WindowWakeupRequested{});
   }
   void dispatch_wakeup() {
-    if (!wakeup_pending) return;
-    wakeup_pending = false;
+    if (!wakeup_pending.exchange(false)) return;
     if (window_.callback) window_.callback(cgpui::WindowWakeupRequested{});
   }
 
@@ -56,8 +55,9 @@ class FakeApplication final : public cgpui::PlatformApplication {
   int run_result = 0;
   cgpui::WindowDescriptor last_descriptor{};
   void (*on_run)() = nullptr;
-  int request_wakeup_count = 0;
-  bool wakeup_pending = false;
+  // Producers may post concurrently. Only the UI thread dispatches events.
+  std::atomic<int> request_wakeup_count = 0;
+  std::atomic<bool> wakeup_pending = false;
   std::uint64_t monotonic_time_ms_value = 0;
   std::vector<std::uint64_t> delayed_wakeup_delays;
   std::size_t cancel_delayed_wakeup_count = 0;

@@ -51,7 +51,7 @@ int main() {
 
   cgpui::Win32UiaAccessibilityAdapter adapter;
   adapter.attach(hwnd);
-  adapter.update(cgpui::PlatformAccessibilityTreeUpdate{
+  cgpui::PlatformAccessibilityTreeUpdate tree{
       .root_element_id = 42,
       .node_count = 2,
       .focused_node_count = 1,
@@ -83,7 +83,8 @@ int main() {
                   .size = {.width = 180.0F, .height = 32.0F}},
           },
       },
-  });
+  };
+  adapter.update(tree);
 
   IRawElementProviderSimple* root = adapter.root_provider();
   IRawElementProviderSimple* input = adapter.provider_for_element(77);
@@ -113,11 +114,12 @@ int main() {
     return 5;
   }
   IRawElementProviderSimple* host = nullptr;
-  if (input->get_HostRawElementProvider(&host) != S_OK || host == nullptr) {
+  if (root->get_HostRawElementProvider(&host) != S_OK || host == nullptr) {
     DestroyWindow(hwnd);
     return 6;
   }
   host->Release();
+  if (input->get_HostRawElementProvider(&host) != S_OK || host != nullptr) return 20;
 
   VARIANT value{};
   VariantInit(&value);
@@ -158,9 +160,19 @@ int main() {
     return 15;
   }
 
+  if (root->GetPropertyValue(UIA_NamePropertyId, &value) != S_OK ||
+      !bstr_equals(value, L"Root")) return 17;
+  VariantClear(&value);
+  for (auto& node : tree.nodes) node.name.clear();
+  adapter.update(tree);
+  // Only the unnamed root defers to the native window's host provider.
+  if (root->GetPropertyValue(UIA_NamePropertyId, &value) != S_OK ||
+      value.vt != VT_EMPTY) return 18;
+  if (input->GetPropertyValue(UIA_NamePropertyId, &value) != S_OK ||
+      value.vt != VT_BSTR || SysStringLen(value.bstrVal) != 0) return 19;
+  VariantClear(&value);
+
   adapter.detach();
   DestroyWindow(hwnd);
-  return input->get_HostRawElementProvider(&host) == S_OK && host == nullptr
-      ? 0
-      : 16;
+  return root->get_HostRawElementProvider(&host) == S_OK && host == nullptr ? 0 : 16;
 }

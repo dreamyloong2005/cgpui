@@ -27,13 +27,15 @@ class Dx12TextureUploads {
   Dx12TextureUploads(const Dx12TextureUploads&) = delete;
   Dx12TextureUploads& operator=(const Dx12TextureUploads&) = delete;
   Result<Dx12TextureUploadSlice> upload(ID3D12Device& device, const Dx12Texture& texture);
+  // A non-owning full texture source, staged synchronously after the same
+  // idle-generation gate as the owning image and glyph adapters.
+  Result<Dx12TextureUploadSlice> upload_view(ID3D12Device&, const Dx12TextureSourceView&);
   Result<Dx12TextureUploadSlice> upload_region(ID3D12Device& device, const Dx12TextureSourceView& source);
   void begin_frame();
   void clear() noexcept;
   [[nodiscard]] Dx12TextureUploadStats stats() const noexcept;
 
  private:
-  Result<Dx12TextureUploadSlice> upload_view(ID3D12Device&, const Dx12TextureSourceView&);
   Dx12UploadPages pages_;
 };
 } // namespace cgpui

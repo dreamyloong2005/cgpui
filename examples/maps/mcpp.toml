@@ -1,0 +1,19 @@
+[package]
+namespace = "cgpui"
+name = "example-maps"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-maps-scene = { path = "../maps_scene" }
+cgpui.maps-archive = { path = "../../packages/maps-archive" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["../maps_scene/runner.cpp"]
+
+[targets.cgpui_maps_cli]
+kind = "lib"
+
+[targets.lab_maps]
+kind = "bin"
+main = "main.cpp"

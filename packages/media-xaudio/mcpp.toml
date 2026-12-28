@@ -1,0 +1,21 @@
+[package]
+namespace = "cgpui"
+name = "media-xaudio"
+version = "0.1.0"
+
+[targets.cgpui_media_xaudio]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = []
+
+[target.'cfg(os = "windows")'.build]
+sources = ["../../src/media/xaudio/*.cpp"]
+ldflags = ["ole32.lib", "xaudio2.lib"]
+
+[target.'cfg(not(os = "windows"))'.build]
+sources = ["../../tools/mcpp/empty_library.cpp"]

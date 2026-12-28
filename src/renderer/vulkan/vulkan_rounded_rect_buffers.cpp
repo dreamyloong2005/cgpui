@@ -1,5 +1,6 @@
 #include "vulkan_rounded_rect_buffers_internal.hpp"
 
+#include "vulkan_damage_frame_internal.hpp"
 #include "vulkan_solid_rect_geometry_internal.hpp"
 
 namespace cgpui {
@@ -9,7 +10,9 @@ Result<void> upload_geometry(
     VkPhysicalDevice physical_device,
     VkDevice device,
     VulkanRoundedRectGeometry geometry,
-    VulkanRoundedRectBufferResources& resources) {
+    VulkanRoundedRectBufferResources& resources,
+    VulkanDamageFrame* damage,
+    RendererPrimitiveKind kind) {
   if (physical_device == VK_NULL_HANDLE || device == VK_NULL_HANDLE) {
     return std::unexpected(vulkan_error(
         ErrorCode::renderer_initialization_failed,
@@ -43,6 +46,7 @@ Result<void> upload_geometry(
   resources.index_count = geometry.indices.size();
   resources.vertex_byte_size = vertex_byte_size;
   resources.index_byte_size = index_byte_size;
+  if (damage) damage->capture(kind, geometry);
   resources.draws = std::move(geometry.draws);
   return {};
 }
@@ -53,24 +57,26 @@ Result<void> vulkan_upload_rounded_rect_buffers(
     VkPhysicalDevice physical_device,
     VkDevice device,
     std::span<const RoundedRectDraw> rounded_rects,
-    VulkanRoundedRectBufferResources& resources) {
+    VulkanRoundedRectBufferResources& resources,
+    VulkanDamageFrame* damage) {
   return upload_geometry(
       physical_device,
       device,
       vulkan_build_rounded_rect_geometry(rounded_rects),
-      resources);
+      resources, damage, RendererPrimitiveKind::rounded_rect);
 }
 
 Result<void> vulkan_upload_solid_rect_buffers(
     VkPhysicalDevice physical_device,
     VkDevice device,
     std::span<const SolidRect> rects,
-    VulkanRoundedRectBufferResources& resources) {
+    VulkanRoundedRectBufferResources& resources,
+    VulkanDamageFrame* damage) {
   return upload_geometry(
       physical_device,
       device,
       vulkan_build_solid_rect_geometry(rects),
-      resources);
+      resources, damage, RendererPrimitiveKind::solid_rect);
 }
 
 void vulkan_destroy_rounded_rect_buffers(

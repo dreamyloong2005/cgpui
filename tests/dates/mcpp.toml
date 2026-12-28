@@ -1,0 +1,19 @@
+[package]
+namespace = "cgpui"
+name = "tests-dates"
+version = "0.1.0"
+
+[dependencies]
+cgpui.dates = { path = "../../packages/dates" }
+cgpui.example-dates = { path = "../../examples/dates" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_dates_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = [
+    "civil_test.cpp", "selection_test.cpp", "picker_test.cpp", "input_test.cpp", "calendar_test.cpp",
+    "timezone_test.cpp", "clipboard_reentry_test.cpp",
+]

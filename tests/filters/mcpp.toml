@@ -1,0 +1,51 @@
+[package]
+namespace = "cgpui"
+name = "tests-filters"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.image-filter = { path = "../../packages/image-filter" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build]
+sources = [
+    "../support/frame_wait_test_support.cpp",
+    "reference.cpp", "comparison.cpp", "retirement.cpp", "submission.cpp", "sequence.cpp",
+]
+
+[target.'cfg(os = "windows")'.build]
+sources = [
+    "../support/frame_wait_win32_test_support.cpp",
+    "../support/win32_desktop_test_support.cpp",
+    "../scene3d/image_marker_win32.cpp",
+]
+
+[target.'cfg(os = "macos")'.build]
+sources = [
+    "../support/frame_pool_macos.mm", "retirement_marker_macos.mm",
+    "../scene3d/image_marker_macos.mm", "../support/native_probe_loop_macos.mm",
+]
+
+[targets.cgpui_filter_probe_support]
+kind = "lib"
+
+[targets.lab_filter_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = [
+    "reference_test.cpp", "retirement_test.cpp", "contract_test.cpp",
+    "metal_reuse_test.cpp", "slot_order_test.cpp",
+]

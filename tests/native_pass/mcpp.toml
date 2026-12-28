@@ -1,0 +1,55 @@
+[package]
+namespace = "cgpui"
+name = "tests-native-pass"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+
+[target.'cfg(not(os = "macos"))'.dependencies]
+cgpui.native-vulkan = { path = "../../packages/native-vulkan" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+cgpui.native-dx12 = { path = "../../packages/native-dx12" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+cgpui.native-metal = { path = "../../packages/native-metal" }
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[build]
+sources = ["probe_callbacks.cpp", "probe_frame.cpp", "probe_sequence.cpp",
+           "probe_window.cpp", "probe_completion.cpp", "../support/frame_wait_test_support.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["probe_metal.mm", "../support/frame_pool_macos.mm",
+           "../support/native_probe_loop_macos.mm", "../scene3d/image_marker_macos.mm"]
+
+[target.'cfg(os = "windows")'.build]
+include_dirs = ["../../src/renderer/vulkan"]
+sources = [
+    "../support/frame_wait_win32_test_support.cpp", "../scene3d/image_marker_win32.cpp",
+    "probe_recovery.cpp", "../support/win32_desktop_test_support.cpp",
+    "../renderer/vulkan_device_recovery_hooks_test_support.cpp",
+    "../renderer/vulkan_device_recovery_lifetime_test_support.cpp",
+    "../renderer/vulkan_device_recovery_operations_test_support.cpp",
+]
+
+[targets.cgpui_native_probe_support]
+kind = "lib"
+
+[targets.lab_native_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["native_contract_test.cpp", "native_binding_test.cpp", "native_paint_test.cpp",
+            "native_completion_test.cpp"]

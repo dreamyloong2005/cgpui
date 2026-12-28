@@ -1,0 +1,6 @@
+external.reference frame=5 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.rejected reason=expired
+external.reference frame=9 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=5 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+External image recovery mode=dx12-test-device-removal adapter=Intel(R) Graphics generation=1->2 expired=1 retired=3
+S6 external DX12 check: passed

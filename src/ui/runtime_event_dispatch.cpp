@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 namespace cgpui {
 
@@ -26,9 +27,8 @@ EventResult WindowRuntime::dispatch_current_event_route(
     result = dispatch_routed_element_event(event, *state_->input.current_event_route_);
   }
   if (!result.consumed && !result.cancelled) {
-    state_->input.dispatching_view_event_ = true;
-    result = state_->core.view_.handle_event(event, context());
-    state_->input.dispatching_view_event_ = false;
+    result = detail::DispatchCall::view(state_->diagnostics.dispatch_, state_->views.root_view_id_,
+        [&] { return state_->core.view_.handle_event(event, context()); });
   }
   return result;
 }
@@ -48,9 +48,12 @@ void WindowRuntime::finish_event_dispatch(EventResult result) {
   sync_root_event_record();
   sync_root_input_record();
   if (state_->core.after_event_callback_) {
-    state_->core.after_event_callback_(context(), *state_->diagnostics.last_event_dispatch_);
+    const auto cx = context();
+    const detail::DispatchReport report(state_->diagnostics.dispatch_, cx);
+    state_->core.after_event_callback_(cx, *cx.last_event_dispatch);
   }
   apply_focused_text_ime_placement();
+  if (state_->input.dispatching_view_event_) return;
   drain_deferred_callbacks();
   flush_deferred_redraw_request();
 }

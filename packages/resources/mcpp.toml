@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "resources"
+version = "0.1.0"
+
+[targets.cgpui_resources]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/resources/*.cpp"]

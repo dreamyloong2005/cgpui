@@ -30,7 +30,7 @@ inline void check_declarations(const std::filesystem::path& root) {
   struct Leaf { const char* concern; std::size_t cap; };
   for (const auto& leaf : {
            Leaf{"opaque", 55}, Leaf{"input", 45}, Leaf{"windows", 30},
-           Leaf{"text", 20}, Leaf{"tasks", 20}, Leaf{"actions", 15},
+           Leaf{"text", 20}, Leaf{"window_text", 12}, Leaf{"tasks", 20}, Leaf{"actions", 15},
            Leaf{"scheduling", 15}, Leaf{"entities", 15}, Leaf{"animations", 10},
            Leaf{"platform", 10}, Leaf{"rendering", 10}, Leaf{"core", 10},
            Leaf{"diagnostics", 5}, Leaf{"template_bridge", 25},

@@ -173,7 +173,8 @@ int test_draw_binding_module_structure() {
   }
   if (!contains(internal, "struct VulkanGlyphAtlasDrawPageUsage") ||
       !contains(internal, "struct VulkanGlyphAtlasDrawBinding") ||
-      !contains(draw_data, "cgpui/renderer/planning/glyph_geometry.hpp") ||
+      !contains(draw_data, "../planning/glyph_lookup_internal.hpp") ||
+      !contains(draw_data, "GlyphLookupHistory::skip") ||
       !contains(draw_data, "build_textured_glyph_quads(") ||
       contains(draw_data, "vulkan_build_textured_glyph_quads(") ||
       !contains(bindings, "vulkan_resolve_glyph_atlas_draw_bindings(") ||

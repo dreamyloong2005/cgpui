@@ -1,0 +1,40 @@
+[package]
+namespace = "cgpui"
+name = "inspector"
+version = "0.1.0"
+
+[dependencies]
+cgpui.devtools = { path = "../../packages/devtools" }
+cgpui.component-lab = { path = "../component_lab" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.cgpui_inspector_panel]
+kind = "lib"
+
+[targets.lab_inspector]
+kind = "bin"
+main = "main.cpp"
+
+[targets.lab_preview]
+kind = "bin"
+main = "preview.cpp"
+
+[build]
+sources = [
+    "panel.cpp", "panel_paint.cpp", "session.cpp", "smoke.cpp", "smoke_input.cpp",
+    "scenes.cpp", "grid_scene.cpp", "panel_selection.cpp", "panel_grid.cpp", "grid_smoke.cpp",
+    "flex_scene.cpp", "panel_flex.cpp", "layout_smoke.cpp", "flex_smoke.cpp",
+    "live_progress.cpp", "live_session.cpp", "prepare_progress.cpp", "panel_draws.cpp", "paint_outline.cpp",
+    "progress_edits.cpp", "edit_diff.cpp", "panel_edits.cpp", "session_edits.cpp",
+    "timeline.cpp", "timeline_input.cpp", "panel_timeline.cpp", "panel_attempt.cpp",
+    "timeline_presented.cpp", "panel_cpu.cpp", "timeline_async.cpp", "panel_async.cpp",
+    "timeline_dispatch.cpp", "panel_dispatch.cpp", "session_trace.cpp",
+    "preview_host.cpp", "preview_commands.cpp", "preview_snapshot.cpp", "preview_controls.cpp",
+    "preview_ready.cpp", "preview_restore.cpp", "preview_first_present.cpp", "preview_handoff.cpp",
+    "pipes.cpp", "pipes_posix.cpp", "pipes_win32.cpp",
+]
+
+# mcpp links the two programs with the same object list. Discard unreachable
+# inspector UI in the controlled Linux preview and vice versa.
+[target.'cfg(os = "linux")'.build]
+ldflags = ["-Wl,--gc-sections"]

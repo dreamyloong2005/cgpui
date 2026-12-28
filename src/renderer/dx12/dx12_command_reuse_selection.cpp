@@ -60,7 +60,8 @@ Result<std::optional<Dx12ReuseScene>> dx12_select_reuse_scene(Dx12State& state, 
       for (const auto& range : geometry->draws)
         if (!range.index_count || !visible_scissor(state, range.clip_rect, scene, budget)) return no();
     } else if (const auto* image = std::get_if<Dx12TexturedDraw>(&command.payload)) {
-      if (image->glyph || command.kind != RendererPrimitiveKind::image || !image->texture ||
+      if (image->scene || image->filter || image->mesh || image->compute || image->native_pass || image->glyph ||
+          command.kind != RendererPrimitiveKind::image || !image->texture ||
           image->texture->format != DXGI_FORMAT_R8G8B8A8_UNORM || !budget.slice(image->vertices.size() * sizeof(Dx12TextureVertex)) ||
           !visible_scissor(state, image->clip_rect, scene, budget) || !ready(state, *image, scene.bindings[i])) return no();
       const auto& b = scene.bindings[i];

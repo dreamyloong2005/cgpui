@@ -4,6 +4,8 @@
 #include "cgpui/ui/accessibility.hpp"
 #include "cgpui/ui/element_ids.hpp"
 #include "cgpui/ui/focus_metadata.hpp"
+#include "cgpui/ui/flex_style.hpp"
+#include "cgpui/ui/grid_placement.hpp"
 #include "cgpui/ui/layout.hpp"
 #include "cgpui/ui/style.hpp"
 
@@ -151,6 +153,13 @@ class Element {
 
   void set_flex_shrink(float value);
 
+  [[nodiscard]] FlexItem flex_item() const;
+  void set_flex_item(FlexItem value);
+  void copy_flex_item(const Element& source);
+
+  [[nodiscard]] const GridPlacement& grid_placement() const;
+  void set_grid_placement(GridPlacement placement);
+
   [[nodiscard]] Position position() const;
 
   void set_position(Position value);
@@ -220,8 +229,11 @@ class Element {
   std::optional<ElementKey> key_;
   FocusMetadata focus_metadata_;
   bool enabled_ = true;
+  bool shrink_specified_ = false;
   float flex_grow_ = 0.0F;
   float flex_shrink_ = 0.0F;
+  std::shared_ptr<const FlexItem> flex_item_;
+  std::shared_ptr<const GridPlacement> grid_placement_;
   Position position_ = Position::relative;
   EdgeSizes inset_;
   int z_index_ = 0;

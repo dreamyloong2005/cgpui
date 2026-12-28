@@ -1,0 +1,80 @@
+bin/example-scene3d/lab_scene3d.exe bytes=2120192 scene-pass=4 scene3d=4 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=1 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\example-scene3d\lab_scene3d.exe: OK
+bin/hello-window/hello_window.exe bytes=2654720 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\hello-window\hello_window.exe: OK
+bin/tests-compute/lab_compute_probe.exe bytes=1760256 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=2 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-compute\lab_compute_probe.exe: OK
+bin/tests-external-image/lab_external_image.exe bytes=1941504 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=1 native-dx12=0 native-vulkan=0 external-vulkan=1 external-dx12=1
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-external-image\lab_external_image.exe: OK
+bin/tests-filters/lab_filter_probe.exe bytes=1713152 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=2 mesh-pass=0 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+image-filter expected=1 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S4 552-count.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S4 552-weighted.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S4 552-bars.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-filters\lab_filter_probe.exe: OK
+bin/tests-meshes/lab_mesh_probe.exe bytes=1759744 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=2 compute=0 render-graph=0 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-meshes\lab_mesh_probe.exe: OK
+bin/tests-native-pass/lab_native_probe.exe bytes=1734144 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=0 mesh-pass=0 compute=0 render-graph=0 native-pass=1 native-dx12=1 native-vulkan=1 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+image-filter expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S4 552-count.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S4 552-weighted.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S4 552-bars.cgcompute expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-native-pass\lab_native_probe.exe: OK
+bin/tests-render-graph/lab_graph_probe.exe bytes=1817600 scene-pass=0 scene3d=0 scene-gltf=0 image-filter=2 mesh-pass=2 compute=2 render-graph=3 native-pass=0 native-dx12=0 native-vulkan=0 external-vulkan=0 external-dx12=0
+scene-pass expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+image-filter expected=1 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S3 532-tint.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S3 532-swap.cgmesh expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S4 552-count.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S4 552-weighted.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S4 552-bars.cgcompute S2-shared=['dx_vs', 'vk_vs'] expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S5 578-copy.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK
+S5 578-swap.cggraph expected=0 target\x86_64-windows-msvc\d96c1c7c47e245e0\bin\tests-render-graph\lab_graph_probe.exe: OK

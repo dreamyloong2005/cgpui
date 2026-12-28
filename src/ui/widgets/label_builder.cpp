@@ -1,4 +1,5 @@
 #include "cgpui/ui/label_builder.hpp"
+#include "../element_flex_style_internal.hpp"
 
 #include <utility>
 
@@ -51,8 +52,7 @@ AnyElement LabelBuilder::build() && {
       std::make_unique<LabelElement>(std::move(text_), std::move(style_));
   element->set_enabled(enabled_);
   element->set_key(key_);
-  element->set_flex_grow(element->style().flex_grow);
-  element->set_flex_shrink(element->style().flex_shrink);
+  apply_flex_factors(*element, element->style());
   element->set_position(element->style().position);
   element->set_inset(element->style().inset);
   element->set_z_index(element->style().z_index);

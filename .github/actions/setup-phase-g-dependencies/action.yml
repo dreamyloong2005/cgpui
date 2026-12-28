@@ -45,8 +45,8 @@ runs:
         sudo apt-get update
         sudo apt-get install -y g++ binutils pkg-config libwayland-dev libdbus-1-dev \
           libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-xkb-dev \
-          libxcb-cursor-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev \
-          libvulkan-dev meson ninja-build python3-venv
+          libxcb-cursor-dev libxcb-randr0-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev \
+          libvulkan-dev libcurl4-openssl-dev meson ninja-build python3-venv
     - name: Configure the Linux mcpp environment
       if: runner.os == 'Linux'
       shell: bash

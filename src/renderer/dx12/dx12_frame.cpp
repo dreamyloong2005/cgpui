@@ -1,6 +1,7 @@
 #include "dx12_operation_internal.hpp"
 #include "dx12_frame_internal.hpp"
 #include "dx12_frame_recovery_internal.hpp"
+#include "dx12_native_pass_internal.hpp"
 #include "renderer_device_pixels_internal.hpp"
 #include <cmath>
 
@@ -88,6 +89,7 @@ Result<void> Dx12Frame::present() {
   release();
   if (error_) return std::unexpected(*error_);
   if (auto ready = dx12_prepare_present(*state_, generation_); !ready) return ready;
+  Dx12ExternalCleanup external{*state_};
   const bool mutations = images_.has_mutations(); // Owned witness before successful prepare drains raw requests.
   if (auto prepared = images_.prepare(*state_, draws_); !prepared) return prepared;
   auto result = dx12_submit_frame(*state_, clear_, draws_, capture_, command_count_, admission_call_ns_, mutations);

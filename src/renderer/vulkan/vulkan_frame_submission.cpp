@@ -1,4 +1,5 @@
 #include "vulkan_internal.hpp"
+#include "vulkan_producer_waits_internal.hpp"
 
 namespace cgpui {
 
@@ -13,18 +14,15 @@ VkResult VulkanRendererState::submit_frame(
   if (composition_ != nullptr) {
     return composition_->submit(graphics_queue_, command_buffer, in_flight_);
   }
-  const VkPipelineStageFlags wait_stage =
-      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-  const VkSubmitInfo submit_info{
+  VulkanProducerWaits waits(image_available_, native_.targets);
+  VkSubmitInfo submit_info{
       .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-      .waitSemaphoreCount = 1,
-      .pWaitSemaphores = &image_available_,
-      .pWaitDstStageMask = &wait_stage,
       .commandBufferCount = 1,
       .pCommandBuffers = &command_buffer,
       .signalSemaphoreCount = 1,
       .pSignalSemaphores = &render_finished,
   };
+  waits.attach(submit_info);
   return vkQueueSubmit(graphics_queue_, 1, &submit_info, in_flight_);
 }
 

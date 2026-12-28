@@ -153,6 +153,8 @@ std::string read_wayland_source() {
       "src/platform/linux/wayland_text_input_core.cpp",
       "src/platform/linux/wayland_text_input_events.cpp",
       "src/platform/linux/wayland_text_input_requests.cpp",
+      "src/platform/linux/wayland_surrounding_internal.hpp",
+      "src/platform/linux/wayland_surrounding.cpp",
       "src/platform/linux/wayland_data_device_internal.hpp",
       "src/platform/linux/wayland_data_device.cpp",
       "src/platform/linux/wayland_data_device_offer.cpp",
@@ -638,6 +640,18 @@ int main(int argc, char** argv) {
       read_source("src/platform/linux/wayland_text_input_events.cpp");
   const std::string wayland_text_input_requests =
       read_source("src/platform/linux/wayland_text_input_requests.cpp");
+  const auto surrounding_header = read_source("src/platform/linux/wayland_surrounding_internal.hpp");
+  const auto surrounding = read_source("src/platform/linux/wayland_surrounding.cpp");
+  const auto platform_suite = read_source("tests/platform/mcpp.toml");
+  if (line_count(surrounding_header) > 35 || line_count(surrounding) > 85 ||
+      !contains(surrounding_header, "struct WaylandSurrounding") ||
+      !contains(surrounding, "utf8::valid(") || contains(surrounding, "zwp_text_input") ||
+      !contains(wayland_text_input_requests, "wayland_surrounding(") ||
+      contains(wayland_text_input_requests, "placement->surrounding_text.c_str()") ||
+      !contains(platform_suite, "wayland_surrounding_test.cpp") ||
+      !contains(platform_suite, "wayland_surrounding_wire_test.cpp")) {
+    return 103;
+  }
   if (wayland_text_input_internal.empty() || wayland_text_input.empty() ||
       wayland_text_input_core.empty() || wayland_text_input_events.empty() ||
       wayland_text_input_requests.empty()) {

@@ -1,5 +1,6 @@
 #include "cgpui/platform/platform.hpp"
 #include "cgpui/renderer/renderer.hpp"
+#include "../support/frame_wait_test_support.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -54,7 +55,7 @@ int main() {
   if (backend.backend != cgpui::RendererBackend::vulkan ||
       backend.selection != cgpui::RendererBackendSelection::vulkan ||
       backend.adapter_name.empty() || backend.device_generation != 1) return 11;
-  auto frame = (*renderer)->begin_frame();
+  auto frame = cgpui_test::wait_for_test_frame(**renderer);
   if (!(*renderer)->popup_windows_supported()) return 10;
   if (!frame) {
     std::cerr << frame.error().message << '\n';

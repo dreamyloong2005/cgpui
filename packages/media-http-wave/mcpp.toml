@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "media-http-wave"
+version = "0.1.0"
+
+[targets.cgpui_media_http_wave]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+cgpui.media-http-range = { path = "../media-http-range" }
+cgpui.media-range = { path = "../media-range" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/http_wave/open_http_wave.cpp"]

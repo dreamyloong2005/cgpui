@@ -1,0 +1,36 @@
+[package]
+namespace = "cgpui"
+name = "tests-static-theme"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../../packages/app" }
+cgpui.ui = { path = "../../../packages/ui" }
+cgpui.renderer = { path = "../../../packages/renderer" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../../packages/renderer-windows" }
+
+[target.'cfg(os = "windows")'.build]
+sources = [
+    "../../support/win32_desktop_test_support.cpp",
+]
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../../packages/renderer-metal" }
+
+[targets.cgpui_static_theme_support]
+kind = "lib"
+
+[build]
+sources = ["scene.cpp", "trace.cpp", "reservation.cpp"]
+
+[targets.lab_static_theme]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["scene_test.cpp", "trace_test.cpp", "paint_storage_test.cpp"]

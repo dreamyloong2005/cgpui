@@ -17,6 +17,8 @@ void Win32Window::focus_changed(bool focused) {
   focused_ = focused;
   if (!focused) {
     reset_win32_text_input_state(text_input_state_);
+  } else {
+    apply_ime_text_input_placement();
   }
   callback_(WindowFocused{.focused = focused});
 }

@@ -1,4 +1,6 @@
 #include "report_internal.hpp"
+#include "glyph_foreground_internal.hpp"
+#include "glyph_lookup_internal.hpp"
 #include "cgpui/renderer/text/text_glyph_rasterizer.hpp"
 #include "../renderer_text_glyph_placement_internal.hpp"
 
@@ -40,8 +42,14 @@ namespace {
 std::vector<TexturedGlyphQuad> build_textured_glyph_quads(
     const TextDraw& text,
     GlyphCache& glyph_cache) {
+  return build_textured_glyph_quads(text, glyph_cache, GlyphLookupHistory::record);
+}
+
+std::vector<TexturedGlyphQuad> build_textured_glyph_quads(
+    const TextDraw& text, GlyphCache& glyph_cache, GlyphLookupHistory history) {
   std::vector<TexturedGlyphQuad> quads;
   quads.reserve(text.glyphs.size());
+  GlyphForeground foreground(text);
 
   for (const TextGlyphPaint& glyph : text.glyphs) {
     const bool native =
@@ -50,18 +58,21 @@ std::vector<TexturedGlyphQuad> build_textured_glyph_quads(
         ? native_glyph_placement(glyph)
         : cell_glyph_placement(glyph, text.content);
     const TextGlyphPaint& raster_glyph = placement.raster;
-    const GlyphCacheLookup lookup = glyph_cache.lookup(raster_glyph.key);
-    GlyphAtlasEntry entry;
-    if (lookup.hit && lookup.entry.has_value()) {
-      entry = *lookup.entry;
+    std::optional<GlyphAtlasEntry> owned;
+    const GlyphAtlasEntry* cached = nullptr;
+    if (history == GlyphLookupHistory::record) {
+      owned = glyph_cache.lookup(raster_glyph.key).entry;
     } else {
+      cached = find_cached_glyph(glyph_cache, raster_glyph.key);
+    }
+    if (!cached && !owned) {
       auto raster = rasterize_text_glyph(raster_glyph, raster_glyph.key.text);
       if (!raster) {
         glyph_cache.set_rasterization_error(raster.error());
         return {};
       }
       const GlyphAtlasAllocation allocation = glyph_cache.allocate(*raster);
-      entry = GlyphAtlasEntry{
+      owned = GlyphAtlasEntry{
           .key = allocation.key,
           .page_index = allocation.page_index,
           .atlas_bounds = allocation.atlas_bounds,
@@ -72,6 +83,7 @@ std::vector<TexturedGlyphQuad> build_textured_glyph_quads(
       };
     }
 
+    const auto& entry = cached ? *cached : *owned;
     quads.push_back(TexturedGlyphQuad{
         .key = glyph.key,
         .page_index = entry.page_index,
@@ -85,7 +97,7 @@ std::vector<TexturedGlyphQuad> build_textured_glyph_quads(
         .atlas_uv_bounds = normalized_atlas_bounds(
             entry.atlas_bounds,
             atlas_page_size_for(glyph_cache, entry.page_index)),
-        .color = text.color,
+        .color = foreground.at(glyph.key.byte_offset),
         .clip_rect = text.clip_rect,
         .clip_stack = text.clip_stack,
         .composition_stack = text.composition_stack,

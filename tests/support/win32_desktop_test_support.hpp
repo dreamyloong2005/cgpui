@@ -2,7 +2,8 @@
 
 namespace cgpui_test {
 
-enum class DesktopTestAccess { none, exclusive };
+// Benchmarks must not spend any portion of a timed run in the desktop queue.
+enum class DesktopTestAccess { none, exclusive, try_exclusive };
 inline constexpr unsigned long desktop_test_queue_timeout_ms = 300000;
 
 // Cooperative, session-local ownership of visible test windows and real input.

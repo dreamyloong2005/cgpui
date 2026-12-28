@@ -1,4 +1,5 @@
 #include "wayland_application_internal.hpp"
+#include "linux_key_code_internal.hpp"
 
 namespace cgpui {
 
@@ -60,11 +61,11 @@ void WaylandApplication::handle_keyboard_key(
     const auto action = state == WL_KEYBOARD_KEY_STATE_RELEASED
         ? KeyAction::released
         : KeyAction::pressed;
-    wayland_window_keyboard_key(
-        *app->keyboard_window_,
-        key,
-        action,
-        modifiers);
+    wayland_window_keyboard_key(*app->keyboard_window_, KeyboardKey{
+        .key_code = key <= XKB_KEYCODE_MAX - 8 ? linux_key_code(app->keyboard_state_.state, key + 8) : 0,
+        .action = action,
+        .modifiers = modifiers,
+        .scan_code = key});
     if (action == KeyAction::pressed) {
       auto text = wayland_keyboard_text_for_key(app->keyboard_state_, key);
       if (!text.empty()) {

@@ -19,6 +19,10 @@ VulkanFrameDrawOrderCursor::VulkanFrameDrawOrderCursor(
 std::optional<VulkanResolvedFrameDraw> VulkanFrameDrawOrderCursor::next() {
   while (order_index_ < order_.size()) {
     const VulkanFrameDrawOrderEntry entry = order_[order_index_];
+    if (entry.primitive_kind == RendererPrimitiveKind::effect) {
+      ++order_index_;
+      return VulkanResolvedFrameDraw{VulkanFrameDrawResourceKind::effect, entry.command_index};
+    }
     if (entry.primitive_kind == RendererPrimitiveKind::solid_rect) {
       while (solid_index_ < solid_draws_.size() &&
              solid_draws_[solid_index_].source_index < entry.command_index) {

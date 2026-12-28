@@ -8,7 +8,7 @@ Result<void> VulkanRendererState::prepare_rounded_rect_frame(
       physical_device_,
       device_,
       rounded_rects,
-      rounded_rect_buffers_);
+      rounded_rect_buffers_, damage_history_.candidate());
 }
 
 } // namespace cgpui

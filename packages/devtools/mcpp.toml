@@ -1,0 +1,15 @@
+# Opt-in developer tools. No platform hooks or background service.
+[package]
+namespace = "cgpui"
+name = "devtools"
+version = "0.1.0"
+
+[targets.cgpui_devtools]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/devtools/inspect/*.cpp", "../../src/devtools/reload/*.cpp", "../../src/devtools/session/*.cpp"]

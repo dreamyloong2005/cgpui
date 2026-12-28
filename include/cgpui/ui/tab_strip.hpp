@@ -84,6 +84,8 @@ class TabStrip {
   [[nodiscard]] std::optional<std::size_t> drop_index() const;
   [[nodiscard]] bool focused() const;
   [[nodiscard]] ElementId element_id() const;
+  // Request the strip's newly assigned ID, even when sibling groups changed.
+  void request_focus(WidgetTreeBuilder& builder) const;
 
   void append_elements(
       WidgetTreeBuilder& builder,

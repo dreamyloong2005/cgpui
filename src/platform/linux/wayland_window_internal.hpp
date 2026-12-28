@@ -62,10 +62,7 @@ class WaylandWindow final : public PlatformWindow {
       DragDropAction action);
   void drag_exited(Point position);
   void wakeup_requested();
-  void keyboard_key(
-      std::uint32_t key,
-      KeyAction action,
-      KeyboardModifiers modifiers);
+  void keyboard_key(KeyboardKey key);
   void text_input(std::string text, KeyboardModifiers modifiers);
   void text_input_entered();
   void text_input_left(KeyboardModifiers modifiers);

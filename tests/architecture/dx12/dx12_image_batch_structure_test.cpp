@@ -49,12 +49,21 @@ int main() {
         before(frame, "images_.prepare(*state_, draws_)", "dx12_submit_frame(") &&
         has(frame, "if (auto prepared = images_.prepare(*state_, draws_); !prepared) return prepared;"),
         "input/native preflight precedes CPU prefix, whose input errors do not poison or rebuild a live device");
+    const auto* install = "state.image_cache->upload(state, std::move(image))";
     require(has(prepare, "uploads.swap(uploads_)") && has(prepare, "invalidations.swap(invalidations_)") &&
-        before(prepare, "state.image_cache->invalidate(id)", "state.image_cache->upload(state, image)") &&
-        before(prepare, "state.image_cache->upload(state, image)", "dx12_resolve_image_draw(state, *pending)") &&
+        has(prepare, "for (auto& image : uploads)") && before(prepare, "state.image_cache->invalidate(id)", install) &&
+        before(prepare, install, "dx12_resolve_image_draw(state, *pending)") &&
         has(prepare, "command.payload = std::move(payload)") && !has(prepare, "command_index =") &&
         !has(prepare, "finish_frame") && !has(prepare, "CreateCommittedResource"),
-        "focused prefix owns local raw bytes through exits and resolves payloads without reordering/aging/native work");
+        "focused prefix moves owned requests in order and resolves payloads without aging/native work");
+    const auto cache = read("src/renderer/dx12/dx12_image_cache.cpp");
+    const auto texture = read("src/renderer/dx12/dx12_texture.cpp");
+    require(has(cache, "Dx12ImageCache::upload(Dx12State& state, ImageAsset image)") &&
+        before(cache, "describe_image_asset(image)", "dx12_create_texture(state, std::move(image.bitmap))") &&
+        has(cache, "Entry{descriptor, std::move(*texture)}") && !has(cache, "pixels.resize(") &&
+        has(texture, "DecodedImageBitmap&& bitmap") && has(texture, "std::span<const std::uint8_t> pixels") &&
+        has(texture, "texture->pixels = std::move(*owner)") && has(texture, "std::memcpy("),
+        "cache preserves pre-move metadata; only the texture factory adopts tight storage or copies borrowed rows");
     const auto resolve = read("src/renderer/dx12/dx12_image_resolve.cpp");
     require(has(resolve, "state.image_cache->lookup(device.asset)") && has(resolve, "dx12_finite_textured_draw(draw)") &&
         !has(resolve, "renderer_to_device_pixels") &&
@@ -64,7 +73,7 @@ int main() {
     const auto completion = read("src/renderer/dx12/dx12_frame_completion.cpp");
     require(before(completion, "prepare_publication();", "image_cache->finish_frame();") &&
         before(completion, "image_cache->finish_frame();", "retained_image_payload();") &&
-        has(read("src/renderer/dx12/dx12_image_cache.cpp"), "retention_.track(stored->second.texture)"),
+        has(cache, "retention_.track(stored->second.texture)"),
         "immutable installation retains existing weak census and exactly-once post-success sampling");
     const auto manifest = read("tests/renderer-dx12/mcpp.toml");
     for (const auto* test : {"dx12_image_batch_test.cpp", "dx12_image_batch_validation_test.cpp", "dx12_image_batch_orphan_test.cpp"})

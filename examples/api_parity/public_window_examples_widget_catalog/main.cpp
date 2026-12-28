@@ -1,5 +1,6 @@
 #include "cgpui/prelude.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstdint>
 #include <iostream>
@@ -72,6 +73,7 @@ class PublicWindowExamplesWidgetCatalogView final : public cgpui::View {
                     .rounded(8.0F)
                     .bg(cgpui::rgb(38, 47, 57))
                     .shadow(catalog_shadow())
+                    .child(grid_preview(context.viewport_size.width))
                     .child(cgpui::h_stack()
                                .gap(10.0F)
                                .child(cgpui::icon(asset)
@@ -156,6 +158,28 @@ class PublicWindowExamplesWidgetCatalogView final : public cgpui::View {
   }
 
  private:
+  static cgpui::ElementBuilder grid_preview(float viewport_width) {
+    auto panel = [](const char* name, cgpui::Color fill) {
+      return cgpui::h_flex().items_center().justify_center().rounded(4.0F)
+          .bg(fill).child(cgpui::label(name).font_size(12.0F)
+                               .foreground(cgpui::rgb(240, 246, 252)).build());
+    };
+    const auto bar = cgpui::rgb(48, 79, 108);
+    const auto side = cgpui::rgb(53, 66, 80);
+    return cgpui::grid().grid_cols(5).grid_rows(5).gap(4.0F)
+        .grid_areas({"head head head head head",
+                     "nav main main main side",
+                     "nav main main main side",
+                     "nav main main main side",
+                     "foot foot foot foot foot"})
+        .size(std::max(1.0F, viewport_width - 80.0F), 116.0F)
+        .child(panel("Header", bar).grid_area("head"))
+        .child(panel("Contents", side).grid_area("nav"))
+        .child(panel("Content", cgpui::rgb(23, 100, 98)).grid_area("main"))
+        .child(panel("Aside", side).grid_area("side"))
+        .child(panel("Footer", bar).grid_area("foot"));
+  }
+
   static cgpui::BoxShadow catalog_shadow() {
     return cgpui::BoxShadow{
         .color = cgpui::rgba(5, 10, 15, 0.30F),

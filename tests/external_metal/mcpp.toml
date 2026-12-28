@@ -1,0 +1,43 @@
+[package]
+namespace = "cgpui"
+name = "tests-external-metal"
+version = "0.1.0"
+
+[dependencies]
+cgpui.external-metal = { path = "../../packages/external-metal" }
+cgpui.renderer = { path = "../../packages/renderer" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.dock = { path = "../../packages/dock" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[targets.cgpui_external_metal_support]
+kind = "lib"
+
+[build]
+sources = ["probe_completion.cpp"]
+
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../../src/renderer/metal/metal_external_batch.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+defines = ["CGPUI_EXTERNAL_METAL_PROBE"]
+sources = ["provider_metal.mm", "queue_metal.mm", "probe.cpp", "sequence.cpp", "queue_cycle.cpp",
+           "../external_image/provider.cpp", "../external_image/queue_channel.cpp",
+           "../external_image/probe_frame.cpp", "../external_image/dock_scene.cpp",
+           "../support/frame_wait_test_support.cpp", "../support/frame_pool_macos.mm",
+           "../support/native_probe_loop_macos.mm"]
+
+# Conditional target rows can override a program's entry, not declare a bin.
+[targets.lab_metal_external_probe]
+kind = "bin"
+main = "unsupported.cpp"
+
+[target.'cfg(os = "macos")'.targets.lab_metal_external_probe]
+main = "native.cpp"
+
+[test]
+discover = ["external_metal_contract_test.cpp", "external_metal_cache_test.cpp",
+            "metal_external_batch_test.cpp", "external_metal_completion_test.cpp"]

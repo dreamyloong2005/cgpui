@@ -1,0 +1,14 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.platform         ran 0.09s
+  build.mcpp cgpui.renderer         ran 0.08s
+  build.mcpp cgpui.renderer-vulkan  ran 0.04s
+  build.mcpp cgpui.scene-pass       ran 0.08s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling vulkan_loader_binding_test (test)
+     Running bin/vulkan_loader_binding_test
+VULKAN_BINDING required=92 missing-each=refused globals=unpublished calls-to-exports=0
+vulkan_loader_binding_test ... ok (0.08s)
+
+ test result ok. 1 passed; 0 failed; finished in 13.46s (plan 8.35s · build 5.03s · run 0.08s)

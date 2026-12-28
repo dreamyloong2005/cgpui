@@ -14,7 +14,7 @@ int main() {
       {.image_draw_index = 3, .vertex_count = 6}}; // Unselected command must not count.
   const auto selected = vulkan_submitted_image_indices({64, 64}, order, commands);
   if (selected != std::vector<std::size_t>{0}) return 1;
-  const auto resources = vulkan_build_frame_diagnostic_resources(order, {}, {}, {}, selected, {});
+  const auto resources = vulkan_build_frame_diagnostic_resources({64, 64}, order, {}, {}, {}, selected, {});
   if (resources.planned_draws.image_count != 3 || resources.submitted_draws.image_count != 1 ||
       resources.submitted_command_count != 1 || resources.dropped_resources.resources.size() != 2 ||
       resources.dropped_resources.missing_submission_resource_count != 2) return 2;
@@ -28,6 +28,6 @@ int main() {
       .submitted_image_indices = vulkan_submitted_image_indices({64, 64}, order, commands)};
   commands.clear(); // Successful result owns evidence even when planning vector dies.
   if (recorded.submitted_image_indices != reused.submitted_image_indices || recorded.submitted_image_indices != selected) return 4;
-  const auto missing = vulkan_build_frame_diagnostic_resources(order, {}, {}, {}, {}, {});
+  const auto missing = vulkan_build_frame_diagnostic_resources({64, 64}, order, {}, {}, {}, {}, {});
   return missing.submitted_draws.image_count == 0 && missing.dropped_resources.missing_submission_resource_count == 3 ? 0 : 5;
 }

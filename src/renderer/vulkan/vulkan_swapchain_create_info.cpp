@@ -1,6 +1,25 @@
 #include "vulkan_internal.hpp"
 
+#include <cstdlib>
+#include <string_view>
+
 namespace cgpui {
+namespace {
+
+bool partial_redraw_requested() {
+  constexpr auto name = "CGPUI_VULKAN_PARTIAL_REDRAW";
+#if defined(_WIN32)
+  char setting[2]{};
+  std::size_t length = 0;
+  return getenv_s(&length, setting, sizeof(setting), name) == 0 &&
+         length == sizeof(setting) && setting[0] == '1';
+#else
+  const char* setting = std::getenv(name);
+  return setting && std::string_view(setting) == "1";
+#endif
+}
+
+} // namespace
 
 VulkanSwapchainCreatePlan build_vulkan_swapchain_create_plan(
     const VulkanSwapchainSurfaceDetails& details,
@@ -36,6 +55,9 @@ VkSwapchainCreateInfoKHR make_vulkan_swapchain_create_info(
     const VulkanSwapchainCreatePlan& plan,
     VkSurfaceKHR surface,
     VkSwapchainKHR old_swapchain) {
+  // Clipping permits WSI to discard occluded pixels. Latch this decision
+  // once per swapchain, before any of its images can become a baseline.
+  const bool partial_redraw = partial_redraw_requested();
   return VkSwapchainCreateInfoKHR{
       .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
       .surface = surface,
@@ -57,7 +79,7 @@ VkSwapchainCreateInfoKHR make_vulkan_swapchain_create_info(
       .preTransform = plan.pre_transform,
       .compositeAlpha = plan.composite_alpha,
       .presentMode = plan.present_pacing.present_mode,
-      .clipped = VK_TRUE,
+      .clipped = partial_redraw ? VK_FALSE : VK_TRUE,
       .oldSwapchain = old_swapchain,
   };
 }

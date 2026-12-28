@@ -1,8 +1,11 @@
 #include "vulkan_image_texture_cache_internal.hpp"
+#include "cgpui/renderer/image_cache_age.hpp"
 
 #include <limits>
 
 namespace cgpui {
+
+static_assert(vulkan_image_texture_cache_max_idle_frames == image_cache_idle_frames);
 
 void vulkan_begin_image_texture_cache_frame(
     VulkanImageTextureResources& resources) {

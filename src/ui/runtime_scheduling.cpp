@@ -1,30 +1,7 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 
 namespace cgpui {
-
-void WindowRuntime::request_render() {
-  state_->scheduling.invalidation_state_.render = true;
-  state_->scheduling.invalidation_state_.layout = true;
-  state_->scheduling.invalidation_state_.paint = true;
-  notify_window_observers();
-  notify_view_observers(state_->views.root_view_id_);
-  schedule_redraw();
-}
-
-void WindowRuntime::request_layout() {
-  state_->scheduling.invalidation_state_.layout = true;
-  state_->scheduling.invalidation_state_.paint = true;
-  notify_window_observers();
-  notify_view_observers(state_->views.root_view_id_);
-  schedule_redraw();
-}
-
-void WindowRuntime::request_paint() {
-  state_->scheduling.invalidation_state_.paint = true;
-  notify_window_observers();
-  notify_view_observers(state_->views.root_view_id_);
-  schedule_redraw();
-}
 
 void WindowRuntime::defer(DeferredCallback callback) {
   if (!callback || state_->core.shutting_down_) {
@@ -46,19 +23,6 @@ void WindowRuntime::batch_updates(UpdateBatchCallback callback) {
     flush_deferred_redraw_request();
   }
 }
-
-void WindowRuntime::clear_invalidation() {
-  state_->scheduling.invalidation_state_ = {};
-  state_->scheduling.redraw_scheduled_ = false;
-  set_root_redraw_scheduled(false);
-  state_->scheduling.deferred_redraw_request_ = false;
-  state_->scheduling.next_frame_redraw_requested_ = false;
-}
-
-InvalidationState WindowRuntime::invalidation_state() const {
-  return state_->scheduling.invalidation_state_;
-}
-
 
 void WindowRuntime::schedule_redraw() {
   if (state_->windows.window_ == nullptr || state_->core.should_quit_) {
@@ -109,7 +73,16 @@ void WindowRuntime::handle_wakeup() {
   drain_cross_thread_entity_operations();
   fire_due_timers();
   drain_deferred_callbacks();
+  state_->scheduling.dispatch_child_redraws(*this);
   state_->scheduling.handling_wakeup_ = false;
+  // Only a wake can release a yielded follow-up. An intervening native
+  // paint or clear_invalidation() will already have consumed it.
+  auto& scheduling = state_->scheduling;
+  if (scheduling.next_frame_redraw_requested_ && !scheduling.rendering_frame_ &&
+      !scheduling.dispatching_followup_) {
+    scheduling.next_frame_redraw_requested_ = false;
+    scheduling.deferred_redraw_request_ = true;
+  }
   flush_deferred_redraw_request();
 }
 
@@ -120,6 +93,7 @@ void WindowRuntime::drain_deferred_callbacks() {
     state_->scheduling.draining_deferred_callbacks_ = true;
     for (DeferredCallback& callback : callbacks) {
       if (callback) {
+        detail::AsyncScope source(state_->diagnostics, AsyncOrigin::deferred);
         callback(context());
       }
     }

@@ -1663,6 +1663,45 @@ int test_text_measurement_cache_reuses_same_text_tuple() {
              : 59;
 }
 
+int test_text_caches_follow_default_shaping_backend() {
+  using Backend = cgpui::TextShapingBackend;
+  const auto original = cgpui::default_text_shaping_backend();
+  const auto unavailable = cgpui::text_shaping_backend_capabilities().directwrite_available
+      ? Backend::core_text : Backend::directwrite;
+  for (std::string_view text : {"", "WWW \xE4\xB8\xAD"}) {
+    cgpui::TextMeasurementCache measurements;
+    cgpui::TextParagraphLayoutCache paragraphs;
+    const auto check = [&](Backend backend, bool hit) {
+      cgpui::set_default_text_shaping_backend(backend);
+      const auto reference = cgpui::layout_text_paragraph(text, {}, 16, {}, 32);
+      const auto measured = measurements.measure(text);
+      const auto wrapped = paragraphs.layout(text, {}, 16, {}, 32);
+      const auto matches = [&](const cgpui::TextMeasurement& value) {
+        const auto& expected = reference.measurement.shape_run;
+        const auto& run = value.shape_run;
+        return run.requested_backend == expected.requested_backend &&
+               run.used_backend == expected.used_backend &&
+               run.fallback_reason == expected.fallback_reason &&
+               value.logical_size.width == reference.measurement.logical_size.width;
+      };
+      return measured.cache_hit == hit && wrapped.cache_hit == hit &&
+             matches(measured.measurement) && matches(wrapped.layout.measurement) &&
+             wrapped.layout.wrap_layout.lines.size() == reference.wrap_layout.lines.size();
+    };
+    // An unavailable backend and an explicit fallback can produce identical
+    // advances but must retain distinct backend diagnostics.
+    const bool ok = check(Backend::deterministic_fallback, false) &&
+                    check(unavailable, false) && check(unavailable, true) &&
+                    check(Backend::native, false) &&
+                    check(cgpui::select_text_shaping_backend().requested, true) &&
+                    check(Backend::deterministic_fallback, true);
+    cgpui::set_default_text_shaping_backend(original);
+    if (!ok || measurements.entry_count() != 3 || paragraphs.entry_count() != 3)
+      return 218;
+  }
+  return 0;
+}
+
 int test_text_measurement_records_grapheme_columns() {
   const cgpui::TextMeasurement measurement = cgpui::measure_text(
       "a\xCC\x81" "b\xE2\x99\xA5\xEF\xB8\x8F"
@@ -2393,6 +2432,10 @@ int main() {
     return result;
   }
   if (const int result = test_text_measurement_cache_reuses_same_text_tuple();
+      result != 0) {
+    return result;
+  }
+  if (const int result = test_text_caches_follow_default_shaping_backend();
       result != 0) {
     return result;
   }

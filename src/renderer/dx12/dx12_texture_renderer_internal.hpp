@@ -5,11 +5,24 @@
 #include <memory>
 
 namespace cgpui {
+namespace detail { struct NativeDevice; }
 class Dx12GlyphNative;
+struct Dx12SceneCache;
+struct Dx12FilterFrame;
+struct Dx12MeshFrame;
+struct Dx12ComputeFrame;
+struct Dx12NativePassFrame;
 struct Dx12TextureRenderer {
   Dx12TextureRenderer();
   ~Dx12TextureRenderer();
   std::unique_ptr<Dx12GlyphNative> glyph_native;
+  std::unique_ptr<Dx12SceneCache> scenes;
+  std::unique_ptr<Dx12FilterFrame> filters;
+  std::unique_ptr<Dx12MeshFrame> meshes;
+  std::unique_ptr<Dx12ComputeFrame> computes;
+  Dx12Ptr<ID3D12CommandQueue> producer_queue;
+  std::shared_ptr<detail::NativeDevice> native_device;
+  std::unique_ptr<Dx12NativePassFrame> native_passes;
   Dx12Ptr<ID3D12RootSignature> root_signature;
   Dx12Ptr<ID3D12PipelineState> image_pipeline;
   Dx12Ptr<ID3D12PipelineState> text_pipeline;

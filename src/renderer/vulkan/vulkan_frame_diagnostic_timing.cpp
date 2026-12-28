@@ -2,8 +2,8 @@
 
 namespace cgpui {
 
-VulkanFrameDiagnosticTimer::VulkanFrameDiagnosticTimer()
-    : stage_start_(Clock::now()) {}
+VulkanFrameDiagnosticTimer::VulkanFrameDiagnosticTimer(RendererFrameTimings initial)
+    : stage_start_(Clock::now()), timings_(initial) {}
 
 void VulkanFrameDiagnosticTimer::finish_stage(RendererFrameTimingStage stage) {
   const Clock::time_point finished = Clock::now();

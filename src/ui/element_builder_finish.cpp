@@ -1,4 +1,5 @@
 #include "cgpui/ui/element_builder_core.hpp"
+#include "element_flex_style_internal.hpp"
 
 #include <utility>
 
@@ -10,8 +11,9 @@ void ElementBuilder::apply_element_attributes(Element& element) const {
   element.set_enabled(enabled_);
   element.set_key(key_);
   element.set_focus_metadata(focus_metadata_);
-  element.set_flex_grow(style_state_.base.flex_grow);
-  element.set_flex_shrink(style_state_.base.flex_shrink);
+  if (flex_item_) element.set_flex_item(*flex_item_);
+  else apply_flex_factors(element, style_state_.base);
+  if (placement_) element.set_grid_placement(*placement_);
   element.set_position(style_state_.base.position);
   element.set_inset(style_state_.base.inset);
   element.set_z_index(style_state_.base.z_index);

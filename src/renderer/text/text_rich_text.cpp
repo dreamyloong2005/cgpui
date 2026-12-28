@@ -98,7 +98,8 @@ bool operator==(
     const RichTextAttributes& right) {
   return optional_color_equals(left.foreground, right.foreground) &&
          optional_color_equals(left.background, right.background) &&
-         left.decorations == right.decorations && left.link_id == right.link_id;
+         left.decorations == right.decorations && left.link_id == right.link_id &&
+         left.font_weight == right.font_weight && left.font_style == right.font_style;
 }
 
 RichTextAttributes merge_rich_text_attributes(
@@ -114,6 +115,8 @@ RichTextAttributes merge_rich_text_attributes(
   if (overlay.link_id.has_value()) {
     base.link_id = overlay.link_id;
   }
+  if (overlay.font_weight) base.font_weight = overlay.font_weight;
+  if (overlay.font_style) base.font_style = overlay.font_style;
   return base;
 }
 

@@ -3,6 +3,7 @@
 #include "cgpui/ui/detail/window_runtime_input_declarations.hpp"
 #include "cgpui/ui/detail/window_runtime_platform_declarations.hpp"
 #include "cgpui/ui/detail/window_runtime_text_declarations.hpp"
+#include "cgpui/ui/detail/window_runtime_window_text_declarations.hpp"
 #include "cgpui/ui/detail/window_runtime_rendering_declarations.hpp"
 #include "cgpui/ui/detail/window_runtime_scheduling_declarations.hpp"
 #include "cgpui/ui/detail/window_runtime_tasks_declarations.hpp"

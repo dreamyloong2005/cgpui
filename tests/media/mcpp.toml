@@ -1,0 +1,26 @@
+[package]
+namespace = "cgpui"
+name = "tests-media"
+version = "0.1.0"
+
+[dependencies]
+cgpui.media = { path = "../../packages/media" }
+cgpui.media-avi = { path = "../../packages/media-avi" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.media-win32 = { path = "../../packages/media-win32" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.media-sndfile = { path = "../../packages/media-sndfile" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.media-audiofile = { path = "../../packages/media-audiofile" }
+
+[test]
+discover = [
+    "waveform_test.cpp", "mf_test.cpp", "session_test.cpp", "session_race_test.cpp",
+    "session_intent_test.cpp", "session_rate_test.cpp", "session_rate_pending_test.cpp", "subtitles_test.cpp",
+    "avi_test.cpp", "avi_format_test.cpp", "sndfile_test.cpp", "session_output_test.cpp",
+    "session_tail_test.cpp", "session_select_output_test.cpp", "session_suspend_test.cpp",
+    "session_open_at_test.cpp", "session_source_test.cpp", "audiofile_test.cpp",
+]

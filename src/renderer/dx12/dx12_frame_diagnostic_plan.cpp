@@ -19,6 +19,7 @@ void Dx12FrameDiagnostics::plan() {
     std::visit([&](const auto& payload) {
       using Payload = std::decay_t<decltype(payload)>;
       if constexpr (std::is_same_v<Payload, RectGeometry> ||
+                    std::is_same_v<Payload, EffectGeometry> ||
                     std::is_same_v<Payload, BoxShadowGeometry>) {
         if (payload.vertices.empty() || payload.indices.empty()) return;
         for (std::size_t index = 0; index < payload.draws.size(); ++index) {

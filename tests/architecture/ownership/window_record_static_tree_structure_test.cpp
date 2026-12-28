@@ -54,6 +54,13 @@ int main() {
                 has(routing, "view.handle_event("),
             "static routing must remain in its focused implementation owner");
     const auto events = read("src/ui/runtime_window_element_routing.cpp", 110);
+    const auto order = read("src/ui/runtime_focus_order.cpp", 120);
+    require(has(events, "focus_detail::ordered_ids(*tree)") &&
+                has(events, "focus_detail::next(") && !has(events, "enabled_preorder_ids") &&
+                has(order, "focus_metadata().tab_index") &&
+                has(read("src/ui/runtime_event_focus_routes.cpp", 80), "focus_detail::next(") &&
+                has(read("src/ui/runtime_focus_order_internal.hpp", 30), "ordered_ids("),
+            "dynamic windows must share Tab order and traversal with the root");
     require(has(events, "dispatch_record_event_through_static_elements(record, view, event)") &&
                 !has(events, "StaticElementNode"),
             "dynamic routing delegates rather than absorbing static traversal");
@@ -76,6 +83,7 @@ int main() {
     require(has(read("packages/ui/mcpp.toml", 40), "../../src/ui/*.cpp"),
             "focused static owners must be included by their package");
     const auto manifest = read("tests/ui/mcpp.toml", 220);
+    require(has(manifest, "window_record_tab_test.cpp"), "per-window Tab regression missing");
     require(has(manifest, "window_record_static_tree_test.cpp") &&
                 has(manifest, "window_record_static_lifetime_test.cpp") &&
                 has(manifest, "window_record_static_cursor_lifetime_test.cpp"),

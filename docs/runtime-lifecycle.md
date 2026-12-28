@@ -71,13 +71,46 @@ is an internal Windows implementation detail, not an application window mode.
 
 ## Async resource retirement
 
-Completed or cancelled task and I/O records can retain terminal status for handle
-queries, but they no longer retain executable completion closures. Callback
+Completed or cancelled task and I/O handles can report terminal status, but
+the runtime no longer retains executable completion closures. Callback
 captures release outside registry/state mutexes, including recursive task-group
 cancellation, so capture destructors may safely perform supported handle queries.
 Background work already executing still owns the captures it needs until it exits.
-Terminal metadata compaction and task-handle lifetime beyond the runtime are not
-introduced by this change.
+
+An `AsyncIoHook` is one-shot. Posting queues a completion and asks the application
+to wake the UI thread without reading UI-owned window state on the producer.
+Dropping the last handle does not cancel queued work. On completion or cancellation,
+the registry detaches the state and removes its record. Remaining handle copies
+keep only their terminal state; a cancellation also suppresses delivery from an
+already dequeued batch. For repeated events, arm another hook before applying
+the update. `TestApp::run_until_parked()` drains queued I/O without advancing
+timers, but does not wait for a producer that has yet to post.
+
+By default, task status remains queryable for the runtime's lifetime.
+A private group that does not publish task handles can call
+`TaskGroup::forget_completed_tasks()` on the UI thread, including from its
+completion callback. This drops only the group's own completed records and IDs,
+not active, queued, cancelled, child or unrelated tasks. It returns the number
+removed (zero after detachment). The IDs are not reused; old handles keep their
+ID but status queries and cancellation return false. Group/ancestor task counts
+and runtime diagnostics count retained records; pool work totals are cumulative.
+This does not shrink vector capacity or extend task handles past the runtime.
+
+When disposing of a private root group **without children**, call
+[`TaskGroup::retire()`](../src/ui/runtime_task_group_retirement.cpp) on the UI
+thread. This is stronger than `cancel()`: it signals outstanding tasks, removes
+queued completions and all direct task records (including cancelled and completed
+ones), removes the group itself and clears its facade. Successful retirement
+invalidates status queries on previously issued task handles. It is not a join:
+a running worker may still own data until it observes cancellation or finishes.
+A detached facade, a child, or a parent with child records returns false without
+changing the tree. Ordinary RAII destruction still cancels **without** forgetting
+public handle history. `RuntimeDiagnosticsSnapshot::task_group_count` counts
+retained group records including cancelled and empty groups, not just live owners.
+
+[Retirement tests](../tests/async/runtime_task_group_retirement_test.cpp) cover
+replacing the facade from a capture destructor after unlocking, cancellation
+during delivery of a priority batch, a running worker and unrelated handle history.
 
 `TaskGroup` is a UI-thread RAII facade. An opaque weak lifetime token makes its
 late destruction or move safe after the runtime has shut down; this is not

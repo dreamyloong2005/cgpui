@@ -1,4 +1,9 @@
 #include "dx12_draw_commands_internal.hpp"
+#include "dx12_scene_internal.hpp"
+#include "dx12_filter_internal.hpp"
+#include "dx12_mesh_internal.hpp"
+#include "dx12_compute_internal.hpp"
+#include "dx12_native_pass_internal.hpp"
 #include "dx12_prepared_draw_internal.hpp"
 #include "dx12_texture_renderer_internal.hpp"
 #include "dx12_state_internal.hpp"
@@ -9,10 +14,16 @@
 
 namespace cgpui {
 bool dx12_finite_textured_draw(const Dx12TexturedDraw& draw) {
-  if (!draw.texture || draw.vertices.size() > UINT_MAX / sizeof(Dx12TextureVertex) ||
-      draw.vertices.size() % 3 != 0 ||
-      (draw.sampling != ImageSamplingMode::nearest && draw.sampling != ImageSamplingMode::linear) ||
+  if (draw.filter || draw.mesh || draw.compute || draw.native_pass) {
+    if (bool(draw.filter) + bool(draw.mesh) + bool(draw.compute) + bool(draw.native_pass) != 1) return false;
+    if (draw.scene || draw.texture || draw.glyph) return false;
+  } else if (draw.scene) {
+    if (draw.texture || draw.glyph || !draw.scene_width || !draw.scene_height ||
+        draw.scene_width > 4096 || draw.scene_height > 4096) return false;
+  } else if (!draw.texture ||
       draw.texture->format != (draw.glyph ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM)) return false;
+  if (draw.vertices.size() > UINT_MAX / sizeof(Dx12TextureVertex) || draw.vertices.size() % 3 != 0 ||
+      (draw.sampling != ImageSamplingMode::nearest && draw.sampling != ImageSamplingMode::linear)) return false;
   for (const auto& vertex : draw.vertices) {
     for (float value : vertex.position) if (!std::isfinite(value)) return false;
     for (float value : vertex.uv) if (!std::isfinite(value)) return false;
@@ -32,7 +43,12 @@ Result<void> dx12_record_textured_draw(Dx12State& state, const Dx12TexturedDraw&
       PixelExtent{state.width, state.height}, draw.clip_rect, {});
   if (!clipped.visible) return {};
   if (auto pipeline = dx12_create_texture_pipeline(state); !pipeline) return pipeline;
-  const auto realization = dx12_prepare_texture(state, draw.texture, draw.glyph);
+  const auto realization = draw.filter ? dx12_filter_texture(state, draw.filter)
+      : draw.mesh ? dx12_mesh_texture(state, draw.mesh)
+      : draw.compute ? dx12_compute_texture(state, draw.compute)
+      : draw.native_pass ? dx12_native_pass_texture(state, draw.native_pass)
+      : draw.scene ? dx12_scene_texture(state, draw)
+                   : dx12_prepare_texture(state, draw.texture, draw.glyph);
   if (!realization) return std::unexpected(realization.error());
   const auto& texture = **realization;
   const auto byte_size = draw.vertices.size() * sizeof(Dx12TextureVertex);

@@ -2,18 +2,21 @@
 
 namespace cgpui {
 
-void WindowRuntime::apply_text_input_for_event(const PlatformEvent& event) {
-  if (!state_->input.keyboard_focus_element_owner_.has_value()) {
-    return;
-  }
-
-  TextModel* model = focused_text_model();
+void WindowRuntime::apply_text_input_for_event(const PlatformEvent& event, WindowRuntimeRecord* record) {
+  if (!is_keyboard_routed_event(event) || std::holds_alternative<KeyboardKey>(event)) return;
+  TextModel* model = record ? text_model_for_window(record->runtime_id) : focused_text_model();
   if (model == nullptr) {
     return;
   }
 
+  const auto refresh = [&] {
+    if (record) request_layout_for_window(record->runtime_id);
+    else if (auto* field = routed_text_input(*state_->input.keyboard_focus_element_owner_);
+             field && field->model() == model) request_layout();
+  };
   if (const auto* text = std::get_if<TextInput>(&event); text != nullptr) {
     model->insert_text(text->text);
+    refresh();
     return;
   }
 
@@ -46,6 +49,7 @@ void WindowRuntime::apply_text_input_for_event(const PlatformEvent& event) {
         .cancelled = cancelled,
         .value_count = composition->text.size(),
     });
+    refresh();
     return;
   }
 
@@ -57,6 +61,7 @@ void WindowRuntime::apply_text_input_for_event(const PlatformEvent& event) {
 
   const bool deleted = model->delete_surrounding_text(
       delete_surrounding->before_length, delete_surrounding->after_length);
+  if (deleted) refresh();
   record_platform_diagnostic(PlatformDiagnosticEvent{
       .kind = PlatformDiagnosticKind::ime,
       .event_kind = event_kind_for(event),

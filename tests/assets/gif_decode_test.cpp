@@ -1,35 +1,12 @@
 #include "cgpui/renderer/gif_decode.hpp"
+#include "image_samples.hpp"
 
 #include <cstdint>
 #include <vector>
 
 namespace {
 
-void append(std::vector<std::uint8_t>& bytes, const std::vector<std::uint8_t>& tail) {
-  bytes.insert(bytes.end(), tail.begin(), tail.end());
-}
-
-std::vector<std::uint8_t> animated_gif(std::uint16_t repeat_count) {
-  std::vector<std::uint8_t> bytes{
-      'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0x80, 0, 0,
-      0,   0,   0,   255, 255, 255};
-  append(bytes, {0x21, 0xff, 0x0b, 'N', 'E', 'T', 'S', 'C', 'A', 'P',
-                 'E', '2', '.', '0', 0x03, 0x01,
-                 static_cast<std::uint8_t>(repeat_count & 0xff),
-                 static_cast<std::uint8_t>(repeat_count >> 8), 0x00});
-  const auto frame = [&](std::uint16_t delay_centiseconds) {
-    append(bytes,
-           {0x21, 0xf9, 0x04, 0x00,
-            static_cast<std::uint8_t>(delay_centiseconds & 0xff),
-            static_cast<std::uint8_t>(delay_centiseconds >> 8), 0x00, 0x00});
-    append(bytes, {0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0,
-                   0x02, 0x01, 0x4c, 0x00});
-  };
-  frame(5);
-  frame(10);
-  bytes.push_back(0x3b);
-  return bytes;
-}
+using image_samples::animated_gif;
 
 int test_decodes_all_frames_delays_and_infinite_loop() {
   const auto result = cgpui::decode_gif(animated_gif(0));

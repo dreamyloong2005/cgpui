@@ -1,0 +1,41 @@
+plugins {
+    id "com.android.application" version "8.8.2"
+}
+
+def probeDir = file("../../../build/mobile/android")
+def probeAbis = ["arm64-v8a", "x86_64"]
+layout.buildDirectory.set(new File(probeDir, "gradle"))
+
+android {
+    namespace "org.cgpui.probe"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "org.cgpui.probe"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "0.1"
+        ndk { abiFilters.addAll(probeAbis) }
+    }
+
+    sourceSets.main.jniLibs.srcDirs = [new File(probeDir, "jniLibs")]
+    sourceSets.main.assets.srcDirs = [new File(probeDir, "assets")]
+    packaging {
+        jniLibs {
+            // Package exactly the objects verified by the probe driver.
+            keepDebugSymbols += ["**/libcgpui_mobile_probe.so"]
+            useLegacyPackaging = false
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    doFirst {
+        probeAbis.each { abi ->
+            if (!new File(probeDir, "jniLibs/$abi/libcgpui_mobile_probe.so").isFile()) {
+                throw new GradleException("Missing $abi library. Run scripts/dev/android_probe.py first.")
+            }
+        }
+    }
+}

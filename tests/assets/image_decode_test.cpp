@@ -1,43 +1,13 @@
 #include "cgpui/renderer/image_decode.hpp"
+#include "image_samples.hpp"
 
 #include <cstdint>
-#include <string_view>
 #include <vector>
 
 namespace {
 
-std::vector<std::uint8_t> decode_base64(std::string_view encoded) {
-  const auto value = [](char character) -> int {
-    if (character >= 'A' && character <= 'Z') return character - 'A';
-    if (character >= 'a' && character <= 'z') return character - 'a' + 26;
-    if (character >= '0' && character <= '9') return character - '0' + 52;
-    if (character == '+') return 62;
-    if (character == '/') return 63;
-    return -1;
-  };
-  std::vector<std::uint8_t> bytes;
-  int accumulator = 0;
-  int bits = -8;
-  for (const char character : encoded) {
-    if (character == '=') break;
-    const int next = value(character);
-    if (next < 0) continue;
-    accumulator = (accumulator << 6) | next;
-    bits += 6;
-    if (bits >= 0) {
-      bytes.push_back(static_cast<std::uint8_t>((accumulator >> bits) & 0xff));
-      bits -= 8;
-    }
-  }
-  return bytes;
-}
-
-std::vector<std::uint8_t> png_bytes() {
-  return decode_base64(
-      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAAXNSR0IArs4c6QAA"
-      "AARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAOSURBVBhXY/jP"
-      "wPAfBAEQ+AP9OGZFWQAAAABJRU5ErkJggg==");
-}
+using image_samples::decode_base64;
+using image_samples::png_bytes;
 
 std::vector<std::uint8_t> jpeg_bytes() {
   return decode_base64(
@@ -86,6 +56,14 @@ int test_decodes_jpeg_to_rgba8() {
 int test_rejects_invalid_and_oversized_inputs() {
   auto corrupt = png_bytes();
   corrupt.resize(12);
+  // The header and IDAT are intact. An unknown critical chunk instead of
+  // IEND must fail the full decode, not the metadata probe.
+  auto broken_end = png_bytes();
+  broken_end.at(broken_end.size() - 8) = 'X';
+  const auto failed = cgpui::decode_image(broken_end);
+  if (failed.status != cgpui::ImageDecodeStatus::decode_failed ||
+      failed.source_format != cgpui::EncodedImageFormat::png ||
+      !failed.bitmap.pixels.empty()) return 31;
   const auto empty = cgpui::decode_image({});
   const auto unsupported = cgpui::decode_image(
       std::vector<std::uint8_t>{0x47, 0x49, 0x46, 0x38});

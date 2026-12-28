@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace cgpui {
@@ -142,7 +143,7 @@ bool WindowRuntime::RuntimeTaskGroupStore::cancel(
   });
   for (const TaskId id : cancelled_ids) {
     auto task = std::ranges::find(runtime.state_->tasks.tasks_, id, &WindowRuntime::RuntimeTask::id);
-    retired_callbacks.push_back(std::move(task->callback));
+    retired_callbacks.push_back(std::exchange(task->callback, {}));
   }
   return true;
 }

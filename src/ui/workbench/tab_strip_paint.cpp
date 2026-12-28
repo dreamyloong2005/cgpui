@@ -7,6 +7,10 @@
 
 namespace cgpui {
 
+void TabStrip::request_focus(WidgetTreeBuilder& builder) const {
+  builder.request_focus(&strip_id_);
+}
+
 void TabStrip::append_elements(
     WidgetTreeBuilder& builder,
     WidgetTreeBuilder::NodeHandle parent) {

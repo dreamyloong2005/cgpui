@@ -1,0 +1,15 @@
+# Optional S3 producer; the renderer only consumes immutable snapshots.
+[package]
+namespace = "cgpui"
+name = "mesh-pass"
+version = "0.1.0"
+
+[targets.cgpui_mesh_pass]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/mesh/*.cpp"]

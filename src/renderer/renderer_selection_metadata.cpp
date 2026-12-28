@@ -37,6 +37,12 @@ class SelectedRenderer final : public Renderer {
   RendererEffectSupport backdrop_blur_support() const override {
     return renderer_->backdrop_blur_support();
   }
+  RendererEffectSupport effect_support() const override {
+    return renderer_->effect_support();
+  }
+  Result<void> prepare_effect(const std::shared_ptr<const EffectProgram>& program) override {
+    return renderer_->prepare_effect(program);
+  }
   bool popup_windows_supported() const override {
     return renderer_->popup_windows_supported();
   }

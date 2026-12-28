@@ -1,4 +1,5 @@
 #include "cgpui/ui/scrollable_list_builder.hpp"
+#include "element_flex_style_internal.hpp"
 
 #include <string>
 #include <utility>
@@ -81,8 +82,7 @@ AnyElement ScrollableListBuilder::build() && {
       gap_);
   element->set_enabled(enabled_);
   element->set_key(key_);
-  element->set_flex_grow(style_.flex_grow);
-  element->set_flex_shrink(style_.flex_shrink);
+  apply_flex_factors(*element, style_);
   element->set_position(style_.position);
   element->set_inset(style_.inset);
   element->set_z_index(style_.z_index);

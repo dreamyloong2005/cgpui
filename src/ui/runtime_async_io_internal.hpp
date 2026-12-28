@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <unordered_map>
 #include <vector>
 
 namespace cgpui {
@@ -28,6 +29,7 @@ class WindowRuntime::RuntimeAsyncIoRegistry {
     AsyncIoId id;
     TaskPriority priority = TaskPriority::normal;
     AsyncIoResult result;
+    std::weak_ptr<detail::AsyncIoHookState> state;
   };
 
   [[nodiscard]] AsyncIoHook create(
@@ -36,21 +38,22 @@ class WindowRuntime::RuntimeAsyncIoRegistry {
       AsyncIoCompletionCallback callback);
   [[nodiscard]] bool notify(AsyncIoId id, AsyncIoResult result);
   [[nodiscard]] bool cancel(AsyncIoId id, AsyncIoCompletionCallback& retired_callback);
+  [[nodiscard]] bool has_completions() const;
   [[nodiscard]] std::vector<Completion> take_completions();
-  [[nodiscard]] AsyncIoCompletionCallback complete(AsyncIoId id);
+  [[nodiscard]] AsyncIoCompletionCallback complete(const Completion& completion);
   void shutdown();
 
  private:
   struct Record {
-    AsyncIoId id;
     TaskPriority priority = TaskPriority::normal;
     AsyncIoCompletionCallback callback;
     std::shared_ptr<detail::AsyncIoHookState> state;
   };
+  using Records = std::unordered_map<std::uint64_t, Record>;
 
   mutable std::mutex mutex_;
   bool closed_ = false;
-  std::vector<Record> records_;
+  Records records_;
   std::vector<Completion> completions_;
   std::uint64_t next_id_ = 1;
 };

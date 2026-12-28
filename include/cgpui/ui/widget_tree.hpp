@@ -83,6 +83,10 @@ class WidgetTreeBuilder {
       ElementId* id_out = nullptr);
   // Moves keyboard focus to `*id` once ids are assigned (install()).
   void request_focus(const ElementId* id);
+  // Append a continuously mounted widget in the same window. Restore
+  // its focused stable node via the previous id_out slot, unless append
+  // requests focus explicitly. Call finish/install outside the callback.
+  void preserve_focus(const std::function<void()>& append);
   [[nodiscard]] std::unique_ptr<ElementTree> finish();
   // finish(), then WindowRuntime::set_element_tree for the root window,
   // cursors and the pending focus request.

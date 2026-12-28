@@ -72,6 +72,15 @@ int main() {
         layer.drawableSize.height != 120.0 ||
         layer.contentsScale != 1.5) return 11;
 
+    // Back pressure is transient. Do not consume a frame ID or acquire a
+    // drawable until a slot is available, and keep real acquisition errors fatal.
+    auto& slots = (*metal_state)->pacing;
+    for (int i = 0; i < 3; ++i)
+      if (!slots.try_acquire()) return 16;
+    const auto pending = renderer->begin_frame();
+    if (pending || pending.error().code != cgpui::ErrorCode::frame_not_ready ||
+        (*metal_state)->next_frame_id.load() != 1 || slots.in_flight_count() != 3) return 17;
+    for (int i = 0; i < 3; ++i) slots.release();
     auto frame = renderer->begin_frame();
     if (!frame || (*metal_state)->next_frame_id.load() != 2 ||
         (*metal_state)->pacing.in_flight_count() != 1) return 12;

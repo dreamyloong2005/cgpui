@@ -1,0 +1,11 @@
+[package]
+namespace = "cgpui"
+name = "viewport"
+version = "0.1.0"
+
+[targets.cgpui_viewport]
+kind = "lib"
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/viewport/*.cpp"]

@@ -13,11 +13,16 @@
 
 namespace cgpui {
 
+struct EffectDraw;
+class EffectProgram;
+
 class RenderFrame {
  public:
   virtual ~RenderFrame() = default;
   virtual void clear(Color color) = 0;
   virtual void draw_rect(const SolidRect& rect) = 0;
+  // Custom renderers default to the caller-provided solid rectangle.
+  virtual void draw_effect(const EffectDraw& effect);
   virtual void draw_rounded_rect(const RoundedRectDraw& rect) { (void)rect; }
   virtual void draw_box_shadow(const BoxShadowDraw& shadow) { (void)shadow; }
   // Backends without backdrop blur draw the tint only.
@@ -73,6 +78,10 @@ class Renderer {
   [[nodiscard]] virtual const RendererFramePixels* last_frame_pixels() const;
   [[nodiscard]] virtual RendererSurfaceComposition surface_composition() const;
   [[nodiscard]] virtual RendererEffectSupport backdrop_blur_support() const;
+  [[nodiscard]] virtual RendererEffectSupport effect_support() const;
+  // Between frames, on the owning thread. Prepare without submitting or
+  // changing active draws. Retain the same program handle for subsequent use.
+  [[nodiscard]] virtual Result<void> prepare_effect(const std::shared_ptr<const EffectProgram>& program);
   // Whether this backend supports independent transparent popup windows.
   // The runtime also requires platform support. Custom renderers opt in;
   // this does not select an OS-specific presentation mode.

@@ -1,0 +1,8 @@
+import cgpui.build;
+
+int main() {
+  if (cgpui_build::target_is("macos")) {
+    cgpui_build::metal_shaders("src/renderer/metal/generated",
+                               {"cgpui_filter_vertex", "cgpui_filter_fragment"});
+  }
+}

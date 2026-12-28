@@ -87,11 +87,7 @@ void wayland_window_drag_dropped(
     DragDropAction action);
 void wayland_window_drag_exited(WaylandWindow& window, Point position);
 void wayland_window_wakeup_requested(WaylandWindow& window);
-void wayland_window_keyboard_key(
-    WaylandWindow& window,
-    std::uint32_t key,
-    KeyAction action,
-    KeyboardModifiers modifiers);
+void wayland_window_keyboard_key(WaylandWindow& window, KeyboardKey key);
 void wayland_window_text_input(
     WaylandWindow& window,
     std::string text,

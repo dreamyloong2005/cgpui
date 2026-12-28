@@ -1,0 +1,11 @@
+[package]
+namespace = "cgpui"
+name = "progress-logic"
+version = "0.1.0"
+
+# H5 fixture only. Not a link dependency of a preview, tool or SDK.
+[targets.lab_progress_v2]
+kind = "shared"
+
+[build]
+sources = ["progress_v2.cpp"]

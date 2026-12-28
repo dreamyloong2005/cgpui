@@ -70,5 +70,12 @@ int main() {
       line_count(adapter_header) > 80 || line_count(adapter) > 120 ||
       line_count(updates) > 80 || line_count(behavior) > 180) return 7;
 
+  if (!contains(lifetime, "if (same_order)") ||
+      !contains(lifetime, "retained.emplace(") ||
+      contains(lifetime_header, "same_order") || contains(updates, "same_order") ||
+      contains(adapter, "same_order") || contains(lifetime, "operator new(") ||
+      !contains(behavior, "short_table") || !contains(behavior, "duplicate") ||
+      !contains(behavior, "retire_win32_uia_provider_lifetime(")) return 8;
+
   return 0;
 }

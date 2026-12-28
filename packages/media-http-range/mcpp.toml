@@ -1,0 +1,24 @@
+[package]
+namespace = "cgpui"
+name = "media-http-range"
+version = "0.1.0"
+
+[targets.cgpui_media_http_range]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+cgpui.media-byte-range = { path = "../media-byte-range" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/http_range/grant.cpp", "../../src/media/http_range/endpoint.cpp",
+           "../../src/media/http_range/headers.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = ["../../src/media/http_range/win32.cpp"]
+ldflags = ["winhttp.lib"]
+
+[target.'cfg(any(os = "linux", os = "macos"))'.build]
+sources = ["../../src/media/http_range/curl.cpp"]
+ldflags = ["-lcurl"]

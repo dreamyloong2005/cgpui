@@ -128,6 +128,8 @@ HRESULT STDMETHODCALLTYPE Win32UiaProvider::GetPropertyValue(
     value->vt = VT_I4;
     value->lVal = control_type_for(node.role);
   } else if (property == UIA_NamePropertyId) {
+    // VT_EMPTY lets UIA use the HWND caption. An empty BSTR would hide it.
+    if (state->is_root && node.name.empty()) return S_OK;
     return set_bstr(value, widen(node.name));
   } else if (property == UIA_ValueValuePropertyId) {
     return set_bstr(value, widen(node.value));

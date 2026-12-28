@@ -456,7 +456,7 @@
       }
     },
     {
-      "adaptation": "The holy-grail layout is expressed with nested horizontal and vertical flex containers; CSS-grid-specific placement is not exposed.",
+      "adaptation": "The widget catalog now uses a native five-column Grid with spanning panels. Platform smoke records below refer to the earlier Flex adaptation; grid_layout_test covers the new layout.",
       "equivalent_targets": [
         "api_parity_public_window_examples_widget_catalog"
       ],

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -22,9 +23,23 @@ void require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
 }
 std::string section(const std::string& manifest, std::string_view header) {
-  const auto start = manifest.find(header);
-  require(start != std::string::npos, "missing platform-scoped manifest section");
-  return manifest.substr(start, manifest.find("\n[", start + header.size()) - start);
+  // These sections contain simple paths. Neither a header mentioned in
+  // the file preamble nor a commented-out filename counts as registration.
+  std::istringstream input(manifest);
+  std::string line, body;
+  bool found = false;
+  while (std::getline(input, line)) {
+    line = line.substr(0, line.find('#'));
+    line.erase(0, line.find_first_not_of(" \t"));
+    if (line.empty()) continue;
+    line.erase(line.find_last_not_of(" \t\r") + 1);
+    if (line.starts_with('[')) {
+      if (found) break;
+      found = line == header;
+    } else if (found) body += line + '\n';
+  }
+  require(found, "missing platform-scoped manifest section");
+  return body;
 }
 bool factory_bypass(const std::string& source) {
   return has(source, "create_vulkan_renderer(") || has(source, "create_dx12_renderer(") ||
@@ -35,6 +50,8 @@ std::string pixel(const char* name) { return read(std::filesystem::path("tests/r
 
 int main() {
   try {
+    require(section("# see [test]\n[test]\n# disabled.cpp\nactive.cpp\n[build]\nother.cpp", "[test]") ==
+                "active.cpp\n", "only active entries within the requested section count");
     const auto manifest = read("tests/renderer/mcpp.toml");
     const auto windows_tests = section(manifest, "[target.'cfg(os = \"windows\")'.test]");
     for (const auto* suffix : {"backdrop_blur_pixel", "box_shadow_pixel", "clip_pixel",
@@ -57,6 +74,17 @@ int main() {
          Limit{"renderer_pixel_test_probes.hpp", 25}, Limit{"renderer_pixel_test_probes.cpp", 60},
          Limit{"renderer_pixel_test_window.hpp", 40}, Limit{"renderer_pixel_test_window.cpp", 100},
          Limit{"renderer_pixel_test_support.hpp", 90}, Limit{"renderer_text_pixel_shape_support.hpp", 25},
+         Limit{"renderer_text_color_probe.hpp", 60},
+         Limit{"renderer_text_decoration_capture.hpp", 15}, Limit{"renderer_text_decoration_capture.cpp", 40},
+         Limit{"renderer_text_cursive_capture.hpp", 15}, Limit{"renderer_text_cursive_capture.cpp", 130},
+         Limit{"renderer_text_cursive_pixels.hpp", 16}, Limit{"renderer_text_cursive_pixels.cpp", 50},
+         Limit{"text_cursive_pixels_test.cpp", 70},
+         Limit{"text_syriac_controls.hpp", 25}, Limit{"text_syriac_controls.cpp", 40},
+         Limit{"text_syriac_words.hpp", 20}, Limit{"text_syriac_words.cpp", 150},
+         Limit{"text_syriac_boundaries.cpp", 100}, Limit{"text_syriac_alaph.cpp", 110},
+         Limit{"renderer_text_bidi_capture.hpp", 15}, Limit{"renderer_text_bidi_capture.cpp", 130},
+         Limit{"renderer_text_brackets_capture.hpp", 15}, Limit{"renderer_text_brackets_capture.cpp", 130},
+         Limit{"text_cursive_samples.hpp", 25},
          Limit{"renderer_text_pixel_shape_support.cpp", 45}, Limit{"renderer_box_shadow_pixel_support.hpp", 25},
          Limit{"renderer_box_shadow_pixel_support.cpp", 80}, Limit{"renderer_backdrop_pass_test_support.hpp", 20},
          Limit{"renderer_backdrop_pass_test_support.cpp", 70}, Limit{"renderer_pixel_backend_identity_test.cpp", 90},
@@ -65,6 +93,66 @@ int main() {
       require(std::count(source.begin(), source.end(), '\n') + 1 <= owner.lines,
               "common pixel support must retain focused implementation owners and caps");
     }
+    const auto ink = pixel("renderer_text_color_probe.hpp");
+    require(has(ink, "rich_text_runs") && has(ink, "pixel_rgba8(") && !factory_bypass(ink),
+            "per-run ink verification is a shared CPU-only pixel oracle");
+    for (const auto* test : {"renderer_text_pixel_test.cpp", "metal/metal_text_image_pixel_test.mm"}) {
+      const auto source = pixel(test);
+      require(has(source, "text_color_probe(") && has(source, "text_color_probe_matches("),
+              "native text pixel scenes must verify separate foregrounds");
+    }
+    const auto marks = pixel("renderer_text_decoration_capture.cpp");
+    require(has(pixel("renderer_text_pixel_test.cpp"), "text_decoration_capture(window)") &&
+                has(marks, "capture_pixels_at_scale(") && has(marks, "draw_text_selection(") &&
+                has(marks, "draw_text_caret(") && has(marks, "pixel_near(") && !factory_bypass(marks),
+            "verify scaled, clipped, interleaved text decorations on the selected backend");
+    const auto cursive = pixel("renderer_text_cursive_capture.cpp");
+    const auto tiles = pixel("renderer_text_cursive_pixels.cpp");
+    require(has(pixel("renderer_text_pixel_test.cpp"), "text_cursive_capture(window)") &&
+                has(cursive, "cursive_samples") &&
+                has(pixel("text_cursive_raster_test.cpp"), "cursive_samples") &&
+                has(cursive, "fill_rich_text(") && has(cursive, "capture_pixels_at_scale(") &&
+                has(cursive, "verify_cursive_pixels(") && has(tiles, "pixel_rgba8(") &&
+                has(cursive, "frame.draw_text(") && !factory_bypass(cursive),
+            "compare rich cursive glyphs with whole-word and isolated controls on the selected backend");
+    require(has(pixel("renderer_text_pixel_test.cpp"), "--syriac-supplement") &&
+                has(cursive, "probe_syriac_supplement(") && has(cursive, "key.font_face_path != required_path") &&
+                has(cursive, "syriac_joiner_controls(") && has(pixel("text_cursive_raster_test.cpp"), "syriac_joiner_controls(") &&
+                has(pixel("text_syriac_controls.cpp"), "item.glyph.key != expected") &&
+                has(cursive, "draws.size() != 5") && has(tiles, "!= control") && has(tiles, "!= single") &&
+                !has(tiles, "capture_pixels") && !factory_bypass(tiles) &&
+                has(section(manifest, "[test]"), "text_cursive_pixels_test.cpp"),
+            "the private-face probe must compare both joiner controls using a separately tested pixel oracle");
+    const auto mixed = pixel("text_syriac_words.cpp");
+    require(has(pixel("text_cursive_raster_test.cpp"), "--mixed-words") && has(mixed, "syriac_words(") &&
+                has(mixed, "real_joiner") && has(mixed, "real_blocker") && has(mixed, "lam_inside_mark") &&
+                has(mixed, "stacked") && has(mixed, "check_visual(") && has(mixed, "text_glyph_paint_metadata(") &&
+                has(mixed, "synthetic_bold") && has(mixed, "byte_offset") && has(mixed, "origin.x"),
+            "mixed words must compare real cluster coverage and placement, not just a central glyph");
+    const auto boundaries = pixel("text_syriac_boundaries.cpp");
+    require(has(mixed, "syriac_boundaries(") && has(boundaries, "Direction::auto_direction") &&
+                has(boundaries, "Direction::left_to_right") && has(boundaries, "Direction::right_to_left") &&
+                has(boundaries, "font_face_path") && has(boundaries, "letter[0].advance") &&
+                has(boundaries, "space[0].key.glyph_id") && has(boundaries, "p.origin.x"),
+            "compare both boundary directions to independent letter and space glyphs from the selected face");
+    const auto alaph = pixel("text_syriac_alaph.cpp");
+    require(has(mixed, "syriac_alaph(") && has(alaph, "med2, fin2, fin3") && has(alaph, "font_face_path") &&
+                has(alaph, "distinct.insert(") && has(alaph, "actual.advance"),
+            "Alaph checks must distinguish five forms from the selected font and verify their advances");
+    const auto bidi = pixel("renderer_text_bidi_capture.cpp");
+    require(has(pixel("renderer_text_pixel_test.cpp"), "text_bidi_capture(window)") &&
+                has(bidi, "TextShapingBackend::directwrite") && has(bidi, "fill_text(") &&
+                has(bidi, "control(shape, visual,") && has(bidi, "control(shape, logical,") &&
+                has(bidi, "control(shape, reversed_digits,") && has(bidi, "g.key.byte_offset") &&
+                has(bidi, "capture_pixels_at_scale(") && has(bidi, "frame.draw_text(") &&
+                has(bidi, "pixel_rgba8(") && !factory_bypass(bidi),
+            "verify mixed-direction text against independent visual, source and flipped-number rows");
+    const auto brackets = pixel("renderer_text_brackets_capture.cpp");
+    require(has(pixel("renderer_text_pixel_test.cpp"), "text_brackets_capture(window)") &&
+                has(brackets, "control(scale, bold, true)") && has(brackets, "control(scale, bold, false)") &&
+                has(brackets, "fill_rich_text(") && has(brackets, "shape_text(cell,") &&
+                has(brackets, "capture_pixels_at_scale(") && has(brackets, "pixel_rgba8(") && !factory_bypass(brackets),
+            "verify plain and styled brackets against independently shaped, mirrored and wrong outlines");
     const auto support = pixel("renderer_pixel_test_support.hpp");
     const auto backend = pixel("renderer_pixel_test_backend.cpp");
     const auto policy = pixel("renderer_pixel_test_backend_policy.cpp");
@@ -124,10 +212,13 @@ int main() {
     const auto windows_build = section(manifest, "[target.'cfg(os = \"windows\")'.build]");
     const auto neutral_build = section(manifest, "[build]");
     for (const auto* name : {"renderer_pixel_test_backend.cpp", "renderer_pixel_test_backend_policy.cpp",
-         "renderer_pixel_test_window.cpp", "renderer_pixel_test_capture.cpp", "renderer_backdrop_pass_test_support.cpp"})
+         "renderer_pixel_test_window.cpp", "renderer_pixel_test_capture.cpp", "renderer_backdrop_pass_test_support.cpp",
+         "renderer_text_decoration_capture.cpp", "renderer_text_cursive_capture.cpp", "renderer_text_bidi_capture.cpp",
+         "renderer_text_brackets_capture.cpp", "text_dwrite_collection_fixture.cpp", "text_syriac_controls.cpp",
+         "text_syriac_words.cpp", "text_syriac_boundaries.cpp", "text_syriac_alaph.cpp"})
       require(has(windows_build, name) && !has(neutral_build, name), "native support sources must stay Windows-only");
     for (const auto* name : {"renderer_box_shadow_pixel_support.cpp", "renderer_text_pixel_shape_support.cpp",
-                            "renderer_pixel_test_probes.cpp"})
+                            "renderer_text_cursive_pixels.cpp", "renderer_pixel_test_probes.cpp"})
       require(has(neutral_build, name) && !has(pixel(name), "<windows.h>"), "math/probe support remains portable cpp code");
     require(has(manifest, "[targets.cgpui_tests_renderer_support]") &&
                 has(section(manifest, "[target.'cfg(os = \"windows\")'.dependencies]"), "cgpui.renderer-dx12") &&

@@ -18,6 +18,9 @@ Result<std::size_t> metal_encode_frame_draw(
       encoded = metal_encode_solid_rect(
           encoder, state, commands.solid_rects[entry.command_index]);
       break;
+    case RendererPrimitiveKind::effect:
+      metal_encode_effect(encoder, state.framebuffer_size, commands.effects[entry.command_index]);
+      break;
     case RendererPrimitiveKind::rounded_rect:
       encoded = metal_encode_rounded_rect(
           encoder, state, commands.rounded_rects[entry.command_index]);
@@ -60,7 +63,7 @@ Result<std::size_t> metal_encode_frame_draw(
     }
     case RendererPrimitiveKind::image:
       encoded = metal_encode_image(
-          encoder, state, commands.image_draws[entry.command_index]);
+          encoder, state, commands, commands.image_draws[entry.command_index]);
       break;
     case RendererPrimitiveKind::box_shadow:
       encoded = metal_encode_box_shadow(

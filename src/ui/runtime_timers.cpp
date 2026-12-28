@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 
 namespace cgpui {
 
@@ -98,6 +99,7 @@ void WindowRuntime::fire_due_timers() {
         .value_count = static_cast<std::size_t>(fired_id.value),
     });
     if (callback) {
+      detail::AsyncScope source(state_->diagnostics, AsyncOrigin::timer, fired_id.value);
       callback(context());
     }
   }

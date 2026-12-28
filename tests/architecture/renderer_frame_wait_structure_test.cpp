@@ -46,6 +46,9 @@ int main() {
             "default/worker helper must not pump; only pending retries may use bounded dispatch and nonzero yield");
     require(owner.find("const auto deadline") < owner.find("for (;;)"),
             "absolute deadline must not restart with each pending frame");
+    require(has(header, "bool describe_timeout = false") && has(owner, "last.message") &&
+                has(read("tests/renderer/renderer_frame_wait_contract_test.cpp"), "timeout_reports_last_pending_only_on_request"),
+            "diagnostic opt-in preserves the final transient cause without altering default timeout errors");
     for (const auto* token : {"windows.h", "PeekMessage", "DispatchMessage", "Sleep(",
                               "thread_local", "->present(", "renderer.resize(", "src/renderer/dx12"})
       require(!has(owner, token), "neutral test wait cannot own Win32, Present, resize, or native fault state");

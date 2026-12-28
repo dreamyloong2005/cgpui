@@ -3,18 +3,39 @@
 #include <algorithm>
 
 namespace cgpui {
+namespace {
+
+// Newly built trees normally have dense ids, even after replacing a root.
+// Reconciliation can leave gaps, and mount callbacks can change insertion
+// order. Validate the candidate rather than relying on either invariant.
+auto lookup(auto& nodes, ElementId id) -> decltype(nodes.data()) {
+  if (nodes.empty() || !id.value) return nullptr;
+  const auto base = nodes.front().id.value;
+  if (id.value >= base && id.value - base < nodes.size()) {
+    auto& candidate = nodes[static_cast<std::size_t>(id.value - base)];
+    if (candidate.id == id) return &candidate;
+  }
+  for (auto& node : nodes) {
+    if (node.id == id) return &node;
+  }
+  return nullptr;
+}
+
+} // namespace
 
 Element* ElementTree::get(ElementId id) {
+  if (flex_routes_.contains(id.value)) return flex_target(id);
   Node* node = find_node(id);
   return node == nullptr ? nullptr : node->element.get();
 }
 
 const Element* ElementTree::get(ElementId id) const {
+  if (flex_routes_.contains(id.value)) return flex_target(id);
   const Node* node = find_node(id);
   return node == nullptr ? nullptr : node->element.get();
 }
 
-ElementId ElementTree::allocate_id() {
+ElementId ElementTree::allocate_id() const {
   const ElementId id{next_id_};
   next_id_ += 1;
   return id;
@@ -27,21 +48,11 @@ bool ElementTree::contains_id(
 }
 
 ElementTree::Node* ElementTree::find_node(ElementId id) {
-  for (Node& node : nodes_) {
-    if (node.id == id) {
-      return &node;
-    }
-  }
-  return nullptr;
+  return lookup(nodes_, id);
 }
 
 const ElementTree::Node* ElementTree::find_node(ElementId id) const {
-  for (const Node& node : nodes_) {
-    if (node.id == id) {
-      return &node;
-    }
-  }
-  return nullptr;
+  return lookup(nodes_, id);
 }
 
 void ElementTree::remove_subtree(ElementId id) {

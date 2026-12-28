@@ -1,5 +1,8 @@
 #pragma once
 
+// A lifecycle or resize callback may synchronously release this window.
+std::shared_ptr<void> configure_lifetime_ = std::make_shared<char>();
+
 void record_toplevel_configure_state(
     std::int32_t width,
     std::int32_t height,

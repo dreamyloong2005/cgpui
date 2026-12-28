@@ -9,6 +9,7 @@ ElementId ElementTree::set_root(std::unique_ptr<Element> element) {
     remove_subtree(root_id_);
   }
   nodes_.clear();
+  flex_routes_.clear();
   root_id_ = {};
   if (!element) {
     return {};
@@ -25,6 +26,7 @@ ElementId ElementTree::set_root(std::unique_ptr<Element> element) {
       .id = id,
   });
   root_id_ = id;
+  index_flex_owner(*nodes_.back().element);
   return id;
 }
 
@@ -36,7 +38,11 @@ ElementId ElementTree::append_child(
     return {};
   }
 
-  const ElementId id = allocate_id();
+  return append_known_child(parent, allocate_id(), std::move(element));
+}
+
+ElementId ElementTree::append_known_child(
+    ElementId parent, ElementId id, std::unique_ptr<Element> element) {
   element->assign_id(id);
   element->on_mount(ElementLifecycleContext{
       .element_id = id,
@@ -47,8 +53,8 @@ ElementId ElementTree::append_child(
       .id = id,
       .parent = parent,
   });
-  parent_node = find_node(parent);
-  parent_node->children.push_back(id);
+  find_node(parent)->children.push_back(id);
+  index_flex_owner(*nodes_.back().element);
   return id;
 }
 
@@ -71,6 +77,7 @@ ElementId ElementTree::reconcile_root(std::unique_ptr<Element> element) {
       .parent_element_id = std::nullopt,
   });
   root_node->element = std::move(element);
+  refresh_flex_routes();
   return root_id_;
 }
 
@@ -103,6 +110,7 @@ ElementId ElementTree::reconcile_child(
   });
   child_node->element = std::move(element);
   child_node->parent = parent;
+  refresh_flex_routes();
   return child_id;
 }
 

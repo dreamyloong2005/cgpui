@@ -98,6 +98,13 @@ $libraries = [ordered]@{
   "cgpui_ui.lib" = "ui"
   "cgpui_app.lib" = "app"
 }
+$codecLayout = & python (Join-Path $PSScriptRoot "phase_g_image_codec.py") $repoRoot windows
+if ($LASTEXITCODE -ne 0 -or $codecLayout -notin @("embedded", "split")) {
+  throw "failed to resolve the renderer image codec layout"
+}
+if ($codecLayout -eq "split") {
+  $libraries.Add("cgpui_image_codec.lib", "image-codec")
+}
 foreach ($library in $libraries.Keys) {
   $source = Join-Path (Join-Path $binaryRoot $libraries[$library]) $library
   if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
@@ -168,4 +175,7 @@ if ($repoHeaderCount -eq 0 -or $packageHeaderCount -ne $repoHeaderCount) {
   throw "Windows $Mode public header count mismatch"
 }
 
+if ($Mode -eq "Release" -and $Runtimes -ne "MD") {
+  & (Join-Path $PSScriptRoot "windows-image-consumer.ps1") -Prefix $packageRoot -PhaseG | Out-Host
+}
 Write-Output $packageRoot

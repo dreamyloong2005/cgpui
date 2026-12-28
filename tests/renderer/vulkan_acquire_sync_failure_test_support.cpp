@@ -1,7 +1,9 @@
 #include "vulkan_acquire_sync_failure_test_support.hpp"
+#include <bit>
 
 namespace cgpui_test {
 namespace {
+const auto invalid_output = std::bit_cast<VkSemaphore>(UINT64_MAX);
 struct State {
   PFN_vkDeviceWaitIdle wait_idle = nullptr;
   PFN_vkCreateSemaphore create_semaphore = nullptr;
@@ -9,10 +11,15 @@ struct State {
   PFN_vkDestroyFence destroy_fence = nullptr;
   PFN_vkWaitForFences wait_fences = nullptr;
   VulkanAcquireSyncObservation observation;
+  SyncFailure failure{};
   bool active = false;
 } state;
 VKAPI_ATTR VkResult VKAPI_CALL wait_idle(VkDevice device) {
   const auto result = state.wait_idle(device);
+  if (result == VK_SUCCESS && state.failure == SyncFailure::retirement && !state.observation.injected) {
+    state.observation.injected = true;
+    return VK_ERROR_OUT_OF_HOST_MEMORY;
+  }
   if (result == VK_SUCCESS) ++state.observation.idle_successes;
   return result;
 }
@@ -20,16 +27,20 @@ VKAPI_ATTR VkResult VKAPI_CALL create_semaphore(VkDevice device, const VkSemapho
     const VkAllocationCallbacks* allocator, VkSemaphore* semaphore) {
   auto& o = state.observation;
   ++o.semaphore_attempts;
-  if (!o.injected) {
+  if (state.failure == SyncFailure::semaphore && !o.injected) {
     o.injected = true;
     o.create_before_idle = o.idle_successes == 0;
-    *semaphore = VK_NULL_HANDLE;
+    *semaphore = invalid_output; // Failed create need not clear its output.
     return VK_ERROR_OUT_OF_HOST_MEMORY;
   }
   return state.create_semaphore(device, info, allocator, semaphore);
 }
 VKAPI_ATTR void VKAPI_CALL destroy_semaphore(VkDevice device, VkSemaphore semaphore,
     const VkAllocationCallbacks* allocator) {
+  if (semaphore == invalid_output) {
+    state.observation.invalid_destroy = true;
+    return; // Never pass a synthetic handle to the loader.
+  }
   if (semaphore) {
     ++state.observation.semaphore_destroys;
     if (!state.observation.idle_successes) state.observation.teardown_before_idle = true;
@@ -57,12 +68,12 @@ VKAPI_ATTR void VKAPI_CALL destroy_fence(VkDevice device, VkFence fence,
   state.destroy_fence(device, fence, allocator);
 }
 } // namespace
-VulkanAcquireSyncFailureHook::VulkanAcquireSyncFailureHook() {
+VulkanAcquireSyncFailureHook::VulkanAcquireSyncFailureHook(SyncFailure failure) {
   if (state.active) return;
   state = {.wait_idle = cgpui::vkDeviceWaitIdle, .create_semaphore = cgpui::vkCreateSemaphore,
       .destroy_semaphore = cgpui::vkDestroySemaphore, .destroy_fence = cgpui::vkDestroyFence,
       .wait_fences = cgpui::vkWaitForFences,
-      .active = true};
+      .failure = failure, .active = true};
   if (!state.wait_idle || !state.create_semaphore || !state.destroy_semaphore ||
       !state.destroy_fence || !state.wait_fences) {
     state = {}; return;

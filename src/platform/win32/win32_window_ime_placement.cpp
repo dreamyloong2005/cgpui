@@ -5,7 +5,9 @@
 namespace cgpui {
 
 void Win32Window::apply_ime_text_input_placement() {
-  if (hwnd_ == nullptr || !state_.ime_text_input_placement.has_value()) {
+  // The thread's default HIMC may be shared. Cache background placements
+  // on the window and apply them only when that window owns keyboard focus.
+  if (!state_.ime_text_input_placement || !hwnd_ || GetFocus() != hwnd_) {
     return;
   }
 

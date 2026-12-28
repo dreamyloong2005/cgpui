@@ -1,0 +1,21 @@
+// Debug probe only. Xcode owns UIKit, the final link and device signing.
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+ARCHS = arm64
+SUPPORTS_MACCATALYST = NO
+IPHONEOS_DEPLOYMENT_TARGET = 18.0
+TARGETED_DEVICE_FAMILY = 1,2
+PRODUCT_NAME = CGPUICoreProbe
+PRODUCT_BUNDLE_IDENTIFIER = org.cgpui.probe
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+CLANG_ENABLE_OBJC_ARC = YES
+CLANG_ENABLE_MODULES = YES
+
+// Separate even when both archives are arm64: Mach-O platforms differ.
+CGPUI_LIB_DIR = $(SRCROOT)/../../../build/mobile/ios/$(PLATFORM_NAME)/arm64
+OTHER_LDFLAGS = $(inherited) "$(CGPUI_LIB_DIR)/libcgpui_mobile_probe.a" "$(CGPUI_LIB_DIR)/libcgpui_core.a" -lc++ -framework UIKit -framework Foundation

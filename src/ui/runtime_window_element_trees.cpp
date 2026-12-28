@@ -95,7 +95,8 @@ void WindowRuntime::install_rendered_element_for_record(
 
 // Lays out the record's element tree in its viewport and publishes it
 // (static renders publish their own snapshot instead).
-void WindowRuntime::publish_element_tree_for_record(WindowRuntimeRecord& record) {
+void WindowRuntime::publish_element_tree_for_record(WindowRuntimeRecord& record,
+    grid_detail::LayoutObserver* grids, flex_detail::LayoutObserver* flexes) {
   ElementTree* tree = element_tree_for_record(record);
   if (tree == nullptr) {
     return;
@@ -103,6 +104,8 @@ void WindowRuntime::publish_element_tree_for_record(WindowRuntimeRecord& record)
   (void)tree->layout_root(LayoutInput{
       .constraints = {.max_size = record.viewport_size},
       .scale = record.scale,
+      .grid_observer = grids,
+      .flex_observer = flexes,
   });
   update_platform_accessibility_tree_for_record(
       record, accessibility_snapshot_for_window(record.runtime_id));

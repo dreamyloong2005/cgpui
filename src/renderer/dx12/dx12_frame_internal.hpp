@@ -17,6 +17,7 @@ class Dx12Frame final : public RenderFrame {
   ~Dx12Frame() override;
   void clear(Color color) override;
   void draw_rect(const SolidRect& rect) override;
+  void draw_effect(const EffectDraw&) override;
   void draw_rounded_rect(const RoundedRectDraw& rect) override;
   void draw_box_shadow(const BoxShadowDraw&) override;
   void draw_backdrop_blur(const BackdropBlurDraw&) override;

@@ -1,0 +1,15 @@
+# S4 producer. No dependency on the fixed scene, filter or mesh packages.
+[package]
+namespace = "cgpui"
+name = "compute"
+version = "0.1.0"
+
+[targets.cgpui_compute]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/compute/*.cpp"]

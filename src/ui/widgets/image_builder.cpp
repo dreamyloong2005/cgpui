@@ -1,4 +1,5 @@
 #include "cgpui/ui/image_builder.hpp"
+#include "../element_flex_style_internal.hpp"
 
 #include <utility>
 
@@ -76,8 +77,7 @@ AnyElement ImageBuilder::build() && {
       sampling_);
   element->set_enabled(enabled_);
   element->set_key(key_);
-  element->set_flex_grow(element->style_state().base.flex_grow);
-  element->set_flex_shrink(element->style_state().base.flex_shrink);
+  apply_flex_factors(*element, element->style_state().base);
   element->set_position(element->style_state().base.position);
   element->set_inset(element->style_state().base.inset);
   element->set_z_index(element->style_state().base.z_index);

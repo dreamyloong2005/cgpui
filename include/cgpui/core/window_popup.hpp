@@ -8,7 +8,9 @@ namespace cgpui {
 // never takes key focus, stays out of the window list, follows its parent
 // and may extend outside the parent's bounds. Popups need a parent window
 // and backend support (PlatformApplication::popup_windows_supported).
-enum class WindowKind { normal, popup };
+// A floating auxiliary window has its own desktop frame, not a client
+// clipped to the parent (notably on X11). It still shares the app lifetime.
+enum class WindowKind { normal, popup, floating };
 
 enum class WindowPopupSide { below, above, right, left };
 

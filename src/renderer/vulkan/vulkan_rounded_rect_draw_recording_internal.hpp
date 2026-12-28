@@ -14,6 +14,14 @@ void vulkan_bind_rounded_rect_draw_state(
     const VulkanRoundedRectPipelineResources& pipeline_resources,
     const VulkanRoundedRectBufferResources& buffer_resources,
     bool bind_pipeline = true);
+[[nodiscard]] VkRect2D vulkan_rounded_rect_draw_scissor(
+    VkExtent2D extent,
+    const VulkanRoundedRectDrawRange& draw,
+    VkRect2D damage = {});
+void vulkan_record_rounded_rect_draw(
+    VkCommandBuffer command_buffer,
+    const VulkanRoundedRectDrawRange& draw,
+    VkRect2D scissor);
 void vulkan_record_rounded_rect_draw(
     VkCommandBuffer command_buffer,
     VkExtent2D extent,

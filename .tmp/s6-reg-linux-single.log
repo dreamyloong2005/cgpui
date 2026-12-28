@@ -1,0 +1,1 @@
+Vulkan producer requires two same-family graphics queues, presentation and VK_KHR_timeline_semaphore

@@ -46,6 +46,9 @@ int main() {
       !contains(configure, "pending_configure_.pending_size = false;") ||
       !contains(configure, "const bool resized =") ||
       !contains(configure, "if (was_configured && resized)") ||
+      !contains(configure, "WindowRedrawRequested{}") ||
+      !contains(configure, "pending_configure_.commit_size(logical_size_)") ||
+      !contains(configure, "lifetime.expired()") ||
       !contains(configure_internal,
                 "[[nodiscard]] bool acknowledge_configure(")) return 2;
   if (contains(configure, "if (configured_)") ||
@@ -64,6 +67,7 @@ int main() {
                 "request_toplevel_configure_state(0, 0") ||
       !contains(behavior, "wait_for_toplevel_configure_sent_count(4)") ||
       !contains(behavior, "resize_count.load() != 2") ||
+      !contains(behavior, "resized_at_redraw.load() != 2") ||
       !contains(manifests, "\"wayland_configure_lifecycle_test.cpp\"") ||
       !contains(manifests,
                 "\"phase_f_wayland_configure_lifecycle_structure_test.cpp\"")) {

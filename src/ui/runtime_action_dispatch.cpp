@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 namespace cgpui {
 
@@ -21,16 +22,13 @@ ActionDispatchResult WindowRuntime::dispatch_action(std::string name) {
           std::optional<ViewId> view_id,
           std::optional<ElementId> element_id,
           const ActionHandler& handler) {
-        if (!action_registration_enabled(
-                 dispatch.name,
-                 scope,
-                 view_id,
-                 element_id)
-                 .value_or(true)) {
+        if (!action_registration_enabled(dispatch.name, scope, view_id, element_id).value_or(true)) {
           return false;
         }
 
-        const EventResult result = handler(target.context());
+        const EventResult result = detail::DispatchCall::action(state_->diagnostics.dispatch_,
+            state_->actions.action_window_runtime_id_, scope, view_id, element_id,
+            [&] { return handler(target.context()); });
         if (!action_result_stops_bubbling(result)) {
           return false;
         }

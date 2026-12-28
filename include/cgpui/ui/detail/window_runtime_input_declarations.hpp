@@ -12,7 +12,7 @@ void update_active_state_for_event(const PlatformEvent& event);
 void refresh_disabled_interaction_state();
 void resolve_event_route_target(const PlatformEvent& event, std::optional<ElementId> hit_element_id);
 void apply_focus_activation_for_event(const PlatformEvent& event);
-void apply_keyboard_bindings_for_event(const PlatformEvent& event);
+void apply_keyboard_bindings_for_event(const PlatformEvent& event, bool& consumed);
 [[nodiscard]] bool dispatch_key_binding_for_event(const KeyboardKey& key);
 [[nodiscard]] bool key_binding_context_active(
     const KeyBindingContext& context) const;

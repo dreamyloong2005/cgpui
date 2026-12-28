@@ -15,6 +15,9 @@ struct DrawRecorder {
   Result<void> operator()(const BoxShadowGeometry& geometry) const {
     return dx12_record_shadow_geometry(state, geometry);
   }
+  Result<void> operator()(const EffectGeometry& geometry) const {
+    return dx12_record_effect(state, geometry);
+  }
   Result<void> operator()(const Dx12MissingImageDraw&) const { return {}; }
   Result<void> operator()(const Dx12PendingImageDraw&) const {
     return std::unexpected(Error{.code = ErrorCode::invalid_argument,

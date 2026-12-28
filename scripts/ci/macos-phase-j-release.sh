@@ -10,27 +10,13 @@ repo_root=$(cd "$script_dir/../.." && pwd -P)
 # macos-package.sh builds with the mcpp release pinned by .github/actions/setup-mcpp.
 [[ "$("${MCPP:-mcpp}" --version | sed -n '1p')" == "mcpp 2026."* ]] || exit 3
 
-output_input=${2:-build/phase-j-release/macos-$arch}
-[[ "/$output_input/" != */../* ]] || exit 2
-if [[ "$output_input" == /* ]]; then
-  output_candidate="$output_input"
-else
-  output_candidate="$repo_root/$output_input"
-fi
-output_probe="$output_candidate"
-output_suffix=""
-while [[ ! -e "$output_probe" ]]; do
-  output_suffix="/$(basename "$output_probe")$output_suffix"
-  output_probe="$(dirname "$output_probe")"
-done
-[[ -d "$output_probe" ]] || exit 2
-output_root="$(cd "$output_probe" && pwd -P)$output_suffix"
-[[ "$output_root" != "$repo_root" && "$output_root/" == "$repo_root/"* ]] || exit 2
-
-"$script_dir/macos-package.sh" "$arch" release "$output_root"
+source "$repo_root/scripts/ci/macos-sdk-output.sh"
+shift 1
+cgpui_sdk_output "$repo_root" "$arch" "$@"
+"$script_dir/macos-package.sh" "$arch" release "$@"
 package_root="$output_root/package"
 artifact_root="$output_root/artifacts"
-package_name="cgpui-macos-$arch-release"
+package_name="cgpui-macos-$arch-release$variant"
 archive_name="$package_name.tar.gz"
 archive="$artifact_root/$archive_name"
 verification_archive="$artifact_root/$package_name.verify.tar.gz"
@@ -65,7 +51,7 @@ if manifest.get("architecture") != architecture:
 if manifest.get("deployment_target") != "26.0":
     raise SystemExit("release manifest deployment target mismatch")
 base = json.loads((manifest_path.parent / "manifest.json").read_text(encoding="utf-8"))
-if base.get("mode") != "release":
+if base.get("mode") != "release" or base.get("package") != package_name:
     raise SystemExit("package manifest mode mismatch")
 
 rows = {row["path"]: row for row in manifest.get("files", [])}
@@ -95,7 +81,8 @@ with tarfile.open(archive_path, mode="r:gz") as archive:
 PY
 
 rm -f -- "$verification_archive"
-python3 "$script_dir/macos-sdk-consumer.py" "$archive" "$arch"
+python3 "$script_dir/macos-sdk-consumer.py" "$archive" "$arch" \
+  ${tool_arg:+"$tool_arg"} ${widget_arg:+"$widget_arg"} ${content_arg:+"$content_arg"}
 cp "$package_root/release-manifest.json" "$artifact_root/release-manifest.json"
 (cd "$artifact_root" && shasum -a 256 "$archive_name" >"$archive_name.sha256")
 printf '%s\n' "$archive"

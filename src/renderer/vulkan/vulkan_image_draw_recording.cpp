@@ -1,6 +1,11 @@
 #include "vulkan_image_draw_recording_internal.hpp"
 
 #include "vulkan_clip_scissor_internal.hpp"
+#include "vulkan_compute_frame_internal.hpp"
+#include "vulkan_filter_frame_internal.hpp"
+#include "vulkan_mesh_frame_internal.hpp"
+#include "vulkan_native_frame_internal.hpp"
+#include "vulkan_scene_frame_internal.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -30,7 +35,8 @@ vulkan_plan_image_draw_commands(
     const VulkanImageTextureResources& texture_resources,
     const VulkanImagePipelineResources& pipeline_resources,
     const VulkanImageVertexBufferResources& vertex_buffer,
-    const VulkanImageTextureUploadResources* upload_resources) {
+    const VulkanImageTextureUploadResources* upload_resources,
+    VulkanOffscreenImages offscreen, VkExtent2D surface) {
   std::vector<VulkanImageDrawCommand> commands;
   if (image_draws.empty()) {
     return commands;
@@ -46,17 +52,20 @@ vulkan_plan_image_draw_commands(
       std::numeric_limits<std::uint32_t>::max();
   for (std::size_t index = 0; index < image_draws.size(); ++index) {
     const ImageDraw& draw = image_draws[index];
-    const VulkanImageTextureResource* texture =
-        vulkan_find_image_texture_resource(texture_resources, draw.asset.id);
-    if (texture != nullptr &&
-        !image_texture_shader_readable_for_frame(
-            *texture, upload_resources)) {
-      continue;
+    const VulkanImageTextureResource* texture = nullptr;
+    if (draw.scene || draw.filter || draw.mesh || draw.compute || draw.native_pass) {
+      if (!vulkan_resolve_clip_stack_scissor(surface, draw.clip_rect, draw.clip_stack).visible) continue;
+      if (draw.scene && offscreen.scenes) texture = offscreen.scenes->texture(draw);
+      if (draw.filter && offscreen.filters) texture = offscreen.filters->texture(draw);
+      if (draw.mesh && offscreen.meshes) texture = offscreen.meshes->texture(draw);
+      if (draw.compute && offscreen.computes) texture = offscreen.computes->texture(draw);
+      if (draw.native_pass && offscreen.native) texture = offscreen.native->texture(draw);
+    } else {
+      texture = vulkan_find_image_texture_resource(texture_resources, draw.asset.id);
+      if (texture && !image_texture_shader_readable_for_frame(*texture, upload_resources)) continue;
     }
     const VkDescriptorSet descriptor_set =
-        texture == nullptr
-            ? VK_NULL_HANDLE
-            : vulkan_image_texture_descriptor_set(*texture, draw.sampling);
+        texture ? vulkan_image_texture_descriptor_set(*texture, draw.sampling) : VK_NULL_HANDLE;
     if (descriptor_set == VK_NULL_HANDLE ||
         index > max_draw_vertices / vulkan_image_vertices_per_quad) {
       return std::unexpected(vulkan_error(

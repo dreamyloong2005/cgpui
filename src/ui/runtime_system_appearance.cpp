@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 
 #include <utility>
 
@@ -36,6 +37,7 @@ void WindowRuntime::set_system_appearance_callback(
 
 void WindowRuntime::handle_system_appearance_change(
     const SystemAppearanceChange& change) {
+  detail::CallbackPause pause(state_->diagnostics);
   record_platform_diagnostic(PlatformDiagnosticEvent{
       .kind = PlatformDiagnosticKind::appearance,
       .backend = change.appearance.backend,

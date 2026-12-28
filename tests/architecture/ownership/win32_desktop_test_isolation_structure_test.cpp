@@ -97,8 +97,48 @@ int main() {
     const auto wait = code(read("tests/renderer-dx12/dx12_loader_desktop_test_support.cpp", 40));
     require(has(wait_header, "unsignedlongloader_wait_for_child(void*process,void*desktop_ready);") &&
                 !has(wait_header, "WaitFor"), "loader waiting has a declaration-only leaf");
-    for (const auto* manifest : {"tests/renderer/mcpp.toml", "tests/renderer-dx12/mcpp.toml"})
+    for (const auto* manifest : {"tests/renderer/mcpp.toml", "tests/renderer-dx12/mcpp.toml", "tests/devtools/mcpp.toml"})
       windows_only(manifest, "../support/win32_desktop_test_support.cpp");
+    windows_only("tests/performance/static_theme/mcpp.toml", "../../support/win32_desktop_test_support.cpp");
+    windows_only("tests/physical_progress/mcpp.toml", "../support/win32_desktop_test_support.cpp");
+    require(has(owner, "DesktopTestAccess::try_exclusive") &&
+                has(owner, "WaitForSingleObject(mutex_,immediate?0:desktop_test_queue_timeout_ms)"),
+            "benchmarks must not queue behind visible tests");
+    const auto damage = code(read("tests/renderer/vulkan_damage_probe.cpp", 50));
+    const auto theme = code(read("tests/performance/static_theme/native.cpp", 125));
+    const auto shader = code(read("tests/devtools/native_shader.cpp", 200));
+    const auto optical = code(read("tests/physical_progress/native.cpp", 45));
+    for (const auto* probe : {&damage, &theme, &shader, &optical})
+      precedes(*probe, "DesktopTestAccess::try_exclusive", "if(!desktop.ready())return6;");
+    precedes(damage, "if(!desktop.ready())return6;", "verify_damage_workload(mixed)");
+    precedes(theme, "if(!desktop.ready())return6;", "start=Clock::now()");
+    precedes(shader, "if(!desktop.ready())return6;", "Probeprobe;");
+    precedes(shader, "if(!desktop.ready())return6;", "Application::create()");
+    precedes(optical, "if(!desktop.ready())return6;", "lab::run(");
+    const auto busy = read("scripts/dev/verify_benchmark_lease.py", 95);
+    require(has(busy, "CGPUI.VisibleDesktopTests.v1") &&
+                has(busy, "api.WaitForSingleObject(lock, 0)") && has(busy, "api.ReleaseMutex(lock)") &&
+                has(busy, "api.CloseHandle(lock)") && has(busy, "child.returncode != expected_exit") &&
+                has(busy, "child.stderr not in allowed") && has(busy, "identity(exe) != binary") &&
+                has(busy, "with cases(exe.name,") && has(busy, "--invalid-args") &&
+                has(busy, "timeout=5") && has(busy, "--mixed") && !has(busy, "shell=True"),
+            "busy checks need a separate owner, bounded child and exact refusal");
+    precedes(busy, "with exclusive():", "subprocess.run(");
+    const auto matrix = read("scripts/dev/probe_refusals.py", 65);
+    require(has(matrix, "lab_dock_placement.exe") && has(matrix, "lab_shader_probe.exe") &&
+                has(matrix, "lab_progress_optical.exe") && has(matrix, "lab_vulkan_damage.exe") &&
+                has(matrix, "--reject-target") && has(matrix, "--measure") &&
+                has(matrix, "desktop test busy: benchmark not started") && has(matrix, "yield _invalid(name)") &&
+                !has(matrix, "subprocess") && !has(matrix, "ctypes") && !has(matrix, "os.system("),
+            "fixed probe arguments may not start their own processes");
+    const auto invalid = read("tests/ci/probe_arguments_fixture_test.py", 100);
+    require(has(invalid, "test_invalid_arguments_only_with_one_lease") && has(invalid, "TimeoutExpired") &&
+                has(invalid, "test_reject_busy_wrong_diagnostic_or_partial_output"),
+            "the busy exit must never pass as a parser rejection");
+    const auto fixture = read("tests/ci/benchmark_lease_fixture_test.py", 135);
+    require(has(fixture, "test_complete_matrix_in_one_lease") && has(fixture, "test_binary_changed_on_last_check") &&
+                has(fixture, "test_mixed_damage_uses_the_same_lease"),
+            "exercise both executables and detect replacement");
     windows_only("tests/renderer-dx12/mcpp.toml", "dx12_loader_desktop_test_support.cpp");
     const auto dx12 = code(read("tests/renderer-dx12/dx12_recovery_test_support.hpp"));
     const auto vulkan_header = code(read("tests/renderer/vulkan_device_recovery_scene_test_support.hpp"));

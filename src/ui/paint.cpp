@@ -7,6 +7,8 @@ namespace cgpui {
 
 void PaintList::clear() {
   commands_.clear();
+  paint_samples_.clear();
+  paint_samples_incomplete_ = false;
   image_uploads_.clear();
   image_invalidations_.clear();
   window_control_regions_.clear();

@@ -24,7 +24,7 @@ void renderer_plan_append_submission_plan_record(
     std::vector<RendererSubmissionPlanRecord>& records, RendererSubmissionPlanKey key,
     TextSamplerPipelineDescriptor pipeline, std::size_t batch_index,
     const RendererCommandBatch& batch, std::size_t glyph_quad_count) {
-  if (records.empty() ||
+  if (records.empty() || key.primitive_kind == RendererPrimitiveKind::effect ||
       !renderer_plan_same_submission_plan_key(records.back().key, key) ||
       records.back().pipeline != pipeline) {
     records.push_back(RendererSubmissionPlanRecord{

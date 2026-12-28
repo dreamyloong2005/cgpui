@@ -23,6 +23,7 @@ struct ShapeKeyView {
   TextShapingScript script = TextShapingScript::common;
   std::string_view language;
   float tab_width = 4.0F;
+  bool fixed_direction = false;
 };
 
 struct ShapeKey {
@@ -35,10 +36,11 @@ struct ShapeKey {
   TextShapingScript script = TextShapingScript::common;
   std::string language;
   float tab_width = 4.0F;
+  bool fixed_direction = false;
 
   [[nodiscard]] ShapeKeyView view() const {
     return ShapeKeyView{text, &font, font_size, scale, backend, direction,
-                        script, language, tab_width};
+                        script, language, tab_width, fixed_direction};
   }
 };
 
@@ -53,6 +55,7 @@ ShapeKeyView key_view(const TextShapingRequest& request) {
       .script = request.script,
       .language = request.language,
       .tab_width = request.tab_width_in_spaces,
+      .fixed_direction = request.fixed_direction,
   };
 }
 
@@ -76,6 +79,7 @@ struct ShapeKeyHash {
     mix(seed, std::bit_cast<std::uint32_t>(key.scale));
     mix(seed, static_cast<std::size_t>(key.backend));
     mix(seed, static_cast<std::size_t>(key.direction));
+    mix(seed, key.fixed_direction);
     mix(seed, static_cast<std::size_t>(key.script));
     mix(seed, std::hash<std::string_view>{}(key.language));
     mix(seed, std::bit_cast<std::uint32_t>(key.tab_width));
@@ -94,7 +98,7 @@ struct ShapeKeyEqual {
         a.font_size == b.font_size && a.scale == b.scale &&
         a.backend == b.backend && a.direction == b.direction &&
         a.script == b.script && a.language == b.language &&
-        a.tab_width == b.tab_width;
+        a.tab_width == b.tab_width && a.fixed_direction == b.fixed_direction;
   }
   template <typename A, typename B>
   bool operator()(const A& a, const B& b) const {
@@ -193,6 +197,7 @@ void store_cached_text_shape(
           .script = view.script,
           .language = std::string(view.language),
           .tab_width = view.tab_width,
+          .fixed_direction = view.fixed_direction,
       },
       run);
 }

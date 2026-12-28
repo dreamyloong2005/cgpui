@@ -28,6 +28,7 @@ struct NativeState {
   bool destroyed_during_callback = false;
   bool renderer_destroyed_after_window = false;
   int callback_depth = 0;
+  bool inline_redraw = false;
   int redraws = 0;
   int frames = 0;
   int presents = 0;
@@ -54,7 +55,10 @@ class Window final : public cgpui::PlatformWindow {
   }
   cgpui::NativeSurfaceHandle native_surface() const override { return {}; }
   cgpui::WindowState state() const override { return state_->state; }
-  void request_redraw() override { ++state_->redraws; }
+  void request_redraw() override {
+    ++state_->redraws;
+    if (state_->inline_redraw) state_->emit(cgpui::WindowRedrawRequested{});
+  }
   void request_close() override {}
   void set_title(std::string_view) override {}
   void set_cursor(cgpui::CursorShape) override {}
@@ -86,6 +90,9 @@ class Application final : public cgpui::PlatformApplication {
     return std::make_unique<Window>(children.back());
   }
   bool popup_windows_supported() const override { return true; }
+  void set_system_appearance_callback(cgpui::SystemAppearanceCallback callback) override {
+    appearance_changed = std::move(callback);
+  }
   std::uint64_t monotonic_time_ms() const override { return 0; }
   int run() override { if (on_run) on_run(); return 0; }
   void quit() override { ++quits; }
@@ -96,6 +103,7 @@ class Application final : public cgpui::PlatformApplication {
   std::shared_ptr<NativeState> root;
   std::shared_ptr<NativeState> last_created;
   std::vector<std::shared_ptr<NativeState>> children;
+  cgpui::SystemAppearanceCallback appearance_changed;
   std::function<void()> on_run;
   bool fail_child_creation = false;
   int wakeups = 0;

@@ -1,0 +1,13 @@
+[package]
+namespace = "cgpui"
+name = "tests-media-range-mjpeg"
+version = "0.1.0"
+
+[dependencies]
+cgpui.media = { path = "../../packages/media" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-range-avi = { path = "../../packages/media-range-avi" }
+cgpui.media-range-mjpeg = { path = "../../packages/media-range-mjpeg" }
+
+[test]
+discover = ["range_mjpeg_test.cpp", "range_mjpeg_sync_test.cpp"]

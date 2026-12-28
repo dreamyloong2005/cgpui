@@ -36,6 +36,8 @@ std::size_t& primitive_draw_count(
       return counts.box_shadow_count;
     case RendererPrimitiveKind::backdrop_blur:
       return counts.backdrop_blur_count;
+    case RendererPrimitiveKind::effect:
+      return counts.effect_count;
   }
   return counts.solid_rect_count;
 }

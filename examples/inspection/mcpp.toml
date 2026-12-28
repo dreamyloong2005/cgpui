@@ -1,0 +1,19 @@
+[package]
+namespace = "cgpui"
+name = "example-inspection"
+version = "0.1.0"
+
+[dependencies]
+cgpui.devtools = { path = "../../packages/devtools" }
+cgpui.component-lab = { path = "../component_lab" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.cgpui_inspection_demo]
+kind = "lib"
+
+[targets.lab_inspection]
+kind = "bin"
+main = "main.cpp"
+
+[build]
+sources = ["host.cpp", "panel.cpp"]

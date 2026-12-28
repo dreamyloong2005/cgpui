@@ -7,6 +7,8 @@
 #include "cgpui/platform/platform.hpp"
 #include "cgpui/renderer/renderer.hpp"
 #include "cgpui/ui/element.hpp"
+#include "cgpui/ui/effect_paint.hpp"
+#include "cgpui/ui/paint_sample.hpp"
 #include "cgpui/ui/style.hpp"
 #include "cgpui/ui/text.hpp"
 
@@ -31,6 +33,7 @@
 #include <vector>
 
 namespace cgpui {
+namespace detail { struct PaintTrace; }
 
 enum class PaintCommandKind {
   solid_rect,
@@ -41,6 +44,7 @@ enum class PaintCommandKind {
   text_selection,
   text_caret,
   image,
+  effect,
 };
 
 struct RoundedRect {
@@ -100,6 +104,11 @@ struct ImagePaint {
   std::optional<Rect> source_rect;
   std::optional<Color> tint;
   ImageSamplingMode sampling = ImageSamplingMode::linear;
+  std::shared_ptr<const ScenePass> scene;
+  std::shared_ptr<const ImageFilter> filter;
+  std::shared_ptr<const MeshPass> mesh;
+  std::shared_ptr<const ComputePass> compute;
+  std::shared_ptr<const NativePass> native_pass;
 };
 
 // `rect` is the caret (the composition caret while composing);
@@ -121,6 +130,7 @@ struct PaintCommand {
   TextSelectionPaint text_selection;
   TextCaretPaint text_caret;
   ImagePaint image;
+  std::shared_ptr<const EffectPaint> effect;
   std::optional<Rect> clip_rect;
   RendererClipStackRecord clip_stack;
   RendererCompositionStackRecord composition_stack;
@@ -137,6 +147,8 @@ class PaintList {
   void push_metadata(PaintMetadata metadata);
   void pop_metadata();
   void fill_rect(Rect rect, Color color);
+  void draw_effect(Rect bounds, EffectHandle program, const ShaderParams& params,
+                   Color fallback, float time = 0);
   void fill_rounded_rect(Rect rect, Color color, BorderRadii radius);
   void fill_stroked_rounded_rect(
       Rect rect,
@@ -163,6 +175,9 @@ class PaintList {
       std::string_view text,
       FontDescriptor font = {},
       float font_size = 16.0F);
+  // Consume an intact measurement at this list's scale. In particular,
+  // a horizontal slice cannot be remeasured from its bytes alone.
+  void fill_measured_text(Rect bounds, Color color, TextMeasurement measurement);
   void fill_rich_text(
       Rect bounds,
       Color color,
@@ -187,6 +202,20 @@ class PaintList {
       std::optional<Rect> source_rect = std::nullopt,
       std::optional<Color> tint = std::nullopt,
       ImageSamplingMode sampling = ImageSamplingMode::linear);
+  [[nodiscard]] bool draw_scene(Rect bounds, ImageAssetId id,
+      const std::shared_ptr<const ScenePass>& scene, DpiScale scale);
+  [[nodiscard]] bool draw_filter(Rect bounds, ImageAssetId id,
+      const std::shared_ptr<const ImageFilter>& filter,
+      ImageSamplingMode sampling = ImageSamplingMode::linear);
+  [[nodiscard]] bool draw_mesh(Rect bounds, ImageAssetId id,
+      std::shared_ptr<const MeshPass> mesh,
+      ImageSamplingMode sampling = ImageSamplingMode::linear);
+  [[nodiscard]] bool draw_compute(Rect bounds, ImageAssetId id,
+      std::shared_ptr<const ComputePass> compute,
+      ImageSamplingMode sampling = ImageSamplingMode::linear);
+  [[nodiscard]] bool draw_native(Rect bounds, ImageAssetId id,
+      std::shared_ptr<const NativePass> pass,
+      ImageSamplingMode sampling = ImageSamplingMode::linear);
   void upload_image(const ImageAsset& image);
   void upload_image(ImageAsset&& image) = delete;
   void invalidate_image(ImageAssetId asset_id);
@@ -201,6 +230,7 @@ class PaintList {
   [[nodiscard]] std::span<const PaintCommand> commands() const;
 
  private:
+  void append_text(TextPaint text);
   void append_rounded_rect(
       Rect rect,
       Color fill_color,
@@ -210,6 +240,13 @@ class PaintList {
       float border_width);
 
   std::vector<PaintCommand> commands_;
+  friend class FrameObserver;
+  friend class TextCompositionLayout;
+  friend struct detail::PaintTrace;
+  friend struct RuntimePaintReservation;
+  std::vector<PaintSample> paint_samples_;
+  std::size_t paint_sample_limit_ = 0;
+  bool paint_samples_incomplete_ = false;
   std::vector<const ImageAsset*> image_uploads_;
   std::vector<ImageAssetId> image_invalidations_;
   std::vector<WindowControlRegion> window_control_regions_;

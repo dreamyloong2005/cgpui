@@ -55,7 +55,8 @@ VkImageViewCreateInfo vulkan_image_texture_view_create_info(
 Result<VulkanImageTextureResource> vulkan_create_image_texture_resource(
     VkPhysicalDevice physical_device,
     VkDevice device,
-    const ImageAssetDescriptor& descriptor) {
+    const ImageAssetDescriptor& descriptor,
+    VulkanImageProducer producer) {
   if (physical_device == VK_NULL_HANDLE || device == VK_NULL_HANDLE ||
       !vulkan_image_texture_descriptor_valid(descriptor)) {
     return std::unexpected(vulkan_error(
@@ -72,8 +73,9 @@ Result<VulkanImageTextureResource> vulkan_create_image_texture_resource(
               .height = descriptor.pixel_height,
           },
   };
-  const VkImageCreateInfo image_info =
-      vulkan_image_texture_create_info(descriptor);
+  VkImageCreateInfo image_info = vulkan_image_texture_create_info(descriptor);
+  if (producer == VulkanImageProducer::color_attachment)
+    image_info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
   if (auto result = require_vk_success(
           vkCreateImage(device, &image_info, nullptr, &resource.image),
           "vkCreateImage for image texture failed");

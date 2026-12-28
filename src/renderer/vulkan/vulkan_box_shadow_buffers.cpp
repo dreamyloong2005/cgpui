@@ -1,4 +1,5 @@
 #include "vulkan_box_shadow_pipeline_internal.hpp"
+#include "vulkan_damage_frame_internal.hpp"
 
 #include <cstddef>
 
@@ -48,7 +49,8 @@ Result<void> vulkan_upload_box_shadow_buffers(
     VkPhysicalDevice physical_device,
     VkDevice device,
     std::span<const BoxShadowDraw> shadows,
-    VulkanRoundedRectBufferResources& resources) {
+    VulkanRoundedRectBufferResources& resources,
+    VulkanDamageFrame* damage) {
   if (physical_device == VK_NULL_HANDLE || device == VK_NULL_HANDLE) {
     return std::unexpected(vulkan_error(
         ErrorCode::renderer_initialization_failed,
@@ -75,6 +77,7 @@ Result<void> vulkan_upload_box_shadow_buffers(
   resources.index_count = geometry.indices.size();
   resources.vertex_byte_size = vertex_byte_size;
   resources.index_byte_size = index_byte_size;
+  if (damage) damage->capture(geometry);
   resources.draws = std::move(geometry.draws);
   return {};
 }

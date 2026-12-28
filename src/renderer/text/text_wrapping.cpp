@@ -1,11 +1,19 @@
 #include "cgpui/renderer/text/text_wrapping.hpp"
 
 #include "text_glyph_paint_internal.hpp"
+#include "text_bidi_internal.hpp"
+#include "text_visual_internal.hpp"
 
 #include <algorithm>
 
 namespace cgpui {
 namespace {
+
+bool needs_soft_break(float width, float advance, float limit) {
+  // Only split between two occupied spans. An oversized glyph can have
+  // zero-width directional controls or marks on either side.
+  return limit > 0 && width > 0 && advance > 0 && width + advance > limit;
+}
 
 bool text_wrap_column_is_hard_break(
     const TextMeasurement& measurement,
@@ -27,12 +35,12 @@ void text_wrap_line_assign_bidi_runs(
     const TextMeasurement& measurement) {
   line.bidi_run_start = measurement.bidi_runs.size();
   line.bidi_run_end = measurement.bidi_runs.size();
-  for (std::size_t index = 0; index < measurement.bidi_runs.size(); ++index) {
+  if (line.column_start == line.column_end) return;
+  const auto& runs = measurement.bidi_runs;
+  const auto first = std::ranges::upper_bound(runs, line.column_start, {}, &TextBidiRun::column_end);
+  for (auto index = static_cast<std::size_t>(first - runs.begin()); index < runs.size(); ++index) {
     const TextBidiRun& bidi_run = measurement.bidi_runs[index];
-    if (bidi_run.column_end <= line.column_start ||
-        line.column_end <= bidi_run.column_start) {
-      continue;
-    }
+    if (line.column_end <= bidi_run.column_start) break;
     if (line.bidi_run_start == measurement.bidi_runs.size()) {
       line.bidi_run_start = index;
     }
@@ -182,9 +190,15 @@ TextWrapLayout wrap_text_measurement(
         line_width = 0.0F;
         continue;
       }
-      const float advance = measurement.grapheme_columns[index].advance;
-      if (max_width > 0.0F && index > line_start &&
-          line_width + advance > max_width) {
+      // Keep all advance shares of an indivisible ligature on one line.
+      // They remain separate caret stops, not separate paint records.
+      const auto& columns = measurement.grapheme_columns;
+      float advance = columns[index].advance;
+      auto last = index;
+      while (last + 1 < columns.size() && columns[last + 1].glyph_start == columns[last + 1].glyph_end &&
+             columns[last + 1].advance > 0 && !text_wrap_column_is_hard_break(measurement, last + 1))
+        advance += columns[++last].advance;
+      if (needs_soft_break(line_width, advance, max_width)) {
         append_column_line(
             line_start,
             index,
@@ -196,6 +210,7 @@ TextWrapLayout wrap_text_measurement(
         line_width = 0.0F;
       }
       line_width += advance;
+      index = last;
     }
 
     append_column_line(
@@ -243,7 +258,7 @@ TextWrapLayout wrap_text_measurement(
   float y = 0.0F;
   for (std::size_t index = 0; index < run.glyphs.size(); ++index) {
     const float advance = run.glyphs[index].advance;
-    if (index > line_start && line_width + advance > max_width) {
+    if (needs_soft_break(line_width, advance, max_width)) {
       append_line(
           line_start,
           index,
@@ -266,7 +281,7 @@ TextWrapLayout wrap_text_measurement(
   return layout;
 }
 
-std::vector<TextGlyphPaint> text_glyph_paint_metadata(
+std::vector<TextGlyphPaint> detail::logical_glyph_paint(
     const TextShapeRun& run,
     std::span<const TextWrapLine> lines,
     Point origin) {
@@ -280,12 +295,17 @@ std::vector<TextGlyphPaint> text_glyph_paint_metadata(
     };
     const std::size_t glyph_end = std::min(line.glyph_end, run.glyphs.size());
     for (std::size_t index = line.glyph_start; index < glyph_end; ++index) {
-      glyphs.push_back(text_glyph_paint_for(
-          run, index, x, line_origin, line.metrics.baseline));
+      write_text_glyph_paint(glyphs.emplace_back(), run, index, x, line_origin, line.metrics.baseline);
       x += run.glyphs[index].advance;
     }
   }
   return glyphs;
+}
+
+std::vector<TextGlyphPaint> text_glyph_paint_metadata(
+    const TextShapeRun& run, std::span<const TextWrapLine> lines, Point origin) {
+  if (detail::text_may_need_bidi({run.text, run.direction})) return detail::visual_glyph_paint(run, lines, origin);
+  return detail::logical_glyph_paint(run, lines, origin);
 }
 
 } // namespace cgpui

@@ -26,14 +26,8 @@ void WaylandWindow::pointer_scrolled(Point delta, Point position, bool precise) 
       .delta = delta, .position = position, .precise = precise});
 }
 
-void WaylandWindow::keyboard_key(
-    std::uint32_t key,
-    KeyAction action,
-    KeyboardModifiers modifiers) {
-  callback_(KeyboardKey{
-      .key_code = key,
-      .action = action,
-      .modifiers = modifiers});
+void WaylandWindow::keyboard_key(KeyboardKey key) {
+  callback_(key);
 }
 
 } // namespace cgpui

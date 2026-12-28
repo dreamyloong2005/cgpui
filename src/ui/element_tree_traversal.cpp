@@ -9,6 +9,8 @@ ElementId ElementTree::root_id() const {
 }
 
 std::optional<ElementId> ElementTree::parent(ElementId id) const {
+  if (const auto it = flex_routes_.find(id.value); it != flex_routes_.end())
+    return flex_target(id) ? std::optional{it->second.parent} : std::nullopt;
   const Node* node = find_node(id);
   return node == nullptr ? std::optional<ElementId>{} : node->parent;
 }
@@ -31,6 +33,7 @@ LayoutOutput ElementTree::layout_root(LayoutInput input) const {
   const LayoutOutput output = root->layout(input);
   root->place_layout(Rect{.origin = output.origin, .size = output.size});
   layout_children(root_id_, input);
+  refresh_flex_routes();
   return output;
 }
 
@@ -109,13 +112,10 @@ std::vector<ElementId> ElementTree::enabled_preorder_ids() const {
 void ElementTree::append_preorder_ids(
     ElementId id,
     std::vector<ElementId>& ids) const {
-  const Node* node = find_node(id);
-  if (node == nullptr) {
-    return;
-  }
-
+  const auto* element = get(id);
+  if (!element) return;
   ids.push_back(id);
-  for (ElementId child_id : node->children) {
+  for (ElementId child_id : source_children(*element)) {
     append_preorder_ids(child_id, ids);
   }
 }
@@ -123,15 +123,12 @@ void ElementTree::append_preorder_ids(
 void ElementTree::append_enabled_preorder_ids(
     ElementId id,
     std::vector<ElementId>& ids) const {
-  const Node* node = find_node(id);
-  if (node == nullptr) {
-    return;
-  }
-
-  if (node->element->enabled()) {
+  const auto* element = get(id);
+  if (!element) return;
+  if (element->enabled()) {
     ids.push_back(id);
   }
-  for (ElementId child_id : node->children) {
+  for (ElementId child_id : source_children(*element)) {
     append_enabled_preorder_ids(child_id, ids);
   }
 }

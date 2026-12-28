@@ -1,0 +1,60 @@
+[package]
+namespace = "cgpui"
+name = "tests-markdown"
+version = "0.1.0"
+
+[dependencies]
+cgpui.markdown = { path = "../../packages/markdown" }
+cgpui.example-markdown = { path = "../../examples/markdown" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_markdown_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_markdown_roundtrip]
+kind = "bin"
+main = "roundtrip_native.cpp"
+
+[targets.lab_markdown_table_cost]
+kind = "bin"
+main = "table_cost.cpp"
+
+[targets.lab_markdown_cursor_cost]
+kind = "bin"
+main = "cursor_cost.cpp"
+
+[test]
+discover = [
+    "document_test.cpp", "incremental_test.cpp", "indexed_blocks_test.cpp", "lines_test.cpp", "inline_test.cpp",
+    "inline_nested_test.cpp", "inline_edit_test.cpp", "inline_edit_workspace_test.cpp", "inline_edit_replay_test.cpp",
+    "inline_caret_test.cpp", "inline_lines_replay_test.cpp", "inline_lines_workspace_test.cpp",
+    "inline_lines_edges_test.cpp", "rich_font_workspace_test.cpp", "rich_joining_workspace_test.cpp",
+    "rich_joining_cost_test.cpp", "rich_script_workspace_test.cpp", "rich_bidi_workspace_test.cpp",
+    "rich_bidi_navigation_workspace_test.cpp", "rich_bidi_boundaries_workspace_test.cpp",
+    "rich_controls_workspace_test.cpp",
+    "visible_edit_workspace_test.cpp", "visible_edit_replay_test.cpp", "visible_edit_edges_test.cpp",
+    "visible_break_workspace_test.cpp", "visible_break_replay_test.cpp", "visible_break_edges_test.cpp",
+    "visible_lines_replay_test.cpp", "visible_lines_workspace_test.cpp", "visible_lines_edges_test.cpp",
+    "visible_lines_edit_workspace_test.cpp", "visible_lines_edit_edges_test.cpp", "visible_lines_edit_replay_test.cpp",
+    "block_range_test.cpp", "block_range_workspace_test.cpp", "batch_limit_test.cpp",
+    "heading_workspace_test.cpp", "heading_edit_test.cpp", "heading_edges_test.cpp", "heading_replay_test.cpp",
+    "fence_edit_test.cpp", "fence_workspace_test.cpp", "roundtrip_test.cpp",
+    "destination_workspace_test.cpp", "label_workspace_test.cpp", "label_pointer_test.cpp",
+    "block_commands_test.cpp", "list_commands_test.cpp", "list_workspace_test.cpp", "table_test.cpp",
+    "table_alignment_test.cpp", "table_layout_test.cpp", "table_pointer_test.cpp", "table_window_test.cpp",
+    "table_reflow_test.cpp", "table_column_limit_test.cpp", "table_column_guard_test.cpp", "table_column_replay_test.cpp",
+    "table_range_test.cpp", "table_range_workspace_test.cpp", "table_range_scale_test.cpp",
+    "table_format_replay_test.cpp", "table_format_workspace_test.cpp", "table_format_edges_test.cpp",
+    "table_incremental_test.cpp", "table_splice_test.cpp",
+    "editor_search_test.cpp", "search_workspace_test.cpp", "search_edges_test.cpp",
+    "code_lexer_test.cpp", "code_fence_test.cpp", "code_workspace_test.cpp",
+    "editor_test.cpp", "preview_test.cpp", "workspace_test.cpp", "workspace_clipboard_test.cpp", "file_test.cpp",
+    "wide_line_test.cpp", "wide_workspace_test.cpp", "wide_pointer_test.cpp", "wide_navigation_test.cpp",
+    "wide_edges_test.cpp", "wide_bidi_workspace_test.cpp",
+    "wide_bidi_navigation_workspace_test.cpp", "wide_bidi_seam_workspace_test.cpp",
+    "wide_bidi_stop_workspace_test.cpp",
+    "wide_bidi_composition_test.cpp", "wide_preedit_context_test.cpp", "wide_preedit_join_workspace_test.cpp",
+    "preedit_break_workspace_test.cpp",
+    "extreme_cursor_test.cpp", "cursor_rebase_test.cpp", "cursor_checkpoint_test.cpp", "cursor_prepend_test.cpp",
+]

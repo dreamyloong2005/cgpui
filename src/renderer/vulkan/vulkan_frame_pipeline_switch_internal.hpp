@@ -11,6 +11,7 @@ enum class VulkanFramePipelineKind {
   text,
   image,
   box_shadow,
+  effect,
 };
 
 struct VulkanFramePipelineSwitchPlan {

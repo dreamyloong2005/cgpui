@@ -67,6 +67,10 @@ void Window::request_paint() const {
   runtime_->request_paint_for_window(runtime_id_);
 }
 
+void Window::with_context(const DeferredCallback& callback) const {
+  if (active()) runtime_->invoke_window_callback(runtime_id_, callback);
+}
+
 const WindowRuntimeRecord* Window::record() const {
   return runtime_->window_runtime_record(runtime_id_);
 }

@@ -1,0 +1,15 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.renderer-vulkan  ran 0.02s
+  build.mcpp cgpui.tests-renderer   ran 0.08s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling vulkan_device_recovery_create_outputs_test (test)
+     Running bin/vulkan_device_recovery_create_outputs_test
+Vulkan simulated recovery: destroyed a failed vkCreateCommandPool output
+vulkan_device_recovery_create_outputs_test ... FAIL (exit 10, 3.64s)
+
+error: test result: FAILED. 0 passed; 1 failed; finished in 15.24s (plan 6.82s · build 4.78s · run 3.64s)
+
+failures:
+    vulkan_device_recovery_create_outputs_test

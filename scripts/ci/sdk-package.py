@@ -28,10 +28,18 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+from sdk_package_artifacts import HELLO, current_result, require_artifacts
 from sdk_package_cmake import cmake_config, cmake_version_file, readme
 from sdk_package_headers import validate_sdk_headers
+from sdk_package_licenses import copy_sdk_licenses
+from sdk_package_components import component_config, component_manifest, component_readme, consumer_files, suffix
+from sdk_package_content import content_libraries
+from sdk_package_offscreen import offscreen_libraries
+from sdk_package_tools import tool_libraries
+from sdk_package_widgets import widget_libraries
+from sdk_linux_packages import linux_package_versions
 from sdk_package_provenance import (
-    compiler_info, mcpp_info, msvc_runtime, pacman_versions, sha256,
+    compiler_info, mcpp_info, msvc_runtime, sha256,
     vendored_dependencies, vulkan_sdk_version)
 
 LINK_ROOT = "examples/workbench"
@@ -235,6 +243,13 @@ def library_file(build_dir: Path, library: dict, platform: str) -> Path:
 
 
 def copy_libraries(args, libraries: list[dict], package_root: Path) -> None:
+    if getattr(args, "with_offscreen", False):
+        pointer = args.workspace.resolve() / "target/.last-result.json"
+        record, build, digest = current_result(pointer, args.platform, args.profile)
+        if build != args.build_dir.resolve() or digest != getattr(args, "result_sha256", digest):
+            raise SystemExit("offscreen SDK build changed before staging")
+        require_artifacts(record["data"], build, args.platform, libraries, library_file,
+                          with_demo=HELLO in getattr(args, "executable", ()))
     lib_root = package_root / "lib"
     lib_root.mkdir(parents=True, exist_ok=True)
     for library in libraries:
@@ -268,17 +283,31 @@ def copy_programs(args, package_root: Path) -> list[str]:
         shutil.copy2(source, package_root / "bin" / source.name)
         executables.append(f"bin/{source.name}")
     sample = package_root / "share" / "cgpui" / "sdk_consumer"
-    if sample.exists():
-        shutil.rmtree(sample)
-    shutil.copytree(args.repo_root / "examples" / "sdk_consumer", sample)
+    sample.mkdir(parents=True, exist_ok=False)
+    source = args.repo_root / "examples" / "sdk_consumer"
+    for relative in consumer_files(args):
+        path = source / relative
+        if not path.is_file() or path.resolve() != source.resolve() / relative:
+            raise SystemExit(f"invalid SDK consumer source: {path}")
+        (sample / relative).parent.mkdir(exist_ok=True)
+        shutil.copyfile(path, sample / relative)
     return executables
 
 
+def optional_libraries(args, libraries):
+    tools = tool_libraries(args, libraries, package_dependencies)
+    widgets = widget_libraries(args, libraries, package_dependencies)
+    content = content_libraries(args, libraries, package_dependencies)
+    offscreen = offscreen_libraries(args, libraries, package_dependencies)
+    return tools + widgets + content + offscreen
+
+
 def write_cmake(package_root: Path, version: str, platform: str, mode: str,
-                runtime: str | None, libraries: list[dict], system: list[str]) -> None:
+                runtime: str | None, libraries: list[dict], system: list[str],
+                components: list[dict] | None = None) -> None:
     cmake_root = package_root / "lib" / "cmake" / "cgpui"
     write_text(cmake_root / "cgpuiConfig.cmake",
-               cmake_config(platform, mode, runtime, libraries, system))
+               cmake_config(platform, mode, runtime, libraries, system) + component_config(components or []))
     write_text(cmake_root / "cgpuiConfigVersion.cmake", cmake_version_file(version))
 
 
@@ -288,8 +317,9 @@ def stage_macos(args) -> None:
     check_clean(repo, allow_untracked=False)
     validate_sdk_headers(root)
     libraries = link_order(repo, "macos")
-    copy_libraries(args, libraries, root)
-    for lib in libraries:
+    components = optional_libraries(args, libraries)
+    copy_libraries(args, libraries + components, root)
+    for lib in libraries + components:
         if sha256(root / lib["path"]) != sha256(library_file(args.build_dir, lib, "macos")):
             raise SystemExit(f"staged library differs from build output: {lib['path']}")
     words = link_edge(args.build_dir, "example_workbench")
@@ -298,7 +328,7 @@ def stage_macos(args) -> None:
                                     if flag == "-framework"))
     version = project_version(repo)
     write_cmake(root, version, "macos", args.mode, None, libraries,
-                system + [f"-framework {name}" for name in frameworks])
+                system + [f"-framework {name}" for name in frameworks], components)
     bundled = {lib["package"] for lib in libraries if lib["origin"] != "cgpui"}
     # Schema 4, as the Windows and Linux packages, plus the macOS fields:
     # deployment_target, frameworks and metadata/build.json.
@@ -329,11 +359,12 @@ def stage_macos(args) -> None:
         "documents": ["README.md"],
         "metadata": ["metadata/build.json", "metadata/mcpp.toml", "metadata/VENDORED.md"],
     }
-    for license_path in ("lunasvg/LICENSE", "plutovg/LICENSE", "plutovg/source/FTL.TXT"):
-        relative = f"metadata/licenses/{license_path}"
-        (root / relative).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(repo / "third_party" / license_path, root / relative)
-        manifest["metadata"].append(relative)
+    if components:
+        manifest["package"] += suffix(args)
+        manifest["components"] = component_manifest(components)
+        readme_path = root / "README.md"
+        write_text(readme_path, readme_path.read_text("utf-8") + component_readme(args))
+    manifest["metadata"].extend(copy_sdk_licenses(repo, root, "macos"))
     write_text(root / "manifest.json", json.dumps(manifest, indent=2) + "\n")
 
 
@@ -342,13 +373,14 @@ def finalize(args) -> None:
     check_clean(repo, allow_untracked=False)
     validate_sdk_headers(package_root)
     libraries = link_order(repo, args.platform)
-    copy_libraries(args, libraries, package_root)
+    components = optional_libraries(args, libraries)
+    copy_libraries(args, libraries + components, package_root)
     own = {library["name"] for library in libraries}
     system, dirs = system_libraries(
         link_edge(args.build_dir, "example_workbench"), args.platform, own)
     executables = copy_programs(args, package_root)
     architecture = "x64" if args.platform == "windows" else "x86_64"
-    name = f"cgpui-sdk-{args.platform}-{architecture}-{args.mode}"
+    name = f"cgpui-sdk-{args.platform}-{architecture}-{args.mode}" + suffix(args)
     bundled = {library["package"] for library in libraries
                if library["origin"] != "cgpui"}
     manifest = {
@@ -389,10 +421,15 @@ def finalize(args) -> None:
         manifest["msvc_runtime"] = args.runtime
         manifest["vulkan_sdk_version"] = vulkan_sdk_version(dirs)
     else:
-        manifest["system_packages"] = pacman_versions()
-    write_text(package_root / "README.md", readme(manifest))
+        manifest["system_packages"] = linux_package_versions()
+    if components:
+        manifest["components"] = component_manifest(components)
+    if getattr(args, "with_offscreen", False):
+        manifest["shaders"] += "; G1 and S2 fixed programs in optional scene_pass and image_filter archives"
+    write_text(package_root / "README.md", readme(manifest) + component_readme(args))
     write_cmake(package_root, manifest["version"], args.platform, args.mode,
-                args.runtime, libraries, system)
+                args.runtime, libraries, system, components)
+    copy_sdk_licenses(repo, package_root, args.platform)
     manifest["files"] = file_entries(package_root)
     write_text(package_root / "manifest.json",
                json.dumps(manifest, indent=2) + "\n")
@@ -411,7 +448,7 @@ def main() -> int:
     workspace.add_argument("--output", type=Path, required=True)
     workspace.add_argument("--cxx-runtime", required=True,
                            choices=("self-contained", "toolchain-coupled", "host-coupled"))
-    mac = commands.add_parser("stage-macos")
+    mac = commands.add_parser("stage-macos", allow_abbrev=False)
     mac.set_defaults(platform="macos", executable=["hello-window/hello_window"])
     mac.add_argument("--arch", choices=("arm64",), required=True)
     mac.add_argument("--mode", choices=("debug", "release"), required=True)
@@ -421,7 +458,12 @@ def main() -> int:
     mac.add_argument("--profile", required=True)
     mac.add_argument("--workspace", type=Path, required=True)
     mac.add_argument("--mcpp", required=True)
-    final = commands.add_parser("finalize")
+    final = commands.add_parser("finalize", allow_abbrev=False)
+    final.add_argument("--with-offscreen", action="count", default=0)
+    for command in (mac, final):
+        command.add_argument("--with-tools", action="count", default=0)
+        command.add_argument("--with-widgets", action="count", default=0)
+        command.add_argument("--with-content", action="count", default=0)
     final.add_argument("--platform", choices=("windows", "linux"), required=True)
     final.add_argument("--mode", choices=("debug", "release"), required=True)
     final.add_argument("--profile", required=True)
@@ -440,6 +482,8 @@ def main() -> int:
     if args.command == "workspace":
         write_workspace(args.repo_root.resolve(), args.output.resolve(), args.cxx_runtime)
         return 0
+    if max(args.with_tools, args.with_widgets, args.with_content, getattr(args, "with_offscreen", 0)) > 1:
+        parser.error("duplicate SDK component flag")
     if args.command == "stage-macos":
         stage_macos(args)
         return 0

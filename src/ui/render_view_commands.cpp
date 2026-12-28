@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "cgpui/renderer/effect_draw.hpp"
 
 namespace cgpui {
 
@@ -57,6 +58,11 @@ void submit_paint_command_to_frame(
         .clip_stack = command.clip_stack,
         .composition_stack = command.composition_stack,
         .metadata = command.metadata,
+        .scene = image.scene,
+        .filter = image.filter,
+        .mesh = image.mesh,
+        .compute = image.compute,
+        .native_pass = image.native_pass,
     });
     if (statistics != nullptr) {
       statistics->submitted_command_count += 1;
@@ -151,6 +157,15 @@ void submit_paint_command_to_frame(
   rect.clip_stack = command.clip_stack;
   rect.composition_stack = command.composition_stack;
   rect.metadata = command.metadata;
+  if (command.kind == PaintCommandKind::effect && command.effect) {
+    const auto& paint = *command.effect;
+    frame.draw_effect({std::move(rect), paint.program, paint.params, paint.time});
+    if (statistics) {
+      ++statistics->submitted_command_count;
+      ++statistics->effect_command_count;
+    }
+    return;
+  }
   frame.draw_rect(rect);
   if (statistics != nullptr) {
     statistics->submitted_command_count += 1;

@@ -21,8 +21,10 @@ int source_descriptor(const WaylandEventSource* source) {
 }
 
 void dispatch_wakeup(std::vector<WaylandWindow*>& windows) {
-  for (WaylandWindow* window : windows) {
-    if (window != nullptr) {
+  // A root wakeup can collect closed windows or open new ones.
+  const auto pending = windows;
+  for (auto* window : pending) {
+    if (window && std::ranges::find(windows, window) != windows.end()) {
       wayland_window_wakeup_requested(*window);
     }
   }

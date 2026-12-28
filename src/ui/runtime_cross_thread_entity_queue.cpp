@@ -9,8 +9,15 @@ bool CrossThreadEntityQueueState::enqueue(
   std::lock_guard lock(mutex_);
   if (runtime_ == nullptr) return false;
   operations_.push_back(std::move(operation));
-  runtime_->request_platform_wakeup();
+  // The queue lock pins the runtime against shutdown, not the UI thread's
+  // mutable window state. Post through the stable application reference.
+  runtime_->state_->core.application_.request_wakeup();
   return true;
+}
+
+bool CrossThreadEntityQueueState::has_operations() const {
+  std::lock_guard lock(mutex_);
+  return !operations_.empty();
 }
 
 std::vector<CrossThreadEntityOperation>

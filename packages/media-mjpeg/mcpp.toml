@@ -1,0 +1,15 @@
+[package]
+namespace = "cgpui"
+name = "media-mjpeg"
+version = "0.1.0"
+
+[targets.cgpui_media_mjpeg]
+kind = "lib"
+
+[dependencies]
+cgpui.media-avi = { path = "../media-avi" }
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/mjpeg/*.cpp"]

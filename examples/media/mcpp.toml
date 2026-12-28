@@ -1,0 +1,47 @@
+[package]
+namespace = "cgpui"
+name = "example-media"
+version = "0.1.0"
+
+[dependencies]
+cgpui.media-player = { path = "../../packages/media-player" }
+cgpui.media = { path = "../../packages/media" }
+cgpui.core = { path = "../../packages/core" }
+cgpui.platform = { path = "../../packages/platform" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.media-win32 = { path = "../../packages/media-win32" }
+cgpui.media-xaudio = { path = "../../packages/media-xaudio" }
+cgpui.platform-win32 = { path = "../../packages/platform-win32" }
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-sndfile = { path = "../../packages/media-sndfile" }
+cgpui.media-pulse = { path = "../../packages/media-pulse" }
+cgpui.media-pulse-devices = { path = "../../packages/media-pulse-devices" }
+cgpui.platform-linux-wayland = { path = "../../packages/platform-linux-wayland" }
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-audiofile = { path = "../../packages/media-audiofile" }
+cgpui.media-coreaudio = { path = "../../packages/media-coreaudio" }
+cgpui.media-coreaudio-devices = { path = "../../packages/media-coreaudio-devices" }
+cgpui.platform-macos = { path = "../../packages/platform-macos" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build]
+sources = ["scene.cpp", "subtitle_file.cpp", "fullscreen.cpp", "output_picker.cpp", "output_monitor.cpp"]
+
+[targets.cgpui_media_scene]
+kind = "lib"
+
+[targets.lab_media]
+kind = "bin"
+main = "main.cpp"

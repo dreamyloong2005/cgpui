@@ -8,6 +8,7 @@
 #include <string_view>
 
 namespace cgpui {
+namespace flex_detail { struct TextBox; }
 
 class TextElement : public Element {
  public:
@@ -58,9 +59,11 @@ class TextElement : public Element {
   void inherit_text_style(const Style& style) override;
 
  private:
+  friend struct flex_detail::TextBox;
   TextModel* model_ = nullptr;
   Style style_;
   Style effective_style_;
+  mutable bool text_border_box_ = false;
 };
 
 class TextInputElement : public TextElement {
@@ -120,9 +123,11 @@ class LabelElement : public Element {
   [[nodiscard]] int layer() const override;
 
  private:
+  friend struct flex_detail::TextBox;
   std::string text_;
   Style style_;
   Style effective_style_;
+  mutable bool text_border_box_ = false;
 };
 
 } // namespace cgpui

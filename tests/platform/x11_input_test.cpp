@@ -46,7 +46,7 @@ int main() {
                    scroll && scroll->delta.y == 1.0F) {
           matched.fetch_add(1);
         } else if (const auto* key = std::get_if<cgpui::KeyboardKey>(&event);
-                   key && key->key_code == 30 &&
+                   key && key->key_code == 'A' && key->scan_code == 38 &&
                    key->action == cgpui::KeyAction::pressed) {
           matched.fetch_add(1);
         } else if (const auto* text = std::get_if<cgpui::TextInput>(&event);

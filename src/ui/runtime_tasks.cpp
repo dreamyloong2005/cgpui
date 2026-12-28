@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 #include "runtime_task_priority_internal.hpp"
 #include <utility>
 
@@ -40,7 +41,9 @@ bool WindowRuntime::complete_task(TaskId id) {
     });
   }
 
-  request_platform_wakeup();
+  // Completion can race root creation or teardown. Only the UI thread
+  // checks the surface and quit flags, when it consumes the wake.
+  state_->core.application_.request_wakeup();
   return true;
 }
 
@@ -88,6 +91,7 @@ void WindowRuntime::drain_task_completions() {
             .value_count = static_cast<std::size_t>(id.value),
         });
         if (callback) {
+          detail::AsyncScope source(state_->diagnostics, AsyncOrigin::task, id.value);
           callback(context());
         }
       }

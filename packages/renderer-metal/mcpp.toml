@@ -22,7 +22,8 @@ include_dirs = ["../../include"]
 sources = []
 
 [target.'cfg(os = "macos")'.build]
-sources = ["../../src/renderer/metal/*.mm"]
+sources = ["../../src/renderer/metal/*.mm", "../../src/renderer/metal/metal_pass_plan.cpp",
+           "../../src/renderer/metal/metal_external_batch.cpp"]
 
 [target.'cfg(not(os = "macos"))'.build]
 sources = ["../../tools/mcpp/empty_library.cpp"]

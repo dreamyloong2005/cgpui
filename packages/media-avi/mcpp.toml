@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "media-avi"
+version = "0.1.0"
+
+[targets.cgpui_media_avi]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/avi/*.cpp"]

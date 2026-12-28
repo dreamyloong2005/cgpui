@@ -32,9 +32,23 @@ done < "$repo_root/scripts/ci/example-targets.txt"
 # Native smoke programs registered in the current suite manifests.
 # Recorded results and their scope are in docs/macos-validation.md.
 "$mcpp" test -p tests/platform macos_example_smoke_test
+"$mcpp" test -p tests/renderer metal_bootstrap_test
 "$mcpp" test -p tests/renderer metal_primitive_pixel_test
 "$mcpp" test -p tests/renderer metal_text_image_pixel_test
 "$mcpp" test -p tests/renderer metal_clip_transform_pixel_test
+"$mcpp" test -p tests/renderer metal_effect_pixel_test
+"$mcpp" test -p tests/renderer metal_backdrop_blur_pixel_test
+"$mcpp" test -p tests/filters
+"$mcpp" run -p tests/filters lab_filter_probe -- metal
+"$mcpp" test -p tests/meshes
+"$mcpp" test -p tests/compute
+"$mcpp" test -p tests/render_graph
+"$mcpp" test -p tests/native_metal
+"$mcpp" test -p tests/native_pass
+MTL_DEBUG_LAYER=1 "$mcpp" run -p tests/native_pass lab_native_probe -- metal
+"$mcpp" test -p tests/external_metal
+MTL_DEBUG_LAYER=1 "$mcpp" run -p tests/external_metal lab_metal_external_probe -- metal
+MTL_DEBUG_LAYER=1 "$mcpp" run -p tests/external_metal lab_metal_external_probe -- metal --queue
 "$mcpp" test -p tests/platform macos_input_event_test
 "$mcpp" test -p tests/platform macos_text_input_test
 "$mcpp" test -p tests/platform macos_platform_services_test

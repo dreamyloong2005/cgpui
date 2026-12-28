@@ -1,8 +1,10 @@
 #include "../../src/renderer/dx12/dx12_image_cache_internal.hpp"
 #include "../../src/renderer/dx12/dx12_state_internal.hpp"
 #include <array>
+#include <cstdint>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 using namespace cgpui;
 namespace {
@@ -12,9 +14,62 @@ ImageAsset padded() {
       .pixels = {255, 0, 0, 255, 255, 0, 0, 255, 9, 9, 9, 9,
                  255, 0, 0, 255, 255, 0, 0, 255}}};
 }
+void owned_upload() {
+  Dx12State state;
+  auto& cache = *state.image_cache;
+  auto tight = padded();
+  tight.bitmap.stride = 8;
+  tight.bitmap.pixels = {255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255};
+  const auto descriptor = describe_image_asset(tight);
+  auto pending = tight;
+  const auto allocation = reinterpret_cast<std::uintptr_t>(pending.bitmap.pixels.data());
+  require(bool(cache.upload(state, std::move(pending))), "owned upload failed");
+  auto first = cache.find(descriptor);
+  require(first && (*first)->stride == 8 && (*first)->pixels == tight.bitmap.pixels &&
+      reinterpret_cast<std::uintptr_t>((*first)->pixels.data()) == allocation,
+      "tight owned RGBA must reuse the frame allocation, not copy the entire image again");
+
+  auto borrowed = tight;
+  borrowed.bitmap.pixels[0] = 17;
+  require(bool(cache.upload(state, borrowed)) && borrowed.bitmap.pixels == cache.find(descriptor).value()->pixels,
+      "uploading an lvalue consumed or changed the caller's bytes");
+  borrowed.bitmap.pixels[0] = 42;
+  auto second = cache.find(descriptor);
+  require(second && (*second)->pixels[0] == 17 && (*first)->pixels == tight.bitmap.pixels &&
+      cache.retained_image_payload().byte_count == 32, "replacement aliased caller or previous snapshot");
+
+  auto short_row = tight;
+  short_row.bitmap.stride = 7;
+  short_row.bitmap.pixels.resize(14); // Exactly stride * height, but not RGBA width * height.
+  require(!cache.upload(state, std::move(short_row)), "owned upload bypassed stride validation");
+  auto truncated = tight;
+  truncated.bitmap.pixels.pop_back();
+  require(!cache.upload(state, std::move(truncated)) && cache.find(descriptor).value() == *second,
+      "invalid owned upload replaced the valid snapshot");
+  auto oversized = tight;
+  oversized.bitmap.pixels.reserve(1 << 20);
+  require(bool(cache.upload(state, std::move(oversized))), "oversized allocation upload failed");
+  {
+    const auto compact = cache.find(descriptor);
+    require(compact && (*compact)->pixels == tight.bitmap.pixels && (*compact)->pixels.capacity() < (1 << 20),
+        "small tight image pinned the entire oversized allocation");
+  }
+  auto tail = tight;
+  tail.bitmap.pixels.push_back(33);
+  require(bool(cache.upload(state, std::move(tail))) &&
+      cache.find(descriptor).value()->pixels == tight.bitmap.pixels, "owned image retained trailing bytes");
+  auto rows = padded();
+  rows.bitmap.pixels[12] = 41;
+  require(bool(cache.upload(state, std::move(rows))), "owned padded upload failed");
+  auto packed = cache.find(descriptor);
+  require(packed && (*packed)->stride == 8 && (*packed)->pixels.size() == 16 &&
+      (*packed)->pixels[8] == 41 && cache.retained_image_payload().byte_count == 48,
+      "owned padded upload retained padding or lost the short final row");
+}
 }
 int main() {
   try {
+    owned_upload();
     Dx12State state, peer; // CPU cache only; no window, device or GPU initialization.
     auto& cache = *state.image_cache;
     auto image = padded();

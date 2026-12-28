@@ -33,10 +33,15 @@ struct TextSelectionDrag {
       TextSelectionDragDirection::collapsed;
 };
 
+// Downstream is the next logical grapheme's leading edge, upstream the
+// previous one's trailing edge. At a bidi or wrap boundary they can differ.
+enum class TextCaretAffinity : std::uint8_t { downstream, upstream };
+
 struct TextHitTestResult {
   std::size_t byte_offset = 0;
   Point local_position;
   bool inside_bounds = false;
+  TextCaretAffinity affinity = TextCaretAffinity::downstream;
 };
 
 [[nodiscard]] TextHitTestResult hit_test_text_position(

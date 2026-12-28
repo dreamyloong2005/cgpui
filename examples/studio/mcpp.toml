@@ -1,0 +1,41 @@
+[package]
+namespace = "cgpui"
+name = "example-studio"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-dock = { path = "../dock" }
+cgpui.example-data-grid = { path = "../data_grid" }
+cgpui.example-charts = { path = "../charts" }
+cgpui.dates = { path = "../../packages/dates" }
+cgpui.example-markdown = { path = "../markdown" }
+cgpui.example-pdf = { path = "../pdf" }
+cgpui.example-maps-scene = { path = "../maps_scene" }
+cgpui.example-scene3d = { path = "../scene3d" }
+cgpui.media-player = { path = "../../packages/media-player" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.media-win32 = { path = "../../packages/media-win32" }
+cgpui.media-xaudio = { path = "../../packages/media-xaudio" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-pulse = { path = "../../packages/media-pulse" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-coreaudio = { path = "../../packages/media-coreaudio" }
+
+[build]
+sources = ["panels.cpp", "layout.cpp", "input.cpp", "editors.cpp", "paint.cpp", "playback.cpp",
+           "playback_output.cpp", "first_frame.cpp"]
+
+[targets.cgpui_studio_scene]
+kind = "lib"
+
+[targets.lab_studio]
+kind = "bin"
+main = "main.cpp"

@@ -17,7 +17,7 @@ cgpui_configure_linux_dependency_environment() {
   export MCPP
   local module
   for module in wayland-client wayland-cursor wayland-server dbus-1 xkbcommon \
-      xkbcommon-x11 xcb xcb-xkb xcb-cursor harfbuzz freetype2 fontconfig vulkan; do
+      xkbcommon-x11 xcb xcb-xkb xcb-cursor xcb-randr harfbuzz freetype2 fontconfig vulkan; do
     if ! pkg-config --exists "$module"; then
       echo "missing system library (pkg-config): $module" >&2
       return 3

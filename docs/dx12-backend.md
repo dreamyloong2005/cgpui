@@ -18,6 +18,28 @@ Metal. Popup policy remains native-first with Overlay only on genuine failure.
 > gates are stated separately. This is not a published SDK release, hosted CI
 > result, or all-driver certification.
 
+## Image snapshot follow-up (2026-12-22)
+
+The [frame-owned pixel transfer](#implemented-capabilities) was checked with
+the Windows Release cache, retained-image, texture upload, diagnostics and
+device-recovery tests. The shared last-upload, invalidation-prefix and
+abandonment pixel contracts passed on both DX12 and Vulkan. The
+[chart probe](charts.md#原生窗口的图像上传核对) still reports full image payloads.
+
+The DX12 image group was **10/11**, not a full pass. On two attempts
+`dx12_image_batch_orphan_test` exited 2 at its green desktop background check,
+before creating a renderer. On the isolated retry the sample point never hit
+the test process. Render-target readback does not replace this composition check.
+
+The isolated retry in round 166 passed on the unlocked local Windows desktop.
+Round 172 rebuilt and ran the complete `dx12_image_` group: **11/11 passed**.
+The popup check observed the green backing, blue/green/blue after submission
+and green again after releasing the orphan. See `build/devtools/r5/p5-dx12-image-172.log`.
+The [paired copy and transfer probes](charts.md#dx12-快照所有权配对) measure
+CPU preparation separately from image bytes. Neither the composition check
+nor those timings establish physical display latency. The older acceptance
+below describes a different snapshot.
+
 ## Current validation status (2026-11-25)
 
 The implementation snapshot in `root-attempt-7` has these fresh local results:
@@ -59,7 +81,7 @@ No commit, push, publication or release is implied.
 
 The Windows DX12 implementation milestone is complete within the supported
 contracts documented here. The project owner deferred the original plan's
-[native macOS shared-renderer check](macos-validation.md#follow-up-shared-renderer-after-dx12-extraction-2026-11-25)
+[native macOS shared-renderer check](macos-validation.md#native-validation-2026-11-25)
 as a separate macOS follow-up on 2026-11-25; it remains unverified, not waived
 into a passing result.
 
@@ -151,6 +173,13 @@ still rejects. Legal image draws whose pixels are unavailable are skipped, in
 both DX12 and Vulkan, without rejecting the remaining frame. Invalid parameters,
 identity mismatches and native failures still report errors. Resolved draws retain immutable
 CPU snapshots, including across later frames' replacements/invalidation.
+During [preparation](../src/renderer/dx12/dx12_image_prepare.cpp), a validated
+RGBA8 request with tightly packed rows and exact payload size and capacity
+transfers its frame-owned allocation into the [immutable CPU texture](../src/renderer/dx12/dx12_texture.cpp).
+This avoids a second full-image allocation and copy, not the caller snapshot
+or the GPU upload. Padded rows, trailing data, excess capacity and borrowed
+glyph spans still take the checked row-copy path. The [cache test](../tests/renderer-dx12/dx12_image_retention_cache_test.cpp)
+checks allocation identity, replacement, invalid input and old-frame ownership.
 DX12 uploads reach the GPU lazily when first drawn; images are evicted after more
 than 120 successfully presented idle frames. Glyph pages are cached for the renderer lifetime and
 republished as full immutable CPU snapshots when dirty. Eligible native successors
@@ -429,8 +458,9 @@ CPU copy. This is independent of per-frame upload bytes, which may be zero.
 
 The count excludes caller-owned assets, row padding, glyphs, allocation capacity,
 native textures/descriptors, unapplied raw frame-upload requests, staging/readback
-and backdrop storage. Pending raw request buffers are destroyed on image
-preparation exit, before successful sampling; finished frames retain resolved
+and backdrop storage. Pending buffers are either transferred to immutable
+snapshots or released by image preparation exit, before successful sampling.
+Finished frames retain resolved
 immutable snapshots, not a second raw upload copy. It is not
 RSS, VRAM, total renderer memory, a peak or a budget. Known zero differs from
 unreported/unavailable: Metal and custom snapshots default to no value. Vulkan

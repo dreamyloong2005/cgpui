@@ -1,5 +1,8 @@
 #include "frame_wait_test_support_internal.hpp"
 
+#include <string>
+#include <utility>
+
 #if defined(_WIN32)
 #include "frame_wait_win32_test_support.hpp"
 #endif
@@ -12,9 +15,12 @@ std::chrono::steady_clock::time_point frame_wait_now(void*) {
 void frame_wait_yield(void*, std::chrono::milliseconds delay) {
   std::this_thread::sleep_for(delay);
 }
-cgpui::Result<std::unique_ptr<cgpui::RenderFrame>> frame_wait_timeout() {
+cgpui::Result<std::unique_ptr<cgpui::RenderFrame>> frame_wait_timeout(
+    bool describe, unsigned attempts, const cgpui::Error& last) {
+  std::string message = "test frame acquisition exceeded its absolute three-second deadline";
+  if (describe) message += "; attempts=" + std::to_string(attempts) + "; last=" + last.message;
   return std::unexpected(cgpui::Error{cgpui::ErrorCode::frame_acquisition_failed,
-      "test frame acquisition exceeded its absolute three-second deadline"});
+      std::move(message)});
 }
 } // namespace
 
@@ -41,15 +47,18 @@ cgpui::Result<std::unique_ptr<cgpui::RenderFrame>> detail::wait_for_test_frame_w
   const auto deadline = hooks.now(hooks.context) + std::chrono::seconds(3);
   const bool may_pump = policy.message_owner != std::thread::id{} &&
       policy.message_owner == std::this_thread::get_id();
+  unsigned attempts = 0;
   for (;;) {
+    ++attempts;
     auto frame = renderer.begin_frame();
     // Preserve success (including null) and every non-pending error verbatim.
     if (frame || frame.error().code != cgpui::ErrorCode::frame_not_ready) return frame;
-    if (hooks.now(hooks.context) >= deadline) return frame_wait_timeout();
+    const auto timeout = [&] { return frame_wait_timeout(policy.describe_timeout, attempts, frame.error()); };
+    if (hooks.now(hooks.context) >= deadline) return timeout();
     if (may_pump && hooks.pump) hooks.pump(hooks.context, 32);
-    if (hooks.now(hooks.context) >= deadline) return frame_wait_timeout();
+    if (hooks.now(hooks.context) >= deadline) return timeout();
     hooks.yield(hooks.context, std::chrono::milliseconds(1));
-    if (hooks.now(hooks.context) >= deadline) return frame_wait_timeout();
+    if (hooks.now(hooks.context) >= deadline) return timeout();
   }
 }
 

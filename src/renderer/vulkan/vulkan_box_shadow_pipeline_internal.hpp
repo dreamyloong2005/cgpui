@@ -33,6 +33,7 @@ Result<void> vulkan_upload_box_shadow_buffers(
     VkPhysicalDevice physical_device,
     VkDevice device,
     std::span<const BoxShadowDraw> shadows,
-    VulkanRoundedRectBufferResources& resources);
+    VulkanRoundedRectBufferResources& resources,
+    VulkanDamageFrame* damage = nullptr);
 
 } // namespace cgpui

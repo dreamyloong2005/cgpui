@@ -1,0 +1,18 @@
+# SDK-independent Metal adapter contracts. No native renderer or window.
+[package]
+namespace = "cgpui"
+name = "tests-native-metal"
+version = "0.1.0"
+
+[dependencies]
+cgpui.native-metal = { path = "../../packages/native-metal" }
+cgpui.renderer = { path = "../../packages/renderer" }
+
+[targets.cgpui_native_metal_plan_support]
+kind = "lib"
+
+[build]
+sources = ["../../src/renderer/metal/metal_pass_plan.cpp"]
+
+[test]
+discover = ["native_metal_binding_test.cpp", "metal_native_slots_test.cpp", "metal_native_plan_test.cpp"]

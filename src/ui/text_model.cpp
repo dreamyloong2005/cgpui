@@ -1,4 +1,5 @@
 #include "cgpui/ui/text_model.hpp"
+#include "text_model_lines_internal.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -61,8 +62,8 @@ void TextModel::commit_composition() {
   clear_preferred_line_column();
   (void)erase_selection_if_needed();
   text_.insert(cursor_, committed);
-  cursor_ += committed.size();
-  collapse_selection_to_cursor();
+  cursor_ = detail::text_edit_boundary(text_, cursor_ + committed.size());
+  if (cursor_ != selection_head_) collapse_selection_to_cursor();
   commit_history_record(before, TextInsertHistoryPolicy::composition_commit);
   clear_composition_history_group();
 }
@@ -71,6 +72,10 @@ void TextModel::cancel_composition() {
   clear_edit_history_grouping();
   if (composition_history_mutated_ &&
       composition_history_before_.has_value()) {
+    if (selection().collapsed) {
+      cursor_ = detail::text_edit_boundary(text_, cursor_);
+      collapse_selection_to_cursor();
+    }
     commit_history_record(
         *composition_history_before_,
         TextInsertHistoryPolicy::composition_commit);
@@ -91,8 +96,8 @@ void TextModel::insert_text(
   clear_preferred_line_column();
   (void)erase_selection_if_needed();
   text_.insert(cursor_, text);
-  cursor_ += text.size();
-  collapse_selection_to_cursor();
+  cursor_ = detail::text_edit_boundary(text_, cursor_ + text.size());
+  if (cursor_ != selection_head_) collapse_selection_to_cursor();
   commit_history_record(
       before,
       replacing_selection ? TextInsertHistoryPolicy::separate_edit
@@ -103,16 +108,13 @@ bool TextModel::backspace() {
   const TextHistorySnapshot before = history_snapshot();
   clear_edit_history_grouping();
   clear_preferred_line_column();
-  if (erase_selection_if_needed()) {
-    commit_history_record(before);
-    return true;
+  if (!erase_selection_if_needed()) {
+    if (cursor_ == 0) return false;
+    const std::size_t previous = previous_grapheme_boundary(cursor_);
+    text_.erase(previous, cursor_ - previous);
+    cursor_ = previous;
   }
-  if (cursor_ == 0) {
-    return false;
-  }
-  const std::size_t previous = previous_grapheme_boundary(cursor_);
-  text_.erase(previous, cursor_ - previous);
-  cursor_ = previous;
+  cursor_ = detail::text_edit_boundary(text_, cursor_);
   collapse_selection_to_cursor();
   commit_history_record(before);
   return true;
@@ -122,15 +124,12 @@ bool TextModel::delete_forward() {
   const TextHistorySnapshot before = history_snapshot();
   clear_edit_history_grouping();
   clear_preferred_line_column();
-  if (erase_selection_if_needed()) {
-    commit_history_record(before);
-    return true;
+  if (!erase_selection_if_needed()) {
+    if (cursor_ >= text_.size()) return false;
+    const std::size_t next = next_grapheme_boundary(cursor_);
+    text_.erase(cursor_, next - cursor_);
   }
-  if (cursor_ >= text_.size()) {
-    return false;
-  }
-  const std::size_t next = next_grapheme_boundary(cursor_);
-  text_.erase(cursor_, next - cursor_);
+  cursor_ = detail::text_edit_boundary(text_, cursor_);
   collapse_selection_to_cursor();
   commit_history_record(before);
   return true;
@@ -160,6 +159,9 @@ bool TextModel::delete_surrounding_text(
   const bool composition_delete =
       has_composition_ && composition_history_before_.has_value();
   text_.erase(start, end - start);
+  // An IME may commit replacement text at this exact byte seam in
+  // the same batch, even without a prior preedit. Snap only at commit
+  // or cancellation, never between the delete and the insertion.
   cursor_ = start;
   collapse_selection_to_cursor();
   if (composition_delete) {
@@ -253,6 +255,7 @@ std::size_t TextModel::clamp_offset(std::size_t offset) const {
 }
 
 void TextModel::collapse_selection_to_cursor() {
+  caret_affinity_.reset();
   selection_anchor_ = cursor_;
   selection_head_ = cursor_;
 }

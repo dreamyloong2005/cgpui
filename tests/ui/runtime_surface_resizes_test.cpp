@@ -1,5 +1,6 @@
 #include "runtime_surface_resizes_internal.hpp"
 #include <functional>
+#include <limits>
 #include <utility>
 
 namespace {
@@ -66,5 +67,11 @@ int main() {
   if (!pending.retry(window, replacement) || pending.has_pending(window) ||
       replacement.calls != 2 || replacement.last.width != 1200 || replacement.last.height != 800 ||
       replacement.dpi.value != 2 || renderer.calls != old_calls + 1) return 10;
+  replacement.outcome = std::unexpected(Error{ErrorCode::invalid_argument, "malformed surface"});
+  const auto nan = std::numeric_limits<float>::quiet_NaN();
+  for (auto invalid : {Size{0, -1}, Size{nan, 0}, Size{0, std::numeric_limits<float>::infinity()}})
+    if (pending.request(window, replacement, invalid, DpiScale{1})) return 11;
+  for (float scale : {0.0F, -1.0F, nan})
+    if (pending.request(window, replacement, {0, 0}, DpiScale{scale})) return 12;
   return 0;
 }

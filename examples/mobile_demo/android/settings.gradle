@@ -1,0 +1,16 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google() // AGP resolves its host aapt2 separately from the plugin.
+        mavenCentral()
+    }
+}
+
+rootProject.name = "cgpui-probe"

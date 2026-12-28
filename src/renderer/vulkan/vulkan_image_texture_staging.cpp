@@ -9,8 +9,9 @@ namespace cgpui {
 namespace {
 
 constexpr std::size_t rgba_bytes_per_pixel = 4;
+} // namespace
 
-void destroy_staging_upload(
+void vulkan_destroy_image_staging(
     VkDevice device,
     VulkanImageTextureStagingUpload& upload) {
   if (device != VK_NULL_HANDLE) {
@@ -24,25 +25,17 @@ void destroy_staging_upload(
   upload = {};
 }
 
-Result<VulkanImageTextureStagingUpload> stage_upload(
+Result<VulkanImageTextureStagingUpload> vulkan_stage_image_bytes(
     VkPhysicalDevice physical_device,
     VkDevice device,
-    const ImageUploadBatch& batch) {
-  if (physical_device == VK_NULL_HANDLE || device == VK_NULL_HANDLE ||
-      !vulkan_image_texture_upload_batch_valid(batch)) {
+    std::span<const std::uint8_t> bytes) {
+  if (physical_device == VK_NULL_HANDLE || device == VK_NULL_HANDLE || bytes.empty()) {
     return std::unexpected(vulkan_error(
         ErrorCode::renderer_initialization_failed,
-        "image texture staging requires a valid device and RGBA batch"));
+        "image staging requires a valid device and nonempty bytes"));
   }
 
-  VulkanImageTextureStagingUpload upload{
-      .asset_id = batch.image.id,
-      .byte_size = batch.rgba.size(),
-      .copy_region = vulkan_image_texture_buffer_image_copy(
-          batch.uploads.front(),
-          batch.uploads.front().byte_offset),
-      .descriptor = batch.image,
-  };
+  VulkanImageTextureStagingUpload upload{.byte_size = bytes.size()};
   const VkBufferCreateInfo buffer_info{
       .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
       .size = upload.byte_size,
@@ -64,7 +57,7 @@ Result<VulkanImageTextureStagingUpload> stage_upload(
       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
           VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
   if (!memory_type) {
-    destroy_staging_upload(device, upload);
+    vulkan_destroy_image_staging(device, upload);
     return std::unexpected(memory_type.error());
   }
   const VkMemoryAllocateInfo allocation_info{
@@ -76,14 +69,14 @@ Result<VulkanImageTextureStagingUpload> stage_upload(
           vkAllocateMemory(device, &allocation_info, nullptr, &upload.memory),
           "vkAllocateMemory for image texture staging failed");
       !result) {
-    destroy_staging_upload(device, upload);
+    vulkan_destroy_image_staging(device, upload);
     return std::unexpected(result.error());
   }
   if (auto result = require_vk_success(
           vkBindBufferMemory(device, upload.buffer, upload.memory, 0),
           "vkBindBufferMemory for image texture staging failed");
       !result) {
-    destroy_staging_upload(device, upload);
+    vulkan_destroy_image_staging(device, upload);
     return std::unexpected(result.error());
   }
 
@@ -92,15 +85,13 @@ Result<VulkanImageTextureStagingUpload> stage_upload(
           vkMapMemory(device, upload.memory, 0, upload.byte_size, 0, &mapped),
           "vkMapMemory for image texture staging failed");
       !result) {
-    destroy_staging_upload(device, upload);
+    vulkan_destroy_image_staging(device, upload);
     return std::unexpected(result.error());
   }
-  std::memcpy(mapped, batch.rgba.data(), batch.rgba.size());
+  std::memcpy(mapped, bytes.data(), bytes.size());
   vkUnmapMemory(device, upload.memory);
   return upload;
 }
-
-} // namespace
 
 bool vulkan_image_texture_upload_batch_valid(const ImageUploadBatch& batch) {
   if (!vulkan_image_texture_descriptor_valid(batch.image) ||
@@ -164,11 +155,20 @@ Result<void> vulkan_stage_image_texture_uploads(
     std::span<const ImageUploadBatch> batches,
     VulkanImageTextureUploadResources& resources) {
   for (const ImageUploadBatch& batch : batches) {
-    auto staged = stage_upload(physical_device, device, batch);
+    if (!vulkan_image_texture_upload_batch_valid(batch)) {
+      vulkan_destroy_image_texture_upload_resources(device, resources);
+      return std::unexpected(vulkan_error(ErrorCode::renderer_initialization_failed,
+          "image texture staging requires a valid device and RGBA batch"));
+    }
+    auto staged = vulkan_stage_image_bytes(physical_device, device, batch.rgba);
     if (!staged) {
       vulkan_destroy_image_texture_upload_resources(device, resources);
       return std::unexpected(staged.error());
     }
+    const auto& region = batch.uploads.front();
+    staged->asset_id = batch.image.id;
+    staged->descriptor = batch.image;
+    staged->copy_region = vulkan_image_texture_buffer_image_copy(region, region.byte_offset);
     resources.uploads.push_back(std::move(*staged));
   }
   return {};
@@ -178,7 +178,7 @@ void vulkan_destroy_image_texture_upload_resources(
     VkDevice device,
     VulkanImageTextureUploadResources& resources) {
   for (VulkanImageTextureStagingUpload& upload : resources.uploads) {
-    destroy_staging_upload(device, upload);
+    vulkan_destroy_image_staging(device, upload);
   }
   resources.uploads.clear();
   resources.submitted = false;

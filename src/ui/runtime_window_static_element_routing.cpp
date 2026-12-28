@@ -1,5 +1,6 @@
 #include "ui_internal.hpp"
 #include "runtime_gesture_synthesis.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 namespace cgpui {
 
@@ -36,7 +37,8 @@ EventResult WindowRuntime::dispatch_record_event_through_static_elements(
     }
   }
   // Static nodes describe routing/accessibility; View owns event behavior/paint.
-  return view.handle_event(event, context_for_record(record));
+  return detail::DispatchCall::view(state_->diagnostics.dispatch_, record.root_view_id,
+      [&] { return view.handle_event(event, context_for_record(record)); });
 }
 
 } // namespace cgpui

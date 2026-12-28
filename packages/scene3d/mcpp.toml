@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "scene3d"
+version = "0.1.0"
+
+[targets.cgpui_scene3d]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+cgpui.scene-pass = { path = "../scene-pass" }
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/scene3d/*.cpp"]

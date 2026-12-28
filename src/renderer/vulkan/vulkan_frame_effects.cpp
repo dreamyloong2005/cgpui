@@ -16,7 +16,7 @@ Result<void> VulkanRendererState::prepare_effect_frame(
     }
   }
   if (auto result = vulkan_upload_box_shadow_buffers(
-          physical_device_, device_, box_shadows, box_shadow_buffers_);
+          physical_device_, device_, box_shadows, box_shadow_buffers_, damage_history_.candidate());
       !result) {
     return result;
   }
@@ -47,6 +47,12 @@ VulkanFrameEffects VulkanRendererState::frame_effects() const {
                      .buffers = &box_shadow_buffers_},
       .backdrop_blur = {.resources = &backdrop_blur_resources_,
                         .passes = backdrop_blur_plan_.passes},
+      .custom = custom_effects_.bindings.empty() ? nullptr : &custom_effects_,
+      .scenes = scenes_.targets.empty() ? nullptr : &scenes_,
+      .filters = filters_.targets.empty() ? nullptr : &filters_,
+      .meshes = meshes_.targets.empty() ? nullptr : &meshes_,
+      .computes = computes_.targets.empty() ? nullptr : &computes_,
+      .native = native_.targets.empty() ? nullptr : &native_,
   };
 }
 

@@ -59,6 +59,11 @@ int main() {
             "real nonmoving timer owner must disarm, drain native callbacks and close in order");
     const auto request_start = timer.find("void Win32TimerWakeup::request(std::uint64_t delay_ms)");
     const auto request_end = timer.find("void Win32TimerWakeup::cancel()", request_start);
+    require(has(timer, "pending_.fetch_and(~delayed)") && has(timer, "post_wakeup(immediate)") &&
+                has(application, "cancel_wakeup_after() override { timer_wakeup_.cancel_delayed(); }") &&
+                has(timer, "pending_.fetch_or(source)") &&
+                has(read("tests/platform/win32_timer_wakeup_test.cpp"), "timer.request_now()"),
+            "timer cancellation must preserve immediate posts before binding the event loop");
     require(request_start != std::string::npos && request_end != std::string::npos &&
                 !has(timer.substr(request_start, request_end - request_start), "post_wakeup()") &&
                 has(application, "if (auto ready = application->initialization_result(); !ready)") &&

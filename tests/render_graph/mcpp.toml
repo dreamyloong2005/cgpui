@@ -1,0 +1,64 @@
+[package]
+namespace = "cgpui"
+name = "tests-render-graph"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.compute = { path = "../../packages/compute" }
+cgpui.image-filter = { path = "../../packages/image-filter" }
+cgpui.mesh-pass = { path = "../../packages/mesh-pass" }
+cgpui.render-graph = { path = "../../packages/render-graph" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[build]
+sources = ["geometry.cpp", "cases.cpp", "comparison.cpp", "sequence.cpp", "target_rejection.cpp",
+           "probe_options.cpp", "../compute/completion.cpp", "../support/frame_wait_test_support.cpp",
+           "../support/offscreen_submission.cpp", "../support/offscreen_probe_window.cpp"]
+
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../../src/renderer/metal/metal_pass_plan.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = [
+    "../support/frame_pool_macos.mm", "../scene3d/image_marker_macos.mm",
+    "../support/native_probe_loop_macos.mm",
+]
+
+[target.'cfg(os = "windows")'.build]
+include_dirs = ["../../src/renderer/vulkan"]
+sources = [
+    "../support/frame_wait_win32_test_support.cpp", "../scene3d/image_marker_win32.cpp",
+    "recovery.cpp", "../support/win32_desktop_test_support.cpp",
+    "../renderer/vulkan_device_recovery_hooks_test_support.cpp",
+    "../renderer/vulkan_device_recovery_lifetime_test_support.cpp",
+    "../renderer/vulkan_device_recovery_operations_test_support.cpp",
+]
+
+[targets.cgpui_graph_probe_support]
+kind = "lib"
+
+[targets.lab_graph_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["graph_contract_test.cpp", "graph_order_test.cpp", "graph_lifetime_test.cpp",
+            "graph_target_test.cpp", "graph_probe_options_test.cpp", "metal_pass_plan_test.cpp",
+            "graph_completion_test.cpp"]
+
+[target.'cfg(os = "macos")'.test]
+discover = ["metal_graph_pixel_test.mm"]

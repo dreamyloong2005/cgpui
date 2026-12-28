@@ -11,6 +11,9 @@ namespace cgpui_test {
 // Empty/default means yield-only; a different current thread never pumps messages.
 struct TestFrameWaitPolicy {
   std::thread::id message_owner;
+  // Opt in to the last transient reason on expiry; preserve the original
+  // deadline error and never re-enter begin_frame to obtain diagnostics.
+  bool describe_timeout = false;
 };
 
 // Tests only. Retry begin-only frame_not_ready within one absolute three-second

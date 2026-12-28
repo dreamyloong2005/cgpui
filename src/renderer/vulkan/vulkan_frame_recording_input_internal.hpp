@@ -20,6 +20,7 @@ struct VulkanFrameRecordingTarget {
   VkFramebuffer framebuffer;
   VkExtent2D extent;
   Color clear_color;
+  VkRect2D damage{}; // Zero width selects the ordinary full-frame pass.
 };
 
 struct VulkanFrameGeometryResources {

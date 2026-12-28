@@ -1,19 +1,16 @@
 #include "cgpui/renderer/glyph_cache.hpp"
+#include "planning/glyph_lookup_internal.hpp"
 
 #include <utility>
 
 namespace cgpui {
 
 GlyphCacheLookup GlyphCache::lookup(const GlyphAtlasKey& key) {
-  for (const GlyphAtlasEntry& entry : entries_) {
-    if (entry.key == key) {
-      lookups_.push_back(GlyphCacheRecord{.key = key, .hit = true});
-      return GlyphCacheLookup{.key = key, .hit = true, .entry = entry};
-    }
-  }
-
-  lookups_.push_back(GlyphCacheRecord{.key = key, .hit = false});
-  return GlyphCacheLookup{.key = key};
+  const auto* entry = find_entry(key);
+  GlyphCacheLookup result{.key = key, .hit = entry != nullptr};
+  if (entry) result.entry = *entry;
+  lookups_.push_back(GlyphCacheRecord{.key = result.key, .hit = result.hit});
+  return result;
 }
 
 void GlyphCache::store(GlyphAtlasEntry entry) {
@@ -48,7 +45,11 @@ std::span<const GlyphUploadRecord> GlyphCache::upload_records() const {
 
 const GlyphAtlasEntry* GlyphCache::find_entry(
     const GlyphAtlasKey& key) const {
-  for (const GlyphAtlasEntry& entry : entries_) {
+  return find_cached_glyph(*this, key);
+}
+
+const GlyphAtlasEntry* find_cached_glyph(const GlyphCache& cache, const GlyphAtlasKey& key) {
+  for (const GlyphAtlasEntry& entry : cache.entries()) {
     if (entry.key == key) {
       return &entry;
     }

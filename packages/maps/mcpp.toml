@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "maps"
+version = "0.1.0"
+
+[targets.cgpui_maps]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+cgpui.raster = { path = "../raster" }
+cgpui.resources = { path = "../resources" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/maps/*.cpp", "!../../src/maps/archive*.cpp"]

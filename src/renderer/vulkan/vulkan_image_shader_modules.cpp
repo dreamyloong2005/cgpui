@@ -24,6 +24,13 @@ Result<VkShaderModule> create_shader_module(
 Result<void> vulkan_create_image_shader_modules(
     VkDevice device,
     VulkanImageShaderModules& modules) {
+  return vulkan_create_image_shader_modules(device, modules,
+      vulkan_image_vertex_shader_spirv(), vulkan_image_fragment_shader_spirv());
+}
+
+Result<void> vulkan_create_image_shader_modules(
+    VkDevice device, VulkanImageShaderModules& modules,
+    std::span<const std::uint32_t> vertex_code, std::span<const std::uint32_t> fragment_code) {
   if (device == VK_NULL_HANDLE) {
     return std::unexpected(vulkan_error(
         ErrorCode::renderer_initialization_failed,
@@ -33,7 +40,7 @@ Result<void> vulkan_create_image_shader_modules(
 
   auto vertex = create_shader_module(
       device,
-      vulkan_image_vertex_shader_spirv(),
+      vertex_code,
       "vkCreateShaderModule for image vertex shader failed");
   if (!vertex) {
     return std::unexpected(vertex.error());
@@ -42,7 +49,7 @@ Result<void> vulkan_create_image_shader_modules(
 
   auto fragment = create_shader_module(
       device,
-      vulkan_image_fragment_shader_spirv(),
+      fragment_code,
       "vkCreateShaderModule for image fragment shader failed");
   if (!fragment) {
     vulkan_destroy_image_shader_modules(device, modules);

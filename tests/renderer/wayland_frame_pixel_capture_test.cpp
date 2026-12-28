@@ -1,5 +1,6 @@
 #include "cgpui/platform/platform.hpp"
 #include "cgpui/renderer/renderer.hpp"
+#include "../support/frame_wait_test_support.hpp"
 
 #include <cstdlib>
 #include <string_view>
@@ -28,7 +29,7 @@ int main() {
   if (!renderer) {
     return 3;
   }
-  auto frame = (*renderer)->begin_frame();
+  auto frame = cgpui_test::wait_for_test_frame(**renderer);
   if (!frame || !(*frame)->request_pixel_capture()) {
     return 4;
   }

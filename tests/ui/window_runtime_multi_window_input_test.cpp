@@ -12,6 +12,7 @@ struct NativeWindow {
   cgpui::WindowState state;
   cgpui::PlatformEventCallback callback;
   bool pointer_captured = false;
+  bool focused = false;
 };
 
 class InputWindow final : public cgpui::PlatformWindow {
@@ -19,6 +20,9 @@ class InputWindow final : public cgpui::PlatformWindow {
   explicit InputWindow(NativeWindow& window) : window_(window) {}
   cgpui::NativeSurfaceHandle native_surface() const override { return {}; }
   cgpui::WindowState state() const override { return window_.state; }
+  cgpui::PlatformWindowLifecycleState lifecycle_state() const override {
+    return {.focused = window_.focused};
+  }
   void request_redraw() override {}
   void request_close() override {}
   void set_title(std::string_view) override {}
@@ -41,6 +45,7 @@ class InputApplication final : public cgpui::PlatformApplication {
     root.state = {.framebuffer_size = descriptor.size,
                   .scale = cgpui::DpiScale{1.0F}};
     root.callback = std::move(callback);
+    root.callback(cgpui::WindowFocused{.focused = root.focused});
     return std::make_unique<InputWindow>(root);
   }
   cgpui::Result<std::unique_ptr<cgpui::PlatformWindow>> create_child_window(
@@ -50,6 +55,7 @@ class InputApplication final : public cgpui::PlatformApplication {
     child.state = {.framebuffer_size = descriptor.size,
                    .scale = cgpui::DpiScale{1.0F}};
     child.callback = std::move(callback);
+    child.callback(cgpui::WindowFocused{.focused = child.focused});
     return std::make_unique<InputWindow>(child);
   }
   int run() override {
@@ -107,8 +113,10 @@ bool matches_root_input(const cgpui::ViewInputState& input) {
 
 } // namespace
 
-int main() {
+int exercise(bool root_focused) {
   InputApplication application;
+  application.root.focused = root_focused;
+  application.child.focused = !root_focused;
   RootView root_view;
   std::vector<std::unique_ptr<InputRenderer>> renderers;
   cgpui::WindowRuntime runtime(
@@ -141,7 +149,15 @@ int main() {
   bool root_accessors_isolated = false;
   bool root_record_isolated = false;
   bool child_record_isolated = false;
+  bool initial_focus = false;
   application.on_run = [&] {
+    // A platform may deliver focus synchronously before returning the
+    // window. Its first frame must not require a second focus event.
+    const auto* root = runtime.window_runtime_record(runtime.root_window_runtime_id());
+    const auto* child = runtime.window_runtime_record(opened.runtime_id);
+    initial_focus = root && child && runtime.input_state().focused == root_focused &&
+        root->input.focused == root_focused && child->input.focused == !root_focused &&
+        !root->last_event_dispatch && !child->last_event_dispatch;
     application.root.callback(cgpui::WindowFocused{.focused = true});
     application.root.callback(
         cgpui::PointerMoved{.position = {11.0F, 12.0F}});
@@ -174,10 +190,17 @@ int main() {
           .title = "Root",
           .size = {.width = 640.0F, .height = 480.0F}},
       cgpui::WindowRuntimeOptions{.request_initial_redraw = false});
+  if (!initial_focus) return root_focused ? 2 : 3;
   return result == 0 && root_accessors_isolated && root_record_isolated &&
           child_record_isolated && child_context_isolated &&
           !application.root.pointer_captured &&
           application.child.pointer_captured && renderers.size() == 2
       ? 0
       : 1;
+}
+
+int main() {
+  const int root = exercise(true);
+  const int child = exercise(false);
+  return root ? root : child;
 }

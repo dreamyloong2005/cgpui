@@ -1,0 +1,21 @@
+# P5 CPU experiment, never linked into the R0 timing binary.
+[package]
+namespace = "cgpui"
+name = "tests-paint-stream"
+version = "0.1.0"
+
+[targets.cgpui_paint_stream_support]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../../../packages/renderer" }
+cgpui.ui = { path = "../../../packages/ui" }
+
+[build]
+sources = ["rect_stream.cpp", "rect_writer.cpp", "rect_snapshot.cpp",
+           "writer_state.cpp", "row_stream.cpp", "row_writer.cpp"]
+
+[test]
+discover = ["rect_stream_test.cpp", "rect_stream_storage_test.cpp",
+            "rect_writer_test.cpp", "rect_writer_storage_test.cpp",
+            "row_writer_test.cpp", "row_writer_storage_test.cpp"]

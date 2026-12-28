@@ -1,0 +1,6 @@
+// Locate the checked-in SRT fixture independently of the test working directory.
+import cgpui.build;
+
+int main() {
+  cgpui_build::source_root_define(2);
+}

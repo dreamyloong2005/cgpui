@@ -357,6 +357,7 @@ int main() {
       "tests/ui/test_context_keystroke_simulation_test.cpp",
       "tests/ui/test_context_pointer_simulation_test.cpp",
       "tests/ui/test_context_focus_activation_test.cpp",
+      "tests/ui/test_context_window_input_test.cpp",
       "tests/ui/test_context_clipboard_test.cpp",
       "tests/ui/test_context_time_async_test.cpp",
       "tests/ui/test_context_frame_pump_test.cpp",
@@ -399,6 +400,8 @@ int main() {
           240 ||
       line_count(read_source("tests/ui/test_context_focus_activation_test.cpp")) >
           240 ||
+      line_count(read_source("tests/ui/test_context_window_input_test.cpp")) >
+          160 ||
       line_count(read_source("tests/ui/test_context_clipboard_test.cpp")) >
           240 ||
       line_count(read_source("tests/ui/test_context_time_async_test.cpp")) >
@@ -702,6 +705,9 @@ int main() {
       read_source("src/ui/text_model_history.cpp");
   const std::string text_model_navigation_source =
       read_source("src/ui/text_model_navigation.cpp");
+  const auto model_lines = read_source("src/ui/text_model_lines.cpp");
+  const auto breaks = read_source("src/core/text_breaks_internal.hpp");
+  const auto hard_breaks = read_source("tests/ui/text_hard_breaks_test.cpp");
   const std::string text_model_selection_source =
       read_source("src/ui/text_model_selection.cpp");
   const std::string scroll_header = read_source("include/cgpui/ui/scroll.hpp");
@@ -749,8 +755,25 @@ int main() {
   }
   if (!contains(text_model_navigation_source,
                 "preferred_line_column_for_vertical_navigation(") ||
-      !contains(text_model_navigation_source,
-                "preferred_line_column_.value_or(") ||
+      contains(text_model_navigation_source, "TextModel::next_line_offset(") ||
+      !contains(model_lines, "TextModel::next_line_offset(") ||
+      !contains(model_lines, "TextModel::previous_line_offset(") ||
+      !contains(model_lines, "preferred_line_column_") ||
+      !contains(model_lines, "detail::next_grapheme_boundary(") ||
+      !contains(model_lines, "detail::inside_crlf(") ||
+      !contains(model_lines, "detail::text_edit_boundary(") ||
+      !contains(text_model_source, "detail::text_edit_boundary(") ||
+      !contains(read_source("src/ui/text_model_lines_internal.hpp"), "text_edit_boundary(") ||
+      contains(text_model_header, "text_edit_boundary(") ||
+      line_count(model_lines) > 105 || line_count(breaks) > 25 ||
+      !contains(breaks, "constexpr bool text_hard_break(") || contains(breaks, "cgpui/ui/") ||
+      !contains(text_measurement_grapheme_source, "detail::text_hard_break(") ||
+      !contains(read_source("src/ui/text_grapheme.cpp"), "text_hard_break(") ||
+      !contains(read_source("tests/ui/mcpp.toml"), "text_hard_breaks_test.cpp") ||
+      !contains(read_source("tests/ui/mcpp.toml"), "text_composition_seam_test.cpp") ||
+      !contains(read_source("tests/ui/text_composition_seam_test.cpp"), "delete_surrounding_text(") ||
+      !contains(hard_breaks, "wrap_text_measurement(") ||
+      !contains(hard_breaks, "move_cursor_next_line(") || line_count(hard_breaks) > 150 ||
       !contains(text_model_source, "TextModel::clear_preferred_line_column(") ||
       !contains(text_model_selection_source,
                 "TextModel::extend_selection_next_line(") ||
@@ -2054,6 +2077,8 @@ int main() {
       "src/ui/runtime_task_group_internal.hpp",
       "src/ui/runtime_task_group_record_internal.hpp",
       "src/ui/runtime_task_group.cpp",
+      "src/ui/runtime_task_group_history.cpp",
+      "src/ui/runtime_task_group_retirement.cpp",
       "src/ui/runtime_task_group_propagation.cpp",
       "src/ui/task_group.cpp",
       "src/ui/task_group_lifetime.cpp",
@@ -2961,6 +2986,7 @@ int main() {
                 "WindowRuntimeId TestContextCapability::runtime_id() const") ||
       !contains(test_context_source,
                 "ViewInputState TestContextCapability::input_state() const") ||
+      !contains(test_context_source, "window.input_state()") ||
       !contains(test_context_source,
                 "TestContextCapability WindowRuntimeContext::test_context() const") ||
       line_count(test_context_source) > 110 ||
@@ -2975,6 +3001,8 @@ int main() {
       !contains(test_context_keystrokes_source, "parse_key_binding(") ||
       !contains(test_context_keystrokes_source,
                 "context_->runtime.handle_event(") ||
+      !contains(test_context_keystrokes_source,
+                "context_->runtime.handle_native_additional_window_event(") ||
       contains(test_context_source, "simulate_keystrokes(") ||
       line_count(test_context_keystrokes_source) > 80 ||
       contains(test_context_keystrokes_source, "AsyncContextCapability") ||
@@ -2992,6 +3020,8 @@ int main() {
       !contains(test_context_pointer_source, "PointerScrolled{") ||
       !contains(test_context_pointer_source,
                 "context_->runtime.handle_event(") ||
+      !contains(test_context_pointer_source,
+                "context_->runtime.handle_native_additional_window_event(") ||
       contains(test_context_source, "dispatch_pointer_move(") ||
       contains(test_context_source, "dispatch_pointer_button(") ||
       contains(test_context_source, "dispatch_pointer_scroll(") ||
@@ -3012,6 +3042,10 @@ int main() {
       !contains(test_context_focus_source, "WindowFocused{") ||
       !contains(test_context_focus_source,
                 "context_->runtime.handle_event(") ||
+      !contains(test_context_focus_source,
+                "context_->runtime.handle_native_additional_window_event(") ||
+      !contains(test_context_focus_source, "context_->request_keyboard_focus(") ||
+      !contains(test_context_focus_source, "context_->release_keyboard_focus(") ||
       !contains(test_context_focus_source,
                 "context_->runtime.request_keyboard_focus(") ||
       !contains(test_context_focus_source,
@@ -3042,7 +3076,9 @@ int main() {
       !contains(test_context_clipboard_source,
                 "context_->runtime.read_clipboard_text(") ||
       !contains(test_context_clipboard_source,
-                "context_->runtime.paste_clipboard_text(") ||
+                "context_->paste_clipboard_text(") ||
+      !contains(test_context_clipboard_source, "context_->copy_selection_to_clipboard(") ||
+      !contains(test_context_clipboard_source, "context_->cut_selection_to_clipboard(") ||
       contains(test_context_source, "write_to_clipboard(") ||
       contains(test_context_source, "read_from_clipboard(") ||
       line_count(test_context_clipboard_source) > 100 ||

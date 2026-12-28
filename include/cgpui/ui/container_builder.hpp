@@ -5,6 +5,7 @@
 namespace cgpui {
 
 [[nodiscard]] ElementBuilder div();
+[[nodiscard]] ElementBuilder grid();
 [[nodiscard]] ElementBuilder h_flex();
 [[nodiscard]] ElementBuilder v_flex();
 [[nodiscard]] ElementBuilder h_stack();

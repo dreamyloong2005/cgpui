@@ -1,4 +1,6 @@
 #include "cgpui/renderer/text/text_glyph_rasterizer.hpp"
+#include "../../core/text_direction_controls_internal.hpp"
+#include "text_shaping_native_internal.hpp"
 
 #if defined(_WIN32)
 #include "text_glyph_raster_win32_internal.hpp"
@@ -42,7 +44,8 @@ Result<RasterizedGlyph> rasterize_text_glyph(
     return rasterize_native_glyph_id(glyph);
   }
 #endif
-  if (utf8.empty()) {
+  if (utf8.empty() || (utf8.size() <= 3 &&
+      detail::text_direction_control(text_shaping_decode_utf8(utf8, 0, nullptr)))) {
     const auto width = rasterized_glyph_dimension(glyph.device_advance);
     const auto height = rasterized_glyph_dimension(glyph.key.device_font_size);
     return RasterizedGlyph{

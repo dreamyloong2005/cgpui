@@ -1,6 +1,7 @@
 #include "vulkan_rounded_rect_draw_recording_internal.hpp"
 
 #include "vulkan_clip_scissor_internal.hpp"
+#include "vulkan_damage_rect_internal.hpp"
 
 #include <limits>
 
@@ -83,16 +84,22 @@ void vulkan_bind_rounded_rect_draw_state(
       &push_constants);
 }
 
+VkRect2D vulkan_rounded_rect_draw_scissor(
+    VkExtent2D extent,
+    const VulkanRoundedRectDrawRange& draw,
+    VkRect2D damage) {
+  const auto clip = vulkan_resolve_clip_stack_scissor(
+      extent, draw.clip_rect, RendererClipStackRecord{});
+  if (!clip.visible) return {};
+  return damage.extent.width ? vulkan_intersect_damage(clip.scissor, damage) : clip.scissor;
+}
+
 void vulkan_record_rounded_rect_draw(
     VkCommandBuffer command_buffer,
-    VkExtent2D extent,
-    const VulkanRoundedRectDrawRange& draw) {
-  const VulkanClipScissorResolution clip = vulkan_resolve_clip_stack_scissor(
-      extent, draw.clip_rect, RendererClipStackRecord{});
-  if (!clip.visible) {
-    return;
-  }
-  vkCmdSetScissor(command_buffer, 0, 1, &clip.scissor);
+    const VulkanRoundedRectDrawRange& draw,
+    VkRect2D scissor) {
+  if (!scissor.extent.width || !scissor.extent.height) return;
+  vkCmdSetScissor(command_buffer, 0, 1, &scissor);
   vkCmdDrawIndexed(
       command_buffer,
       static_cast<std::uint32_t>(draw.index_count),
@@ -100,6 +107,14 @@ void vulkan_record_rounded_rect_draw(
       static_cast<std::uint32_t>(draw.first_index),
       0,
       0);
+}
+
+void vulkan_record_rounded_rect_draw(
+    VkCommandBuffer command_buffer,
+    VkExtent2D extent,
+    const VulkanRoundedRectDrawRange& draw) {
+  vulkan_record_rounded_rect_draw(
+      command_buffer, draw, vulkan_rounded_rect_draw_scissor(extent, draw));
 }
 
 void vulkan_record_rounded_rect_draws(

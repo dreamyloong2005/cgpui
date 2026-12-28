@@ -159,10 +159,17 @@ int test_incremental_glyph_atlas_frames(const HiddenWindow& window) {
   if (!present_text_frame(**renderer, "ab")) {
     return 6;
   }
+  const auto* initial = (*renderer)->last_frame_diagnostic_snapshot();
+  if (!initial || !initial->upload_bytes.glyph_atlas_byte_count) return 41;
   if (!present_text_frame(**renderer, "ab")) {
     return 7;
   }
-  return present_text_frame(**renderer, "abc") ? 0 : 8;
+  const auto* reused = (*renderer)->last_frame_diagnostic_snapshot();
+  if (!reused || reused->upload_bytes.glyph_atlas_byte_count ||
+      reused->work.submitted_work.upload_byte_count) return 42;
+  if (!present_text_frame(**renderer, "abc")) return 8;
+  const auto* extended = (*renderer)->last_frame_diagnostic_snapshot();
+  return extended && extended->upload_bytes.glyph_atlas_byte_count > 0 ? 0 : 43;
 }
 
 int test_live_frame_diagnostic_snapshot(const HiddenWindow& window) {

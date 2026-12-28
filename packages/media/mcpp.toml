@@ -1,0 +1,11 @@
+[package]
+namespace = "cgpui"
+name = "media"
+version = "0.1.0"
+
+[targets.cgpui_media]
+kind = "lib"
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/*.cpp"]

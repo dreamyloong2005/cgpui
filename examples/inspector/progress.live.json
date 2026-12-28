@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "scene": "progress",
+  "theme": {
+    "colors": { "demo.surface": "#182231" },
+    "spacing": { "demo.gap": 14 }
+  },
+  "parameters": {
+    "fill": "#00FF00",
+    "track": "#0000FF"
+  }
+}

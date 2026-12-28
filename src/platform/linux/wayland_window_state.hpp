@@ -60,6 +60,8 @@ struct WaylandXdgConfigureState {
   bool configured = false;
   WaylandXdgToplevelState pending_toplevel_state;
   WaylandXdgToplevelState current_toplevel_state;
+  std::optional<Size> windowed_size;
+  [[nodiscard]] std::optional<Size> commit_size(Size current);
 };
 
 struct WaylandWindowChromeState {

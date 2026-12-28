@@ -21,6 +21,7 @@ enum class AlignItems {
   start,
   center,
   end,
+  stretch,
 };
 
 enum class JustifyContent {

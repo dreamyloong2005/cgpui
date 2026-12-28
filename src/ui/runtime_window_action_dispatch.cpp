@@ -3,7 +3,8 @@
 namespace cgpui {
 
 WindowRuntime::ActionDispatchTarget WindowRuntime::action_dispatch_target() {
-  if (state_->actions.action_window_runtime_id_.has_value()) {
+  if (state_->actions.action_window_runtime_id_ &&
+      *state_->actions.action_window_runtime_id_ != state_->windows.root_window_runtime_id_) {
     const WindowRuntimeId runtime_id = *state_->actions.action_window_runtime_id_;
     if (const WindowRuntimeRecord* record =
             find_window_runtime_record(runtime_id);

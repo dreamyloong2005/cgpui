@@ -1,4 +1,5 @@
 #include "vulkan_image_texture_descriptors_internal.hpp"
+#include "vulkan_create_child_internal.hpp"
 
 #include <array>
 
@@ -67,12 +68,8 @@ Result<void> vulkan_create_image_texture_descriptor_resources(
       .bindingCount = 1,
       .pBindings = &binding,
   };
-  if (auto result = require_vk_success(
-          vkCreateDescriptorSetLayout(
-              device,
-              &layout_info,
-              nullptr,
-              &resources.descriptor_set_layout),
+  if (auto result = vulkan_create_child(
+          device, vkCreateDescriptorSetLayout, layout_info, resources.descriptor_set_layout,
           "vkCreateDescriptorSetLayout for image texture failed");
       !result) {
     return result;
@@ -87,12 +84,8 @@ Result<void> vulkan_create_image_texture_descriptor_resources(
       .poolSizeCount = 1,
       .pPoolSizes = &pool_size,
   };
-  if (auto result = require_vk_success(
-          vkCreateDescriptorPool(
-              device,
-              &pool_info,
-              nullptr,
-              &resources.descriptor_pool),
+  if (auto result = vulkan_create_child(
+          device, vkCreateDescriptorPool, pool_info, resources.descriptor_pool,
           "vkCreateDescriptorPool for image texture failed");
       !result) {
     vulkan_destroy_image_texture_descriptor_resources(device, resources);

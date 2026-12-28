@@ -1,0 +1,17 @@
+[package]
+namespace = "cgpui"
+name = "pdfium"
+version = "0.1.0"
+
+[targets.cgpui_pdfium]
+kind = "lib"
+
+[dependencies]
+cgpui.pdf = { path = "../pdf" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/pdf/pdfium*.cpp"]
+
+[target.'cfg(os = "linux")'.build]
+ldflags = ["-ldl"]

@@ -21,7 +21,8 @@ void install_rendered_element_for_record(
     AnyElement rendered,
     RenderTreeKind& tree_kind,
     std::optional<ElementId>& root_id);
-void publish_element_tree_for_record(WindowRuntimeRecord& record);
+void publish_element_tree_for_record(WindowRuntimeRecord& record,
+    grid_detail::LayoutObserver* grids, flex_detail::LayoutObserver* flexes);
 [[nodiscard]] EventResult dispatch_record_event_through_elements(
     WindowRuntimeRecord& record,
     View& view,

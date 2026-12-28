@@ -48,7 +48,9 @@ and test commands.
 ## Documentation
 
 - [Getting Started](docs/getting-started.md)
+- [Native Grid layout](docs/grid-layout.md) and [CSS Grid validation and WPT gate](docs/grid-conformance.md)
 - [Architecture](docs/architecture.md)
+- [Android / iOS Development Plan (planned support)](docs/superpowers/plans/android-ios-development-plan.md)
 - [Platform Dependencies](docs/platform-dependencies.md)
 - [Examples](docs/examples.md)
 - [GPUI to C++23 Migration](docs/gpui-to-cpp23-migration.md)

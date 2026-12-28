@@ -1,0 +1,23 @@
+[package]
+namespace = "cgpui"
+name = "mobile-demo"
+version = "0.1.0"
+
+[targets.cgpui_mobile_probe]
+kind = "lib"
+
+[dependencies]
+cgpui.core = { path = "../../packages/core" }
+
+[build]
+sources = ["core_probe.cpp"]
+
+[target.'cfg(env = "android")'.targets.cgpui_mobile_probe]
+kind = "shared"
+
+[target.'cfg(env = "android")'.build]
+sources = ["android/probe_jni.cpp"]
+ldflags = ["-Wl,-z,defs", "-Wl,-z,max-page-size=16384"]
+
+[test]
+discover = ["tests/mobile_core_probe_test.cpp"]

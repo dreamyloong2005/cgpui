@@ -1,4 +1,6 @@
 #include "text_shaping_internal.hpp"
+#include "../../core/text_direction_controls_internal.hpp"
+#include "text_cursive_internal.hpp"
 
 #include <string>
 #include <utility>
@@ -95,13 +97,10 @@ TextShapingScript classify_text_shaping_script(char32_t codepoint) {
   if (0x0590 <= codepoint && codepoint <= 0x05FF) {
     return TextShapingScript::hebrew;
   }
-  if (0x0600 <= codepoint && codepoint <= 0x06FF) {
-    return TextShapingScript::arabic;
-  }
   if (0x0900 <= codepoint && codepoint <= 0x097F) {
     return TextShapingScript::devanagari;
   }
-  return TextShapingScript::common;
+  return detail::cursive_script(codepoint);
 }
 
 bool is_emoji_presentation_selector(char32_t codepoint) {
@@ -308,7 +307,6 @@ TextShapeRun shape_text_with_deterministic_fallback(
       .language = std::move(request.language),
   };
 
-  const float fallback_advance = request.font_size * 0.5F;
   run.glyphs.reserve(request.text.size());
   run.font_runs.reserve(request.text.size());
   run.script_runs.reserve(request.text.size());
@@ -330,6 +328,8 @@ TextShapeRun shape_text_with_deterministic_fallback(
     }
     const char32_t codepoint =
         decode_utf8_codepoint(request.text, byte_offset, byte_length);
+    const bool direction_control = detail::text_direction_control(codepoint);
+    const float fallback_advance = direction_control ? 0.0F : request.font_size * 0.5F;
     const bool emoji_presentation_selector =
         is_emoji_presentation_selector(codepoint);
     const char32_t next_codepoint =
@@ -369,7 +369,7 @@ TextShapeRun shape_text_with_deterministic_fallback(
         byte_length,
         fallback_advance,
         device_advance);
-    if (!emoji_presentation_selector && !emoji_sequence_joiner &&
+    if (!direction_control && !emoji_presentation_selector && !emoji_sequence_joiner &&
         font_fallback_faces_have_known_miss(
             run.font_fallback_faces,
             codepoint)) {

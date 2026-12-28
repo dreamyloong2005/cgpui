@@ -1,0 +1,23 @@
+[package]
+namespace = "cgpui"
+name = "maps-http"
+version = "0.1.0"
+
+[targets.cgpui_maps_http]
+kind = "lib"
+
+[dependencies]
+cgpui.maps = { path = "../maps" }
+cgpui.core = { path = "../core" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/maps_http/source.cpp", "../../src/maps_http/endpoint.cpp", "../../src/maps_http/headers.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = ["../../src/maps_http/win32.cpp"]
+ldflags = ["winhttp.lib"]
+
+[target.'cfg(any(os = "linux", os = "macos"))'.build]
+sources = ["../../src/maps_http/curl.cpp"]
+ldflags = ["-lcurl"]

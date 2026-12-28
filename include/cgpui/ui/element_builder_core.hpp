@@ -84,6 +84,51 @@ class ElementBuilder {
   [[nodiscard]] ElementBuilder backdrop_blur(BackdropBlur blur) &&;
   [[nodiscard]] ElementBuilder opacity(float value) &&;
   [[nodiscard]] ElementBuilder gap(float value) &&;
+  [[nodiscard]] ElementBuilder css_flex(FlexStyle style = {}) &&;
+  [[nodiscard]] ElementBuilder flex_item(FlexItem item) &&;
+  [[nodiscard]] ElementBuilder flex_basis(FlexBasis basis) &&;
+  [[nodiscard]] ElementBuilder flex_order(int order) &&;
+  [[nodiscard]] ElementBuilder align_self(FlexAlign value) &&;
+  [[nodiscard]] ElementBuilder grid() &&;
+  [[nodiscard]] ElementBuilder css_grid() &&;
+  [[nodiscard]] ElementBuilder grid_placement(GridPlacement placement) &&;
+  [[nodiscard]] ElementBuilder grid_breaks(GridBreaks breaks) &&;
+  [[nodiscard]] ElementBuilder grid_auto_margins(GridAutoMargins margins) &&;
+  [[nodiscard]] ElementBuilder grid_template(GridTemplate tracks) &&;
+  [[nodiscard]] ElementBuilder grid_auto_flow(GridAutoFlow flow) &&;
+  [[nodiscard]] ElementBuilder grid_auto_cols(std::vector<GridTrack> tracks) &&;
+  [[nodiscard]] ElementBuilder grid_auto_rows(std::vector<GridTrack> tracks) &&;
+  [[nodiscard]] ElementBuilder grid_areas(std::vector<std::string> rows) &&;
+  [[nodiscard]] ElementBuilder grid_area(std::string name) &&;
+  [[nodiscard]] ElementBuilder grid_order(int order) &&;
+  [[nodiscard]] ElementBuilder column_gap(float gap) &&;
+  [[nodiscard]] ElementBuilder row_gap(float gap) &&;
+  [[nodiscard]] ElementBuilder subgrid_cols() &&;
+  [[nodiscard]] ElementBuilder subgrid_rows() &&;
+  [[nodiscard]] ElementBuilder justify_items(GridAlign value) &&;
+  [[nodiscard]] ElementBuilder align_items(GridAlign value) &&;
+  [[nodiscard]] ElementBuilder justify_self(GridAlign value) &&;
+  [[nodiscard]] ElementBuilder align_self(GridAlign value) &&;
+  [[nodiscard]] ElementBuilder justify_content(GridDistribution value) &&;
+  [[nodiscard]] ElementBuilder align_content(GridDistribution value) &&;
+  [[nodiscard]] ElementBuilder col_start(std::string name, int nth = 0) &&;
+  [[nodiscard]] ElementBuilder col_end(std::string name, int nth = 0) &&;
+  [[nodiscard]] ElementBuilder row_start(std::string name, int nth = 0) &&;
+  [[nodiscard]] ElementBuilder row_end(std::string name, int nth = 0) &&;
+  [[nodiscard]] ElementBuilder col_span(std::string name, int count = 1) &&;
+  [[nodiscard]] ElementBuilder row_span(std::string name, int count = 1) &&;
+  [[nodiscard]] ElementBuilder grid_cols(int count) &&;
+  [[nodiscard]] ElementBuilder grid_rows(int count) &&;
+  [[nodiscard]] ElementBuilder grid_cols(std::vector<GridTrack> tracks) &&;
+  [[nodiscard]] ElementBuilder grid_rows(std::vector<GridTrack> tracks) &&;
+  [[nodiscard]] ElementBuilder col_start(int line) &&;
+  [[nodiscard]] ElementBuilder col_end(int line) &&;
+  [[nodiscard]] ElementBuilder row_start(int line) &&;
+  [[nodiscard]] ElementBuilder row_end(int line) &&;
+  [[nodiscard]] ElementBuilder col_span(int count) &&;
+  [[nodiscard]] ElementBuilder row_span(int count) &&;
+  [[nodiscard]] ElementBuilder col_span_full() &&;
+  [[nodiscard]] ElementBuilder row_span_full() &&;
   [[nodiscard]] ElementBuilder align_items(AlignItems value) &&;
   [[nodiscard]] ElementBuilder items_start() &&;
   [[nodiscard]] ElementBuilder items_center() &&;
@@ -135,6 +180,7 @@ class ElementBuilder {
  private:
   enum class Kind {
     box,
+    grid,
     row,
     column,
     v_stack,
@@ -149,6 +195,13 @@ class ElementBuilder {
       std::unique_ptr<Element> element) const;
 
   Kind kind_ = Kind::box;
+  FlexItem& ensure_flex_item();
+  std::unique_ptr<FlexStyle> flex_;
+  std::unique_ptr<FlexItem> flex_item_;
+  GridTemplate& ensure_grid();
+  GridPlacement& ensure_placement();
+  std::unique_ptr<GridTemplate> grid_;
+  std::unique_ptr<GridPlacement> placement_;
   StyleState style_state_;
   StyleClasses style_classes_;
   StyleOverlay inline_style_;
@@ -171,6 +224,7 @@ class ElementBuilder {
 [[nodiscard]] AnyElement into_element(AnyElement element);
 [[nodiscard]] AnyElement into_element(ElementBuilder builder);
 [[nodiscard]] ElementBuilder div();
+[[nodiscard]] ElementBuilder grid();
 [[nodiscard]] ElementBuilder h_flex();
 [[nodiscard]] ElementBuilder v_flex();
 [[nodiscard]] ElementBuilder h_stack();

@@ -60,6 +60,10 @@ int main() {
                 has(lifetime, "runtime_lifetime_.expired() ? nullptr : runtime_") &&
                 has(shutdown, "task_group_store_->detach_handles()"),
             "the runtime detaches facade handles before task metadata destruction");
+    require(has(header, "runtime_shutdown_token()") &&
+                has(lifetime, "shutdown.request_stop()") &&
+                before(shutdown, "task_group_store_->signal_shutdown()", "task_pool_->shutdown()"),
+            "blocking group workers can observe runtime shutdown before join");
     require(before(shutdown, "task_pool_->shutdown()", "retire_runtime_user_resources()") &&
                 before(shutdown, "retired_callbacks.clear()", "retire_runtime_user_resources()") &&
                 before(shutdown, "retire_remaining_renderers()", "retire_runtime_user_resources()") &&

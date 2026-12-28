@@ -81,6 +81,7 @@ std::vector<ElementId> ElementTree::reconcile_children(
     }
   }
 
+  refresh_flex_routes();
   return new_children;
 }
 

@@ -42,6 +42,7 @@ include_dirs = [
 [target.'cfg(os = "windows")'.build]
 sources = [
     "../../src/platform/linux/linux_backend_selection.cpp",
+    "../../src/platform/linux/wayland_surrounding.cpp",
 ]
 include_dirs = [
     "../../src/platform/win32",
@@ -62,15 +63,18 @@ include_dirs = [
 ]
 
 [target.'cfg(os = "macos")'.build]
-# The backend-selection policy test is shared and needs no Linux libraries.
-# On Linux the platform package already compiles this translation unit.
-sources = ["../../src/platform/linux/linux_backend_selection.cpp"]
+# Both policy tests are portable. Linux compiles these in its backend packages.
+sources = [
+    "../../src/platform/linux/linux_backend_selection.cpp",
+    "../../src/platform/linux/wayland_surrounding.cpp",
+]
 include_dirs = ["../../src/platform/macos"]
 
 [test]
 discover = [
     "clipboard_test.cpp",
     "linux_backend_selection_test.cpp",
+    "wayland_surrounding_test.cpp",
     "platform_font_discovery_test.cpp",
     "platform_popup_placement_test.cpp",
     "platform_reopen_lifecycle_test.cpp",
@@ -86,6 +90,7 @@ discover = [
     "win32_runtime_frame_retry_test.cpp",
     "win32_backdrop_erase_test.cpp",
     "win32_child_window_ownership_test.cpp",
+    "win32_paint_fairness_test.cpp",
     "win32_client_title_bar_test.cpp",
     "win32_clipboard_contention_test.cpp",
     "win32_clipboard_files_test.cpp",
@@ -110,6 +115,7 @@ discover = [
     "win32_native_menu_accelerator_display_test.cpp",
     "win32_native_menu_accelerator_registration_test.cpp",
     "win32_native_menu_command_test.cpp",
+    "win32_native_menu_integration_test.cpp",
     "win32_native_menu_tree_test.cpp",
     "win32_native_menu_update_test.cpp",
     "win32_ole_drop_source_test.cpp",
@@ -129,6 +135,7 @@ discover = [
     "win32_application_timer_failure_test.cpp",
     "win32_timer_native_lifetime_test.cpp",
     "win32_timer_wakeup_test.cpp",
+    "win32_uia_duplicate_lifetime_test.cpp",
     "win32_uia_get_object_message_test.cpp",
     "win32_uia_item_pattern_test.cpp",
     "win32_uia_lifecycle_stress_test.cpp",
@@ -138,6 +145,8 @@ discover = [
     "win32_uia_provider_object_test.cpp",
     "win32_uia_runtime_change_integration_test.cpp",
     "win32_uia_tree_navigation_test.cpp",
+    "win32_uia_tree_peak_test.cpp",
+    "win32_uia_tree_reuse_test.cpp",
     "win32_vulkan_backdrop_test.cpp",
     "win32_window_activation_focus_state_test.cpp",
     "win32_window_backdrop_test.cpp",
@@ -151,6 +160,7 @@ discover = [
 
 [target.'cfg(os = "linux")'.test]
 discover = [
+    "linux_key_code_test.cpp",
     "wayland_atspi_bus_connection_test.cpp",
     "wayland_atspi_bus_reconnect_test.cpp",
     "wayland_atspi_dbus_object_test.cpp",
@@ -184,6 +194,7 @@ discover = [
     "wayland_portal_appearance_monitor_test.cpp",
     "wayland_portal_settings_test.cpp",
     "wayland_seat_capability_test.cpp",
+    "wayland_surrounding_wire_test.cpp",
     "wayland_timer_wakeup_test.cpp",
     "wayland_uri_list_test.cpp",
     "wayland_window_activation_focus_state_test.cpp",

@@ -1,0 +1,48 @@
+[package]
+namespace = "cgpui"
+name = "example-dock"
+version = "0.1.0"
+
+[dependencies]
+cgpui.dock = { path = "../../packages/dock" }
+cgpui.core = { path = "../../packages/core" }
+cgpui.platform = { path = "../../packages/platform" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.platform-win32 = { path = "../../packages/platform-win32" }
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.platform-linux-wayland = { path = "../../packages/platform-linux-wayland" }
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.platform-macos = { path = "../../packages/platform-macos" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[build]
+sources = ["workspace.cpp", "scene.cpp", "placement.cpp", "profiles.cpp", "recovery.cpp",
+           "deferred_placement.cpp", "outputs.cpp", "panel_ime.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = ["desktop_win32.cpp"]
+ldflags = ["shcore.lib"]
+
+[target.'cfg(os = "linux")'.build]
+sources = ["desktop_linux.cpp", "x11_displays.cpp", "x11_window_state.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["desktop_macos.mm"]
+
+[targets.cgpui_dock_scene]
+kind = "lib"
+
+[targets.lab_dock]
+kind = "bin"
+main = "main.cpp"

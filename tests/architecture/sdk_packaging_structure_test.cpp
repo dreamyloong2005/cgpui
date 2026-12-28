@@ -47,6 +47,7 @@ int main() {
       read_source("scripts/ci/sdk_package_provenance.py");
   const std::string cmake = read_source("scripts/ci/sdk_package_cmake.py");
   const std::string headers = read_source("scripts/ci/sdk_package_headers.py");
+  const std::string licenses = read_source("scripts/ci/sdk_package_licenses.py");
   const std::string archiver =
       read_source("scripts/ci/create-release-artifact.py");
   const std::string base = read_source("scripts/ci/windows-package.ps1");
@@ -96,6 +97,27 @@ int main() {
       read_source("tests/ci/sdk_package_headers_test.py").empty()) {
     return fail(11, "SDK headers must close over include/ without copied or stale src/");
   }
+  if (!has(packer, "from sdk_package_licenses import copy_sdk_licenses") ||
+      !has(packer, "extend(copy_sdk_licenses(repo, root, \"macos\"))") ||
+      !has(packer, "copy_sdk_licenses(repo, package_root, args.platform)") ||
+      has(packer, "metadata/licenses/") || line_count(licenses) > 45 ||
+      !has(licenses, "docs/licenses/Unicode-3.0.txt") ||
+      !has(licenses, "metadata/licenses/") ||
+      !has(read_source("scripts/ci/sdk_consumer_stage.py"), "PACKER.copy_sdk_licenses(") ||
+      !has(read_source("tests/ci/sdk_licenses_fixture_test.py"), "write_content_manifest(") ||
+      !has(read_source(".github/workflows/phase-j-desktop.yml"), "sdk_licenses_fixture_test.py")) {
+    return fail(13, "all SDK staging paths must share and inventory the Unicode notice");
+  }
+  const auto linux_versions = read_source("scripts/ci/sdk_linux_packages.py");
+  if (!has(packer, "from sdk_linux_packages import linux_package_versions") ||
+      !has(packer, "manifest[\"system_packages\"] = linux_package_versions()") ||
+      has(provenance, "pacman") || has(provenance, "dpkg-query") ||
+      !has(linux_versions, "pacman") || !has(linux_versions, "dpkg-query") ||
+      !has(linux_versions, "db:Status-Status") || line_count(linux_versions) > 75 ||
+      has(linux_versions, "shell=True") || has(linux_versions, "write_text(") ||
+      !has(read_source("tests/ci/sdk_linux_packages_fixture_test.py"), "test_debian_amd64")) {
+    return fail(14, "Linux SDK package provenance must use a separate native query");
+  }
   // Vendored dependency provenance comes from third_party/VENDORED.md and
   // the trees as committed at HEAD (git show HEAD:<path>), so the line
   // endings of a checkout cannot change a digest.
@@ -114,6 +136,16 @@ int main() {
       !has(sample_cmake, "cgpui::cgpui") ||
       !has(sample_xmake, "manifest.link_names")) {
     return fail(5, "consumers link through CMake and xmake");
+  }
+  const auto observation = read_source("examples/sdk_consumer/observation.cpp");
+  if (!has(sample_cmake, "add_executable(sdk_observation_consumer observation.cpp)") ||
+      !has(sample_cmake, "target_link_libraries(sdk_observation_consumer PRIVATE cgpui::cgpui)") ||
+      !has(sample_cmake, "add_test(NAME observation COMMAND sdk_observation_consumer)") ||
+      !has(observation, "observer.take_async_invalidation()") || !has(observation, "observer.set_ui_timing(true)") ||
+      !has(observation, "FrameObserver fresh(app)") || has(observation, "#include \"../") ||
+      has(observation, "#include \"cgpui/devtools/") || has(observation, "#include \"cgpui/testing/") ||
+      has(sample_cmake, "target_include_directories(") || line_count(observation) > 90) {
+    return fail(12, "headless observation consumer needs only the installed public SDK");
   }
   // Tripwires: split the modules before raising these.
   if (line_count(packer) > 540 || line_count(provenance) > 160 ||

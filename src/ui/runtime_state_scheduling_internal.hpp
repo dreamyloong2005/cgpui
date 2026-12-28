@@ -3,10 +3,15 @@
 #include "cgpui/ui/window_runtime.hpp"
 #include "runtime_state_scheduling_types_internal.hpp"
 #include "runtime_frame_readiness_internal.hpp"
+#include "runtime_child_redraws_internal.hpp"
 
 namespace cgpui {
-
+enum class DispatchInvalidation;
 struct WindowRuntime::RuntimeScheduleState {
+  [[nodiscard]] static bool has_ready_work(const RuntimeState& state);
+  void dispatch_child_redraws(WindowRuntime& runtime);
+  static void schedule_child_redraw(WindowRuntime& runtime, WindowRuntimeId runtime_id,
+                                    DispatchInvalidation kind);
   RuntimeFrameReadiness frame_readiness_;
   std::vector<DeferredCallback> deferred_callbacks_;
   std::vector<RuntimeTimer> timers_;

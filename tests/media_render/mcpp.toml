@@ -1,0 +1,15 @@
+# Exercise the real PCM ring without linking an audio device or an Apple SDK.
+[package]
+namespace = "cgpui"
+name = "tests-media-render"
+version = "0.1.0"
+
+[targets.cgpui_media_render_support]
+kind = "lib"
+
+[build]
+include_dirs = ["../../include", "../../src/media/coreaudio"]
+sources = ["../../src/media/coreaudio/pcm.cpp", "../../src/media/coreaudio/progress.cpp"]
+
+[test]
+discover = ["pcm_render_test.cpp", "pcm_transfer_test.cpp", "pcm_timing_test.cpp"]

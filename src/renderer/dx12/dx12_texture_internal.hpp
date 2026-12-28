@@ -21,4 +21,5 @@ Result<Dx12TextureHandle> dx12_create_texture(
     Dx12State& state, std::uint32_t width, std::uint32_t height,
     std::uint32_t stride, DXGI_FORMAT format,
     std::span<const std::uint8_t> pixels);
+Result<Dx12TextureHandle> dx12_create_texture(Dx12State& state, DecodedImageBitmap&& bitmap);
 } // namespace cgpui

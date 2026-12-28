@@ -80,7 +80,7 @@ void TextElement::paint(PaintList& paint_list) const {
       text_style.font,
       font_size_value,
       paint_list.scale(),
-      model_->cursor());
+      model_->cursor(), model_->caret_affinity());
   paint_list.pop_metadata();
 }
 

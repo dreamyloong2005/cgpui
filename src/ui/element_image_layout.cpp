@@ -20,6 +20,7 @@ Size resolved_image_size(ImageElementKind kind, const Style& style, Size asset) 
 } // namespace
 
 Size ImageElement::intrinsic_size() const {
+  if (const auto& natural = source_.intrinsic_size()) return natural->object_size();
   const ImageAssetDescriptor& image_asset = asset();
   return Size{
       .width = image_asset.logical_size.width > 0.0F
@@ -32,6 +33,7 @@ Size ImageElement::intrinsic_size() const {
 }
 
 LayoutOutput ImageElement::layout(LayoutInput input) const {
+  flex_padding_.reset();
   const Style& style = style_state_.base;
   const Size content_size = resolved_image_size(kind_, style, intrinsic_size());
   const Size preferred{
@@ -49,10 +51,13 @@ Rect ImageElement::content_rect() const {
   const Style& style = style_state_.base;
   const Rect bounds =
       layout_bounds().value_or(Rect{.origin = {}, .size = intrinsic_size()});
-  const float left = style.margin.left + style.padding.left;
-  const float right = style.margin.right + style.padding.right;
-  const float top = style.margin.top + style.padding.top;
-  const float bottom = style.margin.bottom + style.padding.bottom;
+  // Native widget bounds include margin; CSS Flex places the border box.
+  const auto& edge = flex_padding_ ? style.border_width : style.margin;
+  const auto& padding = flex_padding_ ? *flex_padding_ : style.padding;
+  const float left = edge.left + padding.left;
+  const float right = edge.right + padding.right;
+  const float top = edge.top + padding.top;
+  const float bottom = edge.bottom + padding.bottom;
   return Rect{
       .origin = {.x = bounds.origin.x + left, .y = bounds.origin.y + top},
       .size = {.width = std::max(0.0F, bounds.size.width - left - right),

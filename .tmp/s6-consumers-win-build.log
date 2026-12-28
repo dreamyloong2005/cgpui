@@ -1,0 +1,19 @@
+   Workspace building 8 members: cgpui.example-scene3d, cgpui.hello-window, cgpui.tests-compute, cgpui.tests-external-image, cgpui.tests-filters, cgpui.tests-meshes, cgpui.tests-native-pass, cgpui.tests-render-graph
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.tests-compute         ran 0.04s
+  build.mcpp cgpui.tests-external-image  ran 0.04s
+  build.mcpp cgpui.tests-meshes          ran 0.05s
+  build.mcpp cgpui.tests-native-pass     ran 0.04s
+  build.mcpp cgpui.tests-render-graph    ran 0.04s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling example-scene3d v0.1.0 (examples/scene3d)
+   Compiling hello-window v0.1.0 (examples/hello_window)
+   Compiling tests-compute v0.1.0 (tests/compute)
+   Compiling tests-external-image v0.1.0 (tests/external_image)
+   Compiling tests-filters v0.1.0 (tests/filters)
+   Compiling tests-meshes v0.1.0 (tests/meshes)
+   Compiling tests-native-pass v0.1.0 (tests/native_pass)
+   Compiling tests-render-graph v0.1.0 (tests/render_graph)
+
+    Finished release [optimized] in 22.57s

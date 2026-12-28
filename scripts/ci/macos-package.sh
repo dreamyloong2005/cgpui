@@ -11,22 +11,9 @@ mode=${2:-}
 # xmake script passed --target_minver="$MACOSX_DEPLOYMENT_TARGET".
 [[ "${MACOSX_DEPLOYMENT_TARGET:-}" == "26.0" ]] || exit 2
 
-output_input=${3:-build/phase-j-release/macos-$arch}
-[[ "/$output_input/" != */../* ]] || exit 2
-if [[ "$output_input" == /* ]]; then
-  output_candidate="$output_input"
-else
-  output_candidate="$repo_root/$output_input"
-fi
-output_probe="$output_candidate"
-output_suffix=""
-while [[ ! -e "$output_probe" ]]; do
-  output_suffix="/$(basename "$output_probe")$output_suffix"
-  output_probe="$(dirname "$output_probe")"
-done
-[[ -d "$output_probe" ]] || exit 2
-output_root="$(cd "$output_probe" && pwd -P)$output_suffix"
-[[ "$output_root" != "$repo_root" && "$output_root/" == "$repo_root/"* ]] || exit 2
+source "$repo_root/scripts/ci/macos-sdk-output.sh"
+shift 2
+cgpui_sdk_output "$repo_root" "$arch" "$@"
 
 # Only committed sources are packaged: the tree is checked here and again
 # after the build (stage-macos), as the Windows and Linux SDKs are. The
@@ -98,7 +85,8 @@ PY
 python3 "$repo_root/scripts/ci/sdk-package.py" stage-macos \
   --repo-root "$repo_root" --build-dir "${build_dirs[0]}" --package-root "$package_root" \
   --arch "$arch" --mode "$mode" --profile "$profile" \
-  --workspace "$workspace_root" --mcpp "$MCPP"
+  --workspace "$workspace_root" --mcpp "$MCPP" \
+  ${tool_arg:+"$tool_arg"} ${widget_arg:+"$widget_arg"} ${content_arg:+"$content_arg"}
 
 required_paths=(
   include/cgpui bin/hello_window README.md manifest.json

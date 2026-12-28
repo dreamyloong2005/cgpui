@@ -207,9 +207,9 @@ desktop integration surfaces remain separate future work.
 - Native menus, command palettes, accelerators, window chrome customization,
   dialogs, file pickers, and deeper shell integration.
 - Production accessibility bridges for UIA and AT-SPI.
-- Full Vulkan renderer pipeline for rounded rectangles, text selection/caret
-  drawing, glyph atlas textures, clipping stacks, transforms, opacity, and GPU
-  batching.
+- Full Vulkan pipeline parity for clipping stacks, transforms, opacity and
+  GPU batching. [Selection and caret rectangles](renderer-planning.md#vulkan-text-selections-and-carets)
+  now share solid geometry; this does not address shaping or selection handles.
 - Full layout virtualization and large-list recycling beyond the current
   `scrollable_list` container.
 

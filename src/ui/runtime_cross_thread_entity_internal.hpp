@@ -13,11 +13,12 @@ class CrossThreadEntityQueueState {
       : runtime_(&runtime) {}
 
   [[nodiscard]] bool enqueue(CrossThreadEntityOperation operation);
+  [[nodiscard]] bool has_operations() const;
   [[nodiscard]] std::vector<CrossThreadEntityOperation> take_operations();
   void shutdown();
 
  private:
-  std::mutex mutex_;
+  mutable std::mutex mutex_;
   WindowRuntime* runtime_ = nullptr;
   std::vector<CrossThreadEntityOperation> operations_;
 };

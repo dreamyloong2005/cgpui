@@ -33,7 +33,17 @@ float Element::flex_shrink() const {
 }
 
 void Element::set_flex_shrink(float value) {
+  shrink_specified_ = true;
   flex_shrink_ = value;
+}
+
+const GridPlacement& Element::grid_placement() const {
+  static const GridPlacement automatic;
+  return grid_placement_ ? *grid_placement_ : automatic;
+}
+
+void Element::set_grid_placement(GridPlacement placement) {
+  grid_placement_ = std::make_shared<const GridPlacement>(std::move(placement));
 }
 
 Position Element::position() const {
@@ -69,6 +79,7 @@ void Element::set_layer(int value) {
 }
 
 int Element::z_order() const {
+  if (grid_placement_ && grid_placement_->z_index) return *grid_placement_->z_index;
   const int explicit_z_index = z_index();
   return explicit_z_index != 0 ? explicit_z_index : layer();
 }

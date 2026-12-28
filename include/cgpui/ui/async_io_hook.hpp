@@ -37,6 +37,7 @@ class AsyncIoHook {
 
  private:
   friend class WindowRuntime;
+  friend struct AsyncIoHookTestAccess;
 
   AsyncIoHook(
       AsyncIoId id,

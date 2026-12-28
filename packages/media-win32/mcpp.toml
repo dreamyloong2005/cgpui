@@ -1,0 +1,21 @@
+[package]
+namespace = "cgpui"
+name = "media-win32"
+version = "0.1.0"
+
+[targets.cgpui_media_win32]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = []
+
+[target.'cfg(os = "windows")'.build]
+sources = ["../../src/media/win32/*.cpp"]
+ldflags = ["ole32.lib", "mfplat.lib", "mfreadwrite.lib", "mfuuid.lib"]
+
+[target.'cfg(not(os = "windows"))'.build]
+sources = ["../../tools/mcpp/empty_library.cpp"]

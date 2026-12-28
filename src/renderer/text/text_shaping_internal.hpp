@@ -19,6 +19,9 @@ struct TextShapingRequest {
   TextShapingScript script = TextShapingScript::common;
   std::string language;
   float tab_width_in_spaces = 4.0F;
+  // A substring cut from a resolved paragraph is a single directional
+  // item, not a new paragraph with a potentially different N0 result.
+  bool fixed_direction = false;
 };
 
 [[nodiscard]] TextShapeRun shape_text_with_selected_backend(

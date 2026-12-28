@@ -25,6 +25,8 @@ sources = [
     "../../src/renderer/text/text_shaping_fallback.cpp",
     "../../src/renderer/text/text_shape.cpp",
     "../../src/renderer/text/text_rich_text.cpp",
+    "../../src/renderer/text/text_rich_measurement.cpp",
+    "../../src/renderer/text/text_rich_joining.cpp",
     "../../src/renderer/text/text_rich_text_inline_image.cpp",
     "../../src/renderer/text/text_glyph_raster.cpp",
     "../../src/renderer/text/text_measurement.cpp",
@@ -32,6 +34,18 @@ sources = [
     "../../src/renderer/text/text_paragraph_layout.cpp",
     "../../src/renderer/text/text_measurement_grapheme.cpp",
     "../../src/renderer/text/text_measurement_bidi.cpp",
+    "../../src/renderer/text/text_bidi_levels.cpp",
+    "../../src/renderer/text/text_bidi_window.cpp",
+    "../../src/renderer/text/text_bidi_navigation.cpp",
+    "../../src/renderer/text/text_bidi_display.cpp",
+    "../../src/renderer/text/text_bidi_explicit.cpp",
+    "../../src/renderer/text/text_bidi_sequence.cpp",
+    "../../src/renderer/text/text_bidi_brackets.cpp",
+    "../../src/renderer/text/text_bidi_shaping.cpp",
+    "../../src/renderer/text/text_visual.cpp",
+    "../../src/renderer/text/text_visual_caret.cpp",
+    "../../src/renderer/text/text_visual_lines.cpp",
+    "../../src/renderer/text/text_visual_glyphs.cpp",
     "../../src/renderer/text/text_wrapping.cpp",
     "../../src/renderer/text/text_hit_testing.cpp",
     "../../src/renderer/text/text_shaping_native.cpp",
@@ -45,6 +59,9 @@ sources = [
 [target.'cfg(os = "windows")'.build]
 sources = [
     "../../src/renderer/text/text_dwrite_fonts_win32.cpp",
+    "../../src/renderer/text/text_dwrite_collection_win32.cpp",
+    "../../src/renderer/text/text_dwrite_features_win32.cpp",
+    "../../src/renderer/text/text_dwrite_joining_win32.cpp",
     "../../src/renderer/text/text_dwrite_analysis_win32.cpp",
     "../../src/renderer/text/text_glyph_id_raster_win32.cpp",
     "../../src/renderer/text/text_glyph_raster_win32.cpp",
@@ -54,6 +71,7 @@ ldflags = ["dwrite.lib"]
 
 [target.'cfg(os = "linux")'.build]
 sources = [
+    "../../src/renderer/text/text_font_file_linux.cpp",
     "../../src/renderer/text/text_fontconfig_faces_linux.cpp",
     "../../src/renderer/text/text_glyph_id_raster_freetype.cpp",
 ]
@@ -65,6 +83,7 @@ defines = [
 [target.'cfg(os = "macos")'.build]
 sources = [
     "../../src/renderer/text/text_shaping_coretext_macos.cpp",
+    "../../src/renderer/text/text_coretext_items.cpp",
     "../../src/renderer/text/text_coretext_fonts_macos.cpp",
     "../../src/renderer/text/text_glyph_id_raster_coretext.cpp",
 ]

@@ -10,7 +10,7 @@ using Calls = std::shared_ptr<std::atomic_uint>;
 
 bool detached_contract(cgpui::TaskGroup& group, const Calls& calls) {
   if (group.task_count() != 0 || group.active_task_count() != 0 ||
-      group.complete() || group.cancelled() || group.cancel()) return false;
+      group.complete() || group.cancelled() || group.cancel() || group.retire()) return false;
   const auto completion = [calls](const cgpui::WindowRuntimeContext&) { ++*calls; };
   const auto work = [calls](cgpui::TaskCancellationToken) { ++*calls; };
   if (group.spawn_task(completion).id().value != 0 ||

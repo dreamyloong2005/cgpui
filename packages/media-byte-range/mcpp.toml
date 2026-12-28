@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "media-byte-range"
+version = "0.1.0"
+
+[targets.cgpui_media_byte_range]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/byte_range/*.cpp"]

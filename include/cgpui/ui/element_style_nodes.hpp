@@ -8,6 +8,9 @@
 
 namespace cgpui {
 
+namespace grid_detail { class Layout; struct FragmentPaint; }
+namespace flex_detail { struct BlockClip; }
+
 class StyledElement : public Element {
  public:
   explicit StyledElement(Style style, std::unique_ptr<Element> child = {});
@@ -22,6 +25,7 @@ class StyledElement : public Element {
       std::vector<std::unique_ptr<Element>> children);
 
   [[nodiscard]] const Style& style() const;
+  void set_box_style(Style style);
   [[nodiscard]] const StyleState& style_state() const;
   [[nodiscard]] const StyleClasses& style_classes() const;
   [[nodiscard]] const StyleOverlay& inline_style() const;
@@ -49,9 +53,16 @@ class StyledElement : public Element {
   [[nodiscard]] int layer() const override;
 
  protected:
+  [[nodiscard]] Style child_text_style() const;
   void offset_layout_children(Point delta) const override;
 
  private:
+  friend class grid_detail::Layout;
+  friend struct grid_detail::FragmentPaint;
+  void paint_layers(PaintList& list, const Rect* decoration) const;
+  friend struct flex_detail::BlockClip;
+  mutable bool flex_border_box_ = false;
+  mutable std::unique_ptr<Style> grid_box_;
   StyleState style_state_;
   StyleClasses style_classes_;
   StyleOverlay inline_style_;

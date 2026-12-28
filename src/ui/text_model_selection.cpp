@@ -22,12 +22,26 @@ std::string TextModel::selected_text() const {
   return text_.substr(range.start, range.end - range.start);
 }
 
+std::optional<TextCaretAffinity> TextModel::caret_affinity() const {
+  // A draft has its own caret. Cancelling it without an edit reveals
+  // the original side of the seam; a surrounding delete clears it.
+  return has_composition_ ? std::nullopt : caret_affinity_;
+}
+
 void TextModel::set_selection(std::size_t anchor, std::size_t head) {
   clear_edit_history_grouping();
   clear_preferred_line_column();
+  caret_affinity_.reset();
   selection_anchor_ = clamp_offset(anchor);
   selection_head_ = clamp_offset(head);
   cursor_ = selection_head_;
+}
+
+void TextModel::set_selection(
+    std::size_t anchor, std::size_t head, TextCaretAffinity affinity) {
+  set_selection(anchor, head);
+  if (affinity == TextCaretAffinity::downstream || affinity == TextCaretAffinity::upstream)
+    caret_affinity_ = affinity;
 }
 
 void TextModel::clear_selection() {
@@ -36,9 +50,9 @@ void TextModel::clear_selection() {
   collapse_selection_to_cursor();
 }
 
-bool TextModel::extend_selection_to(std::size_t offset) {
+bool TextModel::extend_selection_to(std::size_t offset, bool vertical) {
   clear_edit_history_grouping();
-  clear_preferred_line_column();
+  if (!vertical) clear_preferred_line_column();
   if (selection().collapsed) {
     selection_anchor_ = cursor_;
   }
@@ -46,6 +60,7 @@ bool TextModel::extend_selection_to(std::size_t offset) {
   if (target == cursor_) {
     return false;
   }
+  caret_affinity_.reset();
   cursor_ = target;
   selection_head_ = cursor_;
   return true;
@@ -63,67 +78,19 @@ bool TextModel::erase_selection_if_needed() {
 }
 
 bool TextModel::extend_selection_previous() {
-  clear_edit_history_grouping();
-  clear_preferred_line_column();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
-  if (cursor_ == 0) {
-    return false;
-  }
-  cursor_ = previous_grapheme_boundary(cursor_);
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(previous_grapheme_boundary(cursor_));
 }
 
 bool TextModel::extend_selection_next() {
-  clear_edit_history_grouping();
-  clear_preferred_line_column();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
-  if (cursor_ >= text_.size()) {
-    return false;
-  }
-  cursor_ = next_grapheme_boundary(cursor_);
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(next_grapheme_boundary(cursor_));
 }
 
 bool TextModel::extend_selection_previous_word() {
-  clear_edit_history_grouping();
-  clear_preferred_line_column();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
-  if (cursor_ == 0) {
-    return false;
-  }
-  const std::size_t previous = previous_word_boundary(cursor_);
-  if (previous == cursor_) {
-    return false;
-  }
-  cursor_ = previous;
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(previous_word_boundary(cursor_));
 }
 
 bool TextModel::extend_selection_next_word() {
-  clear_edit_history_grouping();
-  clear_preferred_line_column();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
-  if (cursor_ >= text_.size()) {
-    return false;
-  }
-  const std::size_t next = next_word_boundary(cursor_);
-  if (next == cursor_) {
-    return false;
-  }
-  cursor_ = next;
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(next_word_boundary(cursor_));
 }
 
 bool TextModel::extend_selection_line_start() {
@@ -135,33 +102,13 @@ bool TextModel::extend_selection_line_end() {
 }
 
 bool TextModel::extend_selection_previous_line() {
-  clear_edit_history_grouping();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
   (void)preferred_line_column_for_vertical_navigation();
-  const std::size_t target = previous_line_offset(cursor_);
-  if (target == cursor_) {
-    return false;
-  }
-  cursor_ = target;
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(previous_line_offset(cursor_), true);
 }
 
 bool TextModel::extend_selection_next_line() {
-  clear_edit_history_grouping();
-  if (selection().collapsed) {
-    selection_anchor_ = cursor_;
-  }
   (void)preferred_line_column_for_vertical_navigation();
-  const std::size_t target = next_line_offset(cursor_);
-  if (target == cursor_) {
-    return false;
-  }
-  cursor_ = target;
-  selection_head_ = cursor_;
-  return true;
+  return extend_selection_to(next_line_offset(cursor_), true);
 }
 
 } // namespace cgpui

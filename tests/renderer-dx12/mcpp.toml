@@ -11,8 +11,14 @@ kind = "lib"
 kind = "bin"
 main = "dx12_composition_pacing_probe.cpp"
 
+[targets.dx12_queue_lifetime_probe]
+kind = "bin"
+main = "dx12_queue_lifetime_probe.cpp"
+
 [dependencies]
 cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.scene-pass = { path = "../../packages/scene-pass" }
+cgpui.image-filter = { path = "../../packages/image-filter" }
 
 [build]
 sources = []
@@ -323,6 +329,9 @@ discover = [
     "dx12_cohort_busy_test.cpp",
     "dx12_cohort_reentrant_test.cpp",
     "dx12_device_recovery_test.cpp",
+    "dx12_scene_recovery_test.cpp",
+    "dx12_scene_atlas_recovery_test.cpp",
+    "dx12_filter_recovery_test.cpp",
     "dx12_present_recovery_test.cpp",
     "dx12_resize_recovery_test.cpp",
     "dx12_recovery_blockers_test.cpp",

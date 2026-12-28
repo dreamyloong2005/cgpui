@@ -1,0 +1,24 @@
+[package]
+namespace = "cgpui"
+name = "tests-data-grid"
+version = "0.1.0"
+
+[dependencies]
+cgpui.data-grid = { path = "../../packages/data_grid" }
+cgpui.example-data-grid = { path = "../../examples/data_grid" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_grid_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_ledger_probe]
+kind = "bin"
+main = "ledger_native.cpp"
+
+[test]
+discover = [
+    "grid_test.cpp", "source_test.cpp", "interaction_test.cpp", "keyboard_test.cpp", "reuse_test.cpp",
+    "tsv_test.cpp", "edits_test.cpp", "editor_test.cpp", "editor_clipboard_test.cpp", "ledger_test.cpp",
+    "pages_test.cpp", "ledger_scene_test.cpp", "ledger_clipboard_test.cpp", "updates_test.cpp",
+]

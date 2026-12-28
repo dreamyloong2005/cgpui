@@ -1,4 +1,5 @@
 #include "vulkan_image_pipeline_resources_internal.hpp"
+#include "vulkan_create_child_internal.hpp"
 
 namespace cgpui {
 
@@ -41,9 +42,8 @@ Result<void> vulkan_create_image_pipeline_resources(
       vulkan_image_pipeline_layout_create_info(
           image_descriptor_set_layout,
           push_constant_range);
-  if (auto result = require_vk_success(
-          vkCreatePipelineLayout(
-              device, &layout_info, nullptr, &resources.layout),
+  if (auto result = vulkan_create_child(
+          device, vkCreatePipelineLayout, layout_info, resources.layout,
           "vkCreatePipelineLayout for image pipeline failed");
       !result) {
     return result;

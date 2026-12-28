@@ -12,6 +12,8 @@ from pathlib import Path, PurePosixPath
 import tarfile
 import zipfile
 
+from release_zip import check_zip_output, deflate_versions, write_member
+
 DEFAULT_SOURCE_DATE_EPOCH = 1704067200
 CONTENT_MANIFEST = "release-manifest.json"
 
@@ -26,7 +28,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--archive-name", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--mode", choices=("release", "debug"), default="release")
-    return parser.parse_args()
+    parser.add_argument("--zip-method", choices=("stored", "deflate-9"),
+                        help="Windows only; default: stored")
+    args = parser.parse_args()
+    if args.zip_method is not None and args.platform != "windows":
+        parser.error("--zip-method is for Windows ZIP packages only")
+    return args
 
 
 def normalized_mode(relative_path: str) -> int:
@@ -106,17 +113,24 @@ def archive_files(package_root: Path) -> list[tuple[str, Path]]:
     )
 
 
-def write_zip(output: Path, package_root: Path, package_name: str, epoch: int) -> None:
+def write_zip(output: Path, package_root: Path, package_name: str, epoch: int, *,
+              method: str = "stored") -> None:
+    if method not in ("stored", "deflate-9"):
+        raise ValueError(f"Unsupported ZIP method: {method}")
+    check_zip_output(output, package_root)
+    compression = zipfile.ZIP_STORED if method == "stored" else zipfile.ZIP_DEFLATED
     timestamp = __import__("datetime").datetime.fromtimestamp(epoch, __import__("datetime").timezone.utc)
     date_time = (timestamp.year, timestamp.month, timestamp.day,
                  timestamp.hour, timestamp.minute, timestamp.second)
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as archive:
-        for relative, path in archive_files(package_root):
+    entries = archive_files(package_root)
+    if output.exists() and any(path.samefile(output) for _, path in entries):
+        raise ValueError("ZIP output is an input file")
+    with zipfile.ZipFile(output, "w", compression=compression) as archive:
+        for relative, path in entries:
             info = zipfile.ZipInfo(f"{package_name}/{relative}", date_time)
             info.create_system = 3
             info.external_attr = normalized_mode(relative) << 16
-            info.compress_type = zipfile.ZIP_STORED
-            archive.writestr(info, path.read_bytes())
+            write_member(archive, info, path)
 
 
 def write_tar_gz(output: Path, package_root: Path, package_name: str, epoch: int) -> None:
@@ -140,14 +154,19 @@ def main() -> int:
     if not package_root.is_dir() or "/" in args.package_name or "\\" in args.package_name:
         raise SystemExit("invalid package root or package name")
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", DEFAULT_SOURCE_DATE_EPOCH))
+    if args.platform == "windows":
+        check_zip_output(args.output, package_root)
     write_content_manifest(package_root, args.package_name, args.platform,
                            args.archive_name, epoch, args.mode)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.platform == "windows":
-        write_zip(args.output, package_root, args.package_name, epoch)
+        write_zip(args.output, package_root, args.package_name, epoch, method=args.zip_method or "stored")
     else:
         write_tar_gz(args.output, package_root, args.package_name, epoch)
-    print(json.dumps({"archive": str(args.output), "sha256": sha256(args.output)}))
+    report = {"archive": str(args.output), "sha256": sha256(args.output)}
+    if args.zip_method == "deflate-9":
+        report.update(deflate_versions())
+    print(json.dumps(report))
     return 0
 
 

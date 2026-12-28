@@ -82,15 +82,28 @@ Result<std::size_t> metal_upload_images(
 Result<void> metal_encode_image(
     id<MTLRenderCommandEncoder> encoder,
     MetalRendererState& state,
+    const MetalFrameCommands& commands,
     const ImageDraw& image) {
-  const auto found = state.images.find(image.asset.id.value);
-  if (found == state.images.end() || found->second.texture == nil) {
+  const MetalClipResolution clip =
+      metal_resolve_clip(state.framebuffer_size, image.clip_rect, image.clip_stack);
+  id<MTLTexture> texture = nil;
+  if (image.scene || image.filter || image.mesh || image.compute || image.native_pass) {
+    if (!clip.visible) return {};
+    if (image.native_pass) texture = metal_native_texture(commands.native_targets, image.native_pass);
+    else if (image.compute) texture = metal_compute_texture(commands.compute_targets, image);
+    else if (image.mesh) texture = metal_mesh_texture(commands.mesh_targets, image);
+    else if (image.filter) texture = metal_filter_texture(commands.filter_targets, image);
+    else texture = metal_scene_texture(commands.scene_targets, image);
+  } else {
+    const auto found = state.images.find(image.asset.id.value);
+    if (found != state.images.end()) texture = found->second.texture;
+  }
+  if (texture == nil) {
+    if (image.native_pass && metal_native_transparent(commands.native_targets, image.native_pass)) return {};
     return std::unexpected(Error{
         .code = ErrorCode::invalid_argument,
         .message = "Metal image draw references an unavailable texture"});
   }
-  const MetalClipResolution clip =
-      metal_resolve_clip(state.framebuffer_size, image.clip_rect, image.clip_stack);
   if (!clip.visible) return {};
   const auto vertices = metal_rect_vertices(
       image.bounds,
@@ -104,7 +117,7 @@ Result<void> metal_encode_image(
   [encoder setRenderPipelineState:state.pipelines.image];
   [encoder setVertexBytes:vertices.data() length:sizeof(vertices) atIndex:0];
   [encoder setVertexBytes:&viewport length:sizeof(viewport) atIndex:1];
-  [encoder setFragmentTexture:found->second.texture atIndex:0];
+  [encoder setFragmentTexture:texture atIndex:0];
   [encoder setFragmentSamplerState:
                (image.sampling == ImageSamplingMode::nearest
                     ? state.pipelines.nearest_sampler

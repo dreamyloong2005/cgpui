@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 #include "runtime_async_io_internal.hpp"
 #include "runtime_task_priority_internal.hpp"
 
@@ -11,8 +12,11 @@ void WindowRuntime::drain_async_io_completions() {
     for (const auto& completion : completions) {
       if (completion.priority != priority) continue;
       AsyncIoCompletionCallback callback =
-          state_->tasks.async_io_registry_->complete(completion.id);
-      if (callback) callback(context(), completion.result);
+          state_->tasks.async_io_registry_->complete(completion);
+      if (callback) {
+        detail::AsyncScope source(state_->diagnostics, AsyncOrigin::io, completion.id.value);
+        callback(context(), completion.result);
+      }
     }
   }
 }

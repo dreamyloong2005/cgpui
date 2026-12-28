@@ -17,7 +17,9 @@ void vulkan_record_frame_draws(
     const VulkanImageVertexBufferResources& image_vertex_buffer,
     std::span<const VulkanImageDrawCommand> image_commands,
     std::span<const VulkanFrameDrawOrderEntry> draw_order,
-    const VulkanBoxShadowDrawResources& box_shadow) {
+    const VulkanBoxShadowDrawResources& box_shadow,
+    const VulkanCustomEffects* custom,
+    VkRect2D damage) {
   static const VulkanRoundedRectBufferResources no_box_shadows;
   const VulkanRoundedRectBufferResources& box_shadow_buffers =
       box_shadow.buffers != nullptr ? *box_shadow.buffers : no_box_shadows;
@@ -31,40 +33,56 @@ void vulkan_record_frame_draws(
                                      : std::span<const VulkanRoundedRectDrawRange>{});
   VulkanFramePipelineSwitchState switch_state;
   while (const std::optional<VulkanResolvedFrameDraw> resolved = cursor.next()) {
-    const VulkanFramePipelineSwitchPlan switch_plan =
+    if (resolved->resource_kind == VulkanFrameDrawResourceKind::effect) {
+      if (custom) custom->record(command_buffer, extent, resolved->resource_index);
+      switch_state = {}; // Each effect is a batch boundary, even for adjacent effects.
+      continue;
+    }
+    const auto record_geometry = [&](const VulkanRoundedRectPipelineResources& pipeline,
+                                     const VulkanRoundedRectBufferResources& buffers) {
+      const auto& draw = buffers.draws[resolved->resource_index];
+      const auto scissor = vulkan_rounded_rect_draw_scissor(extent, draw, damage);
+      // Planning mutates the active bindings. A skipped partial draw must
+      // leave them describing the last command actually sent to Vulkan.
+      if (damage.extent.width && !scissor.extent.width) return;
+      const auto switch_plan =
+          vulkan_plan_frame_pipeline_switch(switch_state, resolved->resource_kind);
+      if (switch_plan.bind_geometry) {
+        vulkan_bind_rounded_rect_draw_state(
+            command_buffer, extent, pipeline, buffers, switch_plan.bind_pipeline);
+      }
+      vulkan_record_rounded_rect_draw(command_buffer, draw, scissor);
+    };
+    if (resolved->resource_kind == VulkanFrameDrawResourceKind::solid_rect) {
+      record_geometry(rounded_rect_pipeline_resources, solid_rect_buffers);
+      continue;
+    }
+    if (resolved->resource_kind == VulkanFrameDrawResourceKind::rounded_rect) {
+      record_geometry(rounded_rect_pipeline_resources, rounded_rect_buffers);
+      continue;
+    }
+    if (resolved->resource_kind == VulkanFrameDrawResourceKind::box_shadow) {
+      record_geometry(*box_shadow.pipeline, box_shadow_buffers);
+      continue;
+    }
+    const auto switch_plan =
         vulkan_plan_frame_pipeline_switch(switch_state, resolved->resource_kind);
-    if (switch_plan.bind_geometry) {
-      if (resolved->resource_kind == VulkanFrameDrawResourceKind::solid_rect) {
-        vulkan_bind_rounded_rect_draw_state(
-            command_buffer,
-            extent,
-            rounded_rect_pipeline_resources,
-            solid_rect_buffers,
-            switch_plan.bind_pipeline);
-      } else if (resolved->resource_kind ==
-                 VulkanFrameDrawResourceKind::rounded_rect) {
-        vulkan_bind_rounded_rect_draw_state(
-            command_buffer,
-            extent,
-            rounded_rect_pipeline_resources,
-            rounded_rect_buffers,
-            switch_plan.bind_pipeline);
-      } else if (resolved->resource_kind == VulkanFrameDrawResourceKind::text) {
+    if (resolved->resource_kind == VulkanFrameDrawResourceKind::text) {
+      if (switch_plan.bind_geometry) {
         vulkan_bind_text_draw_state(
             command_buffer,
             extent,
             text_pipeline_resources,
             text_vertex_buffer,
             switch_plan.bind_pipeline);
-      } else if (resolved->resource_kind ==
-                 VulkanFrameDrawResourceKind::box_shadow) {
-        vulkan_bind_rounded_rect_draw_state(
-            command_buffer,
-            extent,
-            *box_shadow.pipeline,
-            box_shadow_buffers,
-            switch_plan.bind_pipeline);
-      } else if (resolved->resource_kind == VulkanFrameDrawResourceKind::image) {
+      }
+      vulkan_record_text_draw(
+          command_buffer,
+          extent,
+          text_pipeline_resources,
+          text_commands[resolved->resource_index]);
+    } else if (resolved->resource_kind == VulkanFrameDrawResourceKind::image) {
+      if (switch_plan.bind_geometry) {
         vulkan_bind_image_draw_state(
             command_buffer,
             extent,
@@ -72,31 +90,6 @@ void vulkan_record_frame_draws(
             image_vertex_buffer,
             switch_plan.bind_pipeline);
       }
-    }
-    if (resolved->resource_kind == VulkanFrameDrawResourceKind::solid_rect) {
-      vulkan_record_rounded_rect_draw(
-          command_buffer,
-          extent,
-          solid_rect_buffers.draws[resolved->resource_index]);
-    } else if (resolved->resource_kind ==
-               VulkanFrameDrawResourceKind::rounded_rect) {
-      vulkan_record_rounded_rect_draw(
-          command_buffer,
-          extent,
-          rounded_rect_buffers.draws[resolved->resource_index]);
-    } else if (resolved->resource_kind ==
-               VulkanFrameDrawResourceKind::box_shadow) {
-      vulkan_record_rounded_rect_draw(
-          command_buffer,
-          extent,
-          box_shadow_buffers.draws[resolved->resource_index]);
-    } else if (resolved->resource_kind == VulkanFrameDrawResourceKind::text) {
-      vulkan_record_text_draw(
-          command_buffer,
-          extent,
-          text_pipeline_resources,
-          text_commands[resolved->resource_index]);
-    } else if (resolved->resource_kind == VulkanFrameDrawResourceKind::image) {
       vulkan_record_image_draw(
           command_buffer,
           extent,

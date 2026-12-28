@@ -1,0 +1,10 @@
+0 status 0 duration 2.457 max_rtt/start (2.1104, 0.3032) commits 28 
+1 status 1 duration 4.728 max_rtt/start (4.6056, 0.0997) commits 11 Frame 67 admission: test frame acquisition exceeded its absolute three-second deadline; attempts=2744; last=Wayland image not ready
+2 status 0 duration 2.252 max_rtt/start (2.112, 0.1004) commits 28 
+3 status 1 duration 4.227 max_rtt/start (4.114, 0.095) commits 9 Reject extent admission: test frame acquisition exceeded its absolute three-second deadline; attempts=2741; last=Wayland image not ready
+4 status 0 duration 2.272 max_rtt/start (2.1336, 0.0998) commits 28 
+5 status 1 duration 3.182 max_rtt/start (3.0649, 0.1) commits 10 Frame 66 admission: test frame acquisition exceeded its absolute three-second deadline; attempts=2744; last=Wayland image not ready
+6 status 0 duration 2.332 max_rtt/start (2.1948, 0.0998) commits 28 
+7 status 1 duration 3.679 max_rtt/start (3.5668, 0.0951) commits 11 Frame 67 admission: test frame acquisition exceeded its absolute three-second deadline; attempts=2744; last=Wayland image not ready
+8 status 0 duration 2.272 max_rtt/start (2.1336, 0.1004) commits 28 
+9 status 1 duration 4.528 max_rtt/start (4.4145, 0.096) commits 9 Reject extent admission: test frame acquisition exceeded its absolute three-second deadline; attempts=2742; last=Wayland image not ready

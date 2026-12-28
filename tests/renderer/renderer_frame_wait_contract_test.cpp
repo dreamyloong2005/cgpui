@@ -163,6 +163,18 @@ bool callbacks_can_exhaust_deadline() {
   return true;
 }
 
+bool timeout_reports_last_pending_only_on_request() {
+  Script script;
+  script.errors = {{ErrorCode::frame_not_ready, "waiting for fence"},
+                   {ErrorCode::frame_not_ready, "waiting for image"}};
+  script.yield_advance = Milliseconds(1500);
+  Renderer renderer(script);
+  const auto result = wait(renderer, script, {.describe_timeout = true});
+  return require(!result && result.error().code == ErrorCode::frame_acquisition_failed &&
+      result.error().message.ends_with("; attempts=2; last=waiting for image") &&
+      script.begins == 2 && !script.presents, "timeout diagnostics lost the last cause or retried past deadline");
+}
+
 bool worker_never_pumps_owner_messages() {
   Script script;
   script.errors.push_back({ErrorCode::frame_not_ready, "pending on worker"});
@@ -200,5 +212,6 @@ int main() {
   if (!callbacks_can_exhaust_deadline()) return 5;
   if (!worker_never_pumps_owner_messages()) return 6;
   if (!default_overload_does_not_transform_errors()) return 7;
+  if (!timeout_reports_last_pending_only_on_request()) return 8;
   return 0;
 }

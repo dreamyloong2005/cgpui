@@ -2,13 +2,7 @@
 
 // Screen read back for DirectComposition tests: what DWM composited, in
 // physical pixels (the tests are per-monitor DPI aware).
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "win32_screen_sample_support.hpp"
 
 #include "cgpui/renderer/renderer_frame_pixels.hpp"
 #include "../support/win32_desktop_test_support.hpp"
@@ -18,12 +12,6 @@
 #include <iostream>
 
 namespace cgpui_test {
-
-struct ScreenColor {
-  int r = 0;
-  int g = 0;
-  int b = 0;
-};
 
 inline void pump_messages_for(DWORD milliseconds) {
   const ULONGLONG end = GetTickCount64() + milliseconds;
@@ -40,20 +28,16 @@ inline void pump_messages_for(DWORD milliseconds) {
 // Polls the screen at `point` for up to two seconds until it shows
 // `expected` within 12 per channel; prints what it read.
 inline bool expect_screen_color(ScreenColor expected, POINT point) {
-  ScreenColor seen{};
+  ScreenSample seen;
   const ULONGLONG end = GetTickCount64() + 2000;
   bool matched = false;
   do {
     pump_messages_for(30);
-    HDC screen = GetDC(nullptr);
-    const COLORREF color = GetPixel(screen, point.x, point.y);
-    ReleaseDC(nullptr, screen);
-    seen = {GetRValue(color), GetGValue(color), GetBValue(color)};
-    matched = color != CLR_INVALID && std::abs(seen.r - expected.r) <= 12 &&
-              std::abs(seen.g - expected.g) <= 12 && std::abs(seen.b - expected.b) <= 12;
+    seen = read_screen_sample(point, GetDC, GetPixel, ReleaseDC);
+    matched = matches_screen_sample(seen, expected);
   } while (!matched && GetTickCount64() < end);
-  std::cout << "screen " << point.x << "," << point.y << ": " << seen.r << ' ' << seen.g
-            << ' ' << seen.b << " (expected " << expected.r << ' ' << expected.g << ' '
+  std::cout << "screen " << point.x << "," << point.y << ": " << seen
+            << " (expected " << expected.r << ' ' << expected.g << ' '
             << expected.b << ")" << (matched ? "" : " MISMATCH") << '\n';
   return matched;
 }

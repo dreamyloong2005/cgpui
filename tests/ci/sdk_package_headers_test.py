@@ -15,9 +15,27 @@ sys.path.insert(0, str(ROOT / "scripts/ci"))
 SPEC = importlib.util.spec_from_file_location("sdk_package", ROOT / "scripts/ci/sdk-package.py")
 PACKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACKER)
+from sdk_package_headers import quoted_includes, resolve_quoted_header
 
 
 class SDKHeaderClosureTest(unittest.TestCase):
+    def test_default_sdk_can_consume_observation_without_tooling(self):
+        sample = ROOT / "examples/sdk_consumer"
+        source = (sample / "observation.cpp").read_text("utf-8")
+        headers = quoted_includes(source)
+        self.assertIn("cgpui/ui/observation/observer.hpp", headers)
+        include = (ROOT / "include").resolve()
+        for name in headers:
+            self.assertTrue(name.startswith("cgpui/"), name)
+            self.assertFalse(name.startswith(("cgpui/devtools/", "cgpui/testing/")), name)
+            resolve_quoted_header(include / "external.cpp", name, include)
+        for platform in ("windows", "linux", "macos"):
+            with self.subTest(platform=platform):
+                libraries = PACKER.link_order(ROOT, platform)
+                names = {entry["package"] for entry in libraries}
+                self.assertIn("ui", names)
+                self.assertFalse(names & {"devtools", "ui-testing", "inspector", "component-lab"})
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -143,7 +161,7 @@ class SDKHeaderClosureTest(unittest.TestCase):
         replacements = {"check_clean": None, "link_order": [], "copy_libraries": None,
                         "link_edge": [], "system_libraries": ([], []), "copy_programs": [],
                         "write_cmake": None, "project_version": "0.1.0", "git": "commit\n",
-                        "mcpp_info": {}, "compiler_info": {}, "pacman_versions": {},
+                        "mcpp_info": {}, "compiler_info": {}, "linux_package_versions": {"libxml2-dev": "2.12"},
                         "vendored_dependencies": [], "vulkan_sdk_version": "test"}
         with ExitStack() as stack:
             for name, result in replacements.items():
@@ -155,6 +173,10 @@ class SDKHeaderClosureTest(unittest.TestCase):
                     entry(self.arguments(platform))
                     manifest = json.loads((self.root / "manifest.json").read_text())
                     self.assertEqual(manifest["schema_version"], schema)
+                    if platform == "linux":
+                        self.assertEqual(manifest["system_packages"], {"libxml2-dev": "2.12"})
+                    else:
+                        self.assertNotIn("system_packages", manifest)
                     for field in ("git_commit", "dirty", "source_check", "build_system",
                                   "compiler", "library_origins", "vendored_dependencies"):
                         self.assertIn(field, manifest)

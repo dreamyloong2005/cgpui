@@ -1,0 +1,4 @@
+android/.gradle/
+android/local.properties
+ios/Probe.xcodeproj/xcuserdata/
+ios/Probe.xcodeproj/project.xcworkspace/

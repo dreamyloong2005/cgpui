@@ -49,8 +49,11 @@ TextShapeRun shape_text_with_selected_backend(TextShapingRequest request) {
       cached != nullptr) {
     return *cached;
   }
-  const TextShapingRequest key = request;
-  TextShapeRun run = shape_text_natively(std::move(request));
+  return shape_and_cache_native_text(request);
+}
+
+TextShapeRun shape_and_cache_native_text(const TextShapingRequest& key) {
+  TextShapeRun run = shape_text_natively(key);
   if (run.used_backend != TextShapingBackend::deterministic_fallback) {
     store_cached_text_shape(key, run);
   }

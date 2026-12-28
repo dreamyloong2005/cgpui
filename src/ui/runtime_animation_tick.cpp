@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 
 namespace cgpui {
 
@@ -23,6 +24,7 @@ void WindowRuntime::tick_animation(AnimationId id) {
 
   AnimationCallback callback = animation->callback;
   if (callback) {
+    detail::AsyncScope source(state_->diagnostics, AsyncOrigin::animation, id.value);
     callback(context(), *snapshot);
   }
 

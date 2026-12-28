@@ -6,7 +6,7 @@
 namespace cgpui {
 
 WindowRuntimeId TestContextCapability::runtime_id() const {
-  return context_->window_runtime_id;
+  return context_->current_window().runtime_id();
 }
 
 ViewId TestContextCapability::view_id() const {
@@ -18,7 +18,12 @@ int TestContextCapability::frame_index() const {
 }
 
 ViewInputState TestContextCapability::input_state() const {
-  return context_->runtime.input_state();
+  // The callback's input snapshot predates any events injected through this capability.
+  const Window window = context_->current_window();
+  if (window.runtime_id() == context_->runtime.root_window_runtime_id()) {
+    return context_->runtime.input_state();
+  }
+  return window.input_state();
 }
 
 std::optional<EventRoute> TestContextCapability::current_event_route() const {

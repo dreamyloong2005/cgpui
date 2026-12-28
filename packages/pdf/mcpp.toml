@@ -1,0 +1,15 @@
+[package]
+namespace = "cgpui"
+name = "pdf"
+version = "0.1.0"
+
+[targets.cgpui_pdf]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+cgpui.resources = { path = "../resources" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/pdf/*.cpp", "!../../src/pdf/pdfium*.cpp"]

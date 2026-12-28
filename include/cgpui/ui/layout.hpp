@@ -9,6 +9,8 @@
 namespace cgpui {
 
 class ElementAnimationStateStore;
+namespace grid_detail { struct ParentTracks; struct LayoutObserver; }
+namespace flex_detail { struct ContainingBlock; struct LayoutObserver; }
 
 struct LayoutConstraints {
   Size min_size;
@@ -24,6 +26,17 @@ struct LayoutInput {
   ElementAnimationStateStore* animation_state_store = nullptr;
   std::uint64_t animation_scope_id = 0;
   std::uint64_t animation_time_ms = 0;
+  // Borrowed only for the synchronous layout of a subgrid item.
+  const grid_detail::ParentTracks* parent_tracks = nullptr;
+  // A tight used size need not be a definite percentage basis (Flexbox §9.8).
+  // Applies to the receiving box only, not its descendants.
+  bool indefinite_width = false, indefinite_height = false;
+  // Borrowed only for synchronous layout. Static flex containers translate
+  // the positioned ancestor's padding box and retain its logical axes.
+  const flex_detail::ContainingBlock* positioned_block = nullptr;
+  // Borrowed for this synchronous layout only; propagate with child inputs.
+  grid_detail::LayoutObserver* grid_observer = nullptr;
+  flex_detail::LayoutObserver* flex_observer = nullptr;
 };
 
 struct LayoutOutput {

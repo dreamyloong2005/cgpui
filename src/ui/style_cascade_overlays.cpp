@@ -84,7 +84,7 @@ StyleOverlay style_base_overlay(const Style& style) {
   if (style.flex_grow != defaults.flex_grow) {
     overlay.flex_grow = style.flex_grow;
   }
-  if (style.flex_shrink != defaults.flex_shrink) {
+  if (style.flex_shrink_specified || style.flex_shrink != defaults.flex_shrink) {
     overlay.flex_shrink = style.flex_shrink;
   }
   if (style.position != defaults.position) {

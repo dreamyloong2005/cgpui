@@ -93,6 +93,7 @@ void WindowRuntime::request_keyboard_focus_for_window(
       record != nullptr && element_id.value != 0) {
     record->input.keyboard_focus_element_owner = element_id;
     record->input.keyboard_focused = true;
+    if (!state_->input.dispatching_view_event_) apply_record_ime_placement(*record);
   }
 }
 
@@ -124,6 +125,7 @@ void WindowRuntime::release_keyboard_focus_for_window(
     record->input.keyboard_focus_element_owner.reset();
     record->input.keyboard_focused =
         record->input.keyboard_focus_owner.has_value();
+    apply_record_ime_placement(*record);
   }
 }
 

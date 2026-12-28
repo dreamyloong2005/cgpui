@@ -1,6 +1,9 @@
 #include "text_shaping_internal.hpp"
+#include "../../core/text_direction_controls_internal.hpp"
 
 #if defined(CGPUI_HAS_HARFBUZZ_SHAPING_BACKEND)
+#include "text_bidi_shaping_internal.hpp"
+#include "text_font_file_linux_internal.hpp"
 #include "text_fontconfig_linux_internal.hpp"
 
 #include <hb.h>
@@ -9,7 +12,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
-#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -46,11 +48,6 @@ struct HbBufferDeleter {
 using HbFacePtr = std::unique_ptr<hb_face_t, HbFaceDeleter>;
 using HbFontPtr = std::unique_ptr<hb_font_t, HbFontDeleter>;
 using HbBufferPtr = std::unique_ptr<hb_buffer_t, HbBufferDeleter>;
-using FontFileBytes = std::vector<char>;
-
-void destroy_font_file_bytes(void* value) {
-  delete static_cast<FontFileBytes*>(value);
-}
 
 bool is_file_backed_font_path(const std::string& path) {
   return !path.empty() && path.find("://") == std::string::npos;
@@ -62,14 +59,16 @@ std::string harfbuzz_file_backed_face_path(const FontFaceDescriptor& face) {
 
 hb_blob_t* harfbuzz_blob_from_file(const std::string& path) {
   std::ifstream file(path, std::ios::binary);
-  if (!file) return nullptr;
-  auto bytes = std::make_unique<FontFileBytes>(
-      std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-  if (bytes->empty()) return nullptr;
-  const auto size = static_cast<unsigned int>(bytes->size());
-  char* data = bytes->data();
-  return hb_blob_create(data, size, HB_MEMORY_MODE_READONLY, bytes.release(),
-                        destroy_font_file_bytes);
+  auto snapshot = read_font_snapshot(file);
+  if (!snapshot.bytes) return nullptr;
+  auto* data = snapshot.bytes.release();
+  // hb_blob_create owns data even if it returns the empty singleton.
+  // Keep compatibility with HarfBuzz releases before 2.8.2.
+  auto* blob = hb_blob_create(data, snapshot.size, HB_MEMORY_MODE_READONLY, data,
+                              [](void* owned) { delete[] static_cast<char*>(owned); });
+  if (hb_blob_get_length(blob) == snapshot.size) return blob;
+  hb_blob_destroy(blob);
+  return nullptr;
 }
 
 // Immutable hb_face_t per font file and collection index, shared by threads.
@@ -108,15 +107,21 @@ struct HbRun {
   std::size_t end = 0;
   std::size_t candidate = 0;
   hb_script_t script = HB_SCRIPT_COMMON;
+  hb_direction_t direction = HB_DIRECTION_INVALID;
 };
 
 // Splits text into runs of one fallback face and one script. Marks and
 // joiners stay with their base; other characters take the first face in
 // fontconfig order whose charset covers them.
-std::vector<HbRun> itemize(std::string_view text, const std::vector<LinuxFontFace>& faces) {
+std::vector<HbRun> itemize(const TextShapingRequest& request, const std::vector<LinuxFontFace>& faces) {
+  const auto text = request.text;
+  const auto spans = request.fixed_direction ? std::vector<detail::BidiShapeSpan>{} :
+      detail::bidi_shape_spans({text, request.direction});
+  auto span = spans.begin();
   hb_unicode_funcs_t* funcs = hb_unicode_funcs_get_default();
   std::vector<HbRun> runs;
   std::size_t offset = 0;
+  bool after_control = false;
   while (offset < text.size()) {
     std::size_t length = 0;
     const char32_t codepoint = text_shaping_decode_utf8(text, offset, &length);
@@ -132,12 +137,19 @@ std::vector<HbRun> itemize(std::string_view text, const std::vector<LinuxFontFac
     }
     const bool script_conflict = !runs.empty() && !is_neutral_script(script) &&
         !is_neutral_script(runs.back().script) && runs.back().script != script;
-    if (runs.empty() || runs.back().candidate != candidate || script_conflict) {
-      runs.push_back(HbRun{offset, offset, candidate, script});
+    if (span != spans.end() && offset >= span->byte_end) ++span;
+    const auto parity = span == spans.end() ? request.direction : span->direction;
+    const auto direction = span == spans.end() && !request.fixed_direction ? HB_DIRECTION_INVALID :
+        parity == TextShapingDirection::right_to_left ? HB_DIRECTION_RTL : HB_DIRECTION_LTR;
+    const bool control = detail::text_direction_control(codepoint);
+    if (control || after_control || runs.empty() || runs.back().candidate != candidate || script_conflict ||
+        runs.back().direction != direction) {
+      runs.push_back(HbRun{offset, offset, candidate, script, direction});
     }
     HbRun& run = runs.back();
     if (is_neutral_script(run.script) && !is_neutral_script(script)) run.script = script;
     run.end = offset + length;
+    after_control = control;
     offset += length;
   }
   return runs;
@@ -168,7 +180,7 @@ bool shape_run(
     direction = request.direction == TextShapingDirection::right_to_left
         ? HB_DIRECTION_RTL : HB_DIRECTION_LTR;
   }
-  hb_buffer_set_direction(buffer.get(), direction);
+  hb_buffer_set_direction(buffer.get(), run.direction == HB_DIRECTION_INVALID ? direction : run.direction);
   hb_buffer_set_script(buffer.get(), run.script);
   if (!request.language.empty()) {
     hb_buffer_set_language(buffer.get(), hb_language_from_string(
@@ -184,7 +196,8 @@ bool shape_run(
   hb_shape(font.get(), buffer.get(), features.data(),
            static_cast<unsigned int>(features.size()));
   if (HB_DIRECTION_IS_BACKWARD(hb_buffer_get_direction(buffer.get()))) {
-    hb_buffer_reverse(buffer.get());  // keep glyphs in logical order
+    // Logical clusters, but retain native pen order for their marks.
+    hb_buffer_reverse_clusters(buffer.get());
   }
   unsigned int count = 0;
   const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer.get(), &count);
@@ -227,7 +240,7 @@ TextShapeRun shape_text_with_harfbuzz(TextShapingRequest request) {
   NativeShapeBuilder builder(request, TextShapingBackend::harfbuzz);
   std::vector<std::size_t> slots(faces.size(), faces.size());
   slots.front() = builder.add_face(std::move(primary));
-  for (const HbRun& run : itemize(request.text, faces)) {
+  for (const HbRun& run : itemize(request, faces)) {
     std::size_t candidate = run.candidate;
     if (slots[candidate] == faces.size()) {
       NativeShapedFace face;

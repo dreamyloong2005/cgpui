@@ -136,40 +136,6 @@ std::optional<DWriteUtf16Text> dwrite_utf16_from_utf8(std::string_view text) {
   return result;
 }
 
-ComPtr<IDWriteFont> dwrite_find_font(
-    std::string_view family,
-    std::uint16_t weight,
-    FontStyle style) {
-  IDWriteFactory2* factory = dwrite_factory();
-  ComPtr<IDWriteFontCollection> collection;
-  if (factory == nullptr ||
-      FAILED(factory->GetSystemFontCollection(collection.GetAddressOf()))) {
-    return {};
-  }
-  const std::wstring name = dwrite_wide(family);
-  UINT32 index = 0;
-  BOOL exists = FALSE;
-  ComPtr<IDWriteFontFamily> font_family;
-  ComPtr<IDWriteFont> font;
-  if (name.empty() ||
-      FAILED(collection->FindFamilyName(name.c_str(), &index, &exists)) ||
-      !exists || FAILED(collection->GetFontFamily(index, font_family.GetAddressOf())) ||
-      FAILED(font_family->GetFirstMatchingFont(
-          static_cast<DWRITE_FONT_WEIGHT>(std::clamp<int>(weight, 1, 999)),
-          DWRITE_FONT_STRETCH_NORMAL,
-          style == FontStyle::italic ? DWRITE_FONT_STYLE_ITALIC
-                                     : DWRITE_FONT_STYLE_NORMAL,
-          font.GetAddressOf()))) {
-    return {};
-  }
-  return font;
-}
-
-bool native_font_family_installed(std::string_view family) {
-  return static_cast<bool>(dwrite_find_font(family, font_weight_normal,
-                                            FontStyle::normal));
-}
-
 std::optional<DWriteFace> dwrite_face_for_font(IDWriteFont* font, float font_size) {
   DWriteFace result;
   if (font == nullptr || FAILED(font->CreateFontFace(result.face.GetAddressOf()))) {

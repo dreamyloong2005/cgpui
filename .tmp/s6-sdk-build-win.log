@@ -1,0 +1,19 @@
+   Workspace building 25 members: cgpui.app, cgpui.compute, cgpui.core, cgpui.example-workbench, cgpui.external-dx12, cgpui.external-vulkan, cgpui.image-filter, cgpui.mesh-pass, cgpui.native-dx12, cgpui.native-pass, cgpui.native-vulkan, cgpui.platform, cgpui.platform-win32, cgpui.render-graph, cgpui.renderer, cgpui.renderer-dx12, cgpui.renderer-vulkan, cgpui.renderer-win32-composition, cgpui.renderer-windows, cgpui.scene-gltf, cgpui.scene-pass, cgpui.scene3d, cgpui.ui, vendor.lunasvg, vendor.plutovg
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.platform         ran 0.10s
+  build.mcpp cgpui.renderer         ran 0.08s
+  build.mcpp cgpui.renderer-vulkan  ran 0.10s
+  build.mcpp cgpui.scene-pass       ran 0.10s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling renderer-vulkan v0.1.0 (../../packages/renderer-vulkan)
+   Compiling renderer-dx12 v0.1.0 (../../packages/renderer-dx12)
+   Compiling renderer v0.1.0 (../../packages/renderer)
+   Compiling native-vulkan v0.1.0 (../../packages/native-vulkan)
+   Compiling native-pass v0.1.0 (../../packages/native-pass)
+   Compiling native-dx12 v0.1.0 (../../packages/native-dx12)
+   Compiling external-vulkan v0.1.0 (../../packages/external-vulkan)
+   Compiling external-dx12 v0.1.0 (../../packages/external-dx12)
+   Compiling example-workbench v0.1.0 (../../examples/workbench)
+
+    Finished release [optimized] in 1m13s · plan 15.16s · programs 0.38s · build 58.33s

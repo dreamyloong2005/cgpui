@@ -37,6 +37,7 @@ void dx12_release_native_objects(Dx12State& state) noexcept {
   state.readback.Reset();
   state.capture_layout = {};
   state.shadow_pipeline.Reset();
+  state.effect_pipelines.clear();
   state.pipeline.Reset();
   state.root_signature.Reset();
   for (auto& target : state.targets) target.Reset();

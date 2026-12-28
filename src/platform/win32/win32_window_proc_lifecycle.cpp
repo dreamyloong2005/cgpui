@@ -11,15 +11,13 @@ bool win32_window_proc_handle_lifecycle(
     LRESULT& result) {
   switch (message) {
     case WM_NCCREATE: {
+      // USER32 stores the initial caption here for GetWindowText and UIA.
+      result = DefWindowProcW(hwnd, message, wparam, lparam);
+      if (!result) return true;
       const auto* create = reinterpret_cast<CREATESTRUCTW*>(lparam);
-      auto* created_window =
-          static_cast<Win32WindowMessageTarget*>(create->lpCreateParams);
+      auto* created_window = static_cast<Win32WindowMessageTarget*>(create->lpCreateParams);
       created_window->attach(hwnd);
-      SetWindowLongPtrW(
-          hwnd,
-          GWLP_USERDATA,
-          reinterpret_cast<LONG_PTR>(created_window));
-      result = TRUE;
+      SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(created_window));
       return true;
     }
     case WM_SIZE:

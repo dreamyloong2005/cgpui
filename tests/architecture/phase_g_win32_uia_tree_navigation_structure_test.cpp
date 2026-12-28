@@ -33,6 +33,8 @@ int main() {
       "src/platform/win32/win32_uia_navigation.cpp");
   const std::string tree_state_header = read_source(
       "src/platform/win32/win32_uia_tree_state_internal.hpp");
+  const std::string tree_state = read_source(
+      "src/platform/win32/win32_uia_tree_state.cpp");
   const std::string lifetime = read_source(
       "src/platform/win32/win32_uia_lifetime.cpp");
   const std::string fragment = read_source(
@@ -53,13 +55,17 @@ int main() {
       "src/platform/win32/win32_window_proc.cpp");
   const std::string navigation_behavior = read_source(
       "tests/platform/win32_uia_tree_navigation_test.cpp");
+  const std::string reuse_behavior = read_source(
+      "tests/platform/win32_uia_tree_reuse_test.cpp");
+  const std::string peak_behavior = read_source(
+      "tests/platform/win32_uia_tree_peak_test.cpp");
   const std::string message_behavior = read_source(
       "tests/platform/win32_uia_get_object_message_test.cpp");
   const std::string manifests = read_source("tests/platform/mcpp.toml") +
       read_source("tests/architecture/mcpp.toml");
   const std::string* required[]{
       &object_header, &navigation_header, &navigation, &tree_state_header,
-      &lifetime, &fragment,
+      &tree_state, &reuse_behavior, &peak_behavior, &lifetime, &fragment,
       &adapter_header, &adapter, &updates, &window, &proc_header, &proc,
       &main_proc,
       &navigation_behavior, &message_behavior, &manifests};
@@ -93,6 +99,8 @@ int main() {
       !contains(message_behavior, "UiaRootObjectId") ||
       !contains(message_behavior, "handle_get_object(")) return 5;
   if (!contains(manifests, "\"win32_uia_tree_navigation_test.cpp\"") ||
+      !contains(manifests, "\"win32_uia_tree_reuse_test.cpp\"") ||
+      !contains(manifests, "\"win32_uia_tree_peak_test.cpp\"") ||
       !contains(manifests, "\"win32_uia_get_object_message_test.cpp\"") ||
       !contains(manifests,
                 "\"phase_g_win32_uia_tree_navigation_structure_test.cpp\"")) {
@@ -104,8 +112,35 @@ int main() {
       line_count(updates) > 80 ||
       line_count(window) > 50 || line_count(proc_header) > 45 ||
       line_count(proc) > 35 || line_count(main_proc) > 80 ||
+      line_count(tree_state) > 70 || line_count(reuse_behavior) > 150 ||
       line_count(navigation_behavior) > 190 ||
       line_count(message_behavior) > 100) return 7;
 
+  if (!contains(tree_state, "same_topology") ||
+      !contains(tree_state, "if (!same_ids)") ||
+      !contains(tree_state, "else if (!same_topology)") ||
+      !contains(tree_state, "add_child(nodes[i], children)") ||
+      !contains(tree_state, "for (const auto& node : nodes) add_child(node, children)") ||
+      !contains(reuse_behavior, "links.bytes >= rebuilt.bytes") ||
+      !contains(tree_state, "Win32UiaProviderTree::Win32UiaProviderTree(") ||
+      !contains(tree_state, "build_indexes(nodes, node_indices, children)") ||
+      !contains(tree_state, "build_indexes(nodes, indices, children)") ||
+      !contains(tree_state, "tree->node_indices.swap(") ||
+      !contains(tree_state, "tree->children.swap(") ||
+      contains(tree_state_header, "same_topology") || contains(tree_state_header, "build_indexes") ||
+      contains(tree_state_header, "node_indices.emplace(") ||
+      contains(lifetime, "same_topology") || contains(updates, "same_topology") ||
+      contains(tree_state, "operator new(") ||
+      !contains(reuse_behavior, "operator new(") ||
+      !contains(reuse_behavior, "matches_fresh(") ||
+      !contains(reuse_behavior, "repeat_providers(") ||
+      !contains(reuse_behavior, "request_win32_uia_action(") ||
+      !contains(reuse_behavior, "invalidate_win32_uia_provider_tree(")) return 8;
+
+  if (line_count(peak_behavior) > 155 || contains(tree_state, "Recorder") ||
+      !contains(peak_behavior, "replace_win32_uia_provider_tree_state(") ||
+      !contains(peak_behavior, "operator delete(") || !contains(peak_behavior, "operator new(") ||
+      !contains(peak_behavior, "retained()") || !contains(peak_behavior, "tree.reset()") ||
+      !contains(peak_behavior, "UIA_PEAK") || !contains(peak_behavior, "peak_extra=")) return 9;
   return 0;
 }

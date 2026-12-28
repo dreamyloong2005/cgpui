@@ -9,7 +9,8 @@ from pathlib import Path
 import compile_shaders as shared
 
 PIPELINES = {"rounded_rect": "rect", "text": "text", "image": "image",
-             "box_shadow": "shadow", "backdrop_blur": "backdrop"}
+             "box_shadow": "shadow", "backdrop_blur": "backdrop", "scene": "scene",
+             "filter": "filter"}
 FLAGS = ["-target", "dxil", "-profile", "sm_6_0", "-O2",
          "-DCGPUI_CLIP_Y_UP=1", "-DCGPUI_DX12=1"]
 
@@ -47,15 +48,18 @@ def output(pipeline: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def outputs() -> dict[str, str]:
+def outputs(scene_only: bool = False, filter_only: bool = False) -> dict[str, str]:
+    if scene_only and filter_only:
+        raise SystemExit("--filter and --scene are mutually exclusive")
     return {f"src/renderer/dx12/generated/{pipeline}_dxil.inc": output(pipeline)
-            for pipeline in PIPELINES}
+            for pipeline in PIPELINES if (not scene_only or pipeline == "scene")
+            and (not filter_only or pipeline == "filter")}
 
 
 def main() -> int:
     check = "--check" in sys.argv[1:]
     stale = False
-    for path, content in outputs().items():
+    for path, content in outputs("--scene" in sys.argv[1:], "--filter" in sys.argv[1:]).items():
         target = shared.REPO / path
         if target.exists() and target.read_text("utf-8") == content:
             continue

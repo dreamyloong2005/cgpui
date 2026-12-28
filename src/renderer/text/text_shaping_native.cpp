@@ -14,12 +14,8 @@ bool same_face(const FontFaceDescriptor& a, const FontFaceDescriptor& b) {
       a.synthetic_oblique == b.synthetic_oblique;
 }
 
-bool is_control(char32_t codepoint) {
-  return codepoint < 0x20U || codepoint == 0x7FU;
-}
-
 bool never_missing(char32_t codepoint) {
-  return is_control(codepoint) || codepoint == U' ' || codepoint == 0x200DU ||
+  return native_text_control(codepoint) || codepoint == U' ' || codepoint == 0x200DU ||
       (0xFE00U <= codepoint && codepoint <= 0xFE0FU);
 }
 
@@ -89,14 +85,24 @@ NativeShapeBuilder::NativeShapeBuilder(
   glyphs_.reserve(request.text.size());
 }
 
-std::size_t NativeShapeBuilder::add_face(NativeShapedFace face) {
+std::size_t NativeShapeBuilder::find_face(const FontFaceDescriptor& face) const {
   for (std::size_t slot = 0; slot < faces_.size(); ++slot) {
-    if (same_face(faces_[slot].face, face.face)) {
-      return slot;
-    }
+    if (same_face(faces_[slot].face, face)) return slot;
   }
-  faces_.push_back(std::move(face));
-  return faces_.size() - 1U;
+  return faces_.size();
+}
+
+std::size_t NativeShapeBuilder::add_face(NativeShapedFace face) {
+  const auto slot = find_face(face.face);
+  if (slot == faces_.size()) faces_.push_back(std::move(face));
+  return slot;
+}
+
+std::size_t NativeShapeBuilder::add_resolved_face(
+    const FontFaceDescriptor& face, const TextFontMetrics& metrics) {
+  const auto slot = find_face(face);
+  if (slot == faces_.size()) faces_.push_back({face, metrics});
+  return slot;
 }
 
 void NativeShapeBuilder::add_glyph(
@@ -105,7 +111,7 @@ void NativeShapeBuilder::add_glyph(
   glyphs_.emplace_back(face_slot, glyph);
 }
 
-TextShapeRun NativeShapeBuilder::finish() {
+TextShapeRun NativeShapeBuilder::finish(std::optional<float> resolved_tab_stop) {
   const float scale = normalized_scale(request_.scale);
   TextShapeRun run{
       .text = std::string(request_.text),
@@ -132,7 +138,7 @@ TextShapeRun NativeShapeBuilder::finish() {
   const float space = !faces_.empty() && faces_.front().space_advance > 0.0F
       ? faces_.front().space_advance
       : request_.font_size * 0.5F;
-  const float tab_stop = std::max(1.0F, space * request_.tab_width_in_spaces);
+  const float tab_stop = std::max(1.0F, resolved_tab_stop.value_or(space * request_.tab_width_in_spaces));
 
   run.glyphs.reserve(glyphs_.size());
   float x = 0.0F;
@@ -143,11 +149,11 @@ TextShapeRun NativeShapeBuilder::finish() {
         text_shaping_decode_utf8(run.text, shaped.cluster_start, &length);
     const NativeShapedFace& face = faces_[slot];
     if (codepoint == U'\t') {
-      shaped.glyph_id = face.space_glyph_id;
+      if (!resolved_tab_stop) shaped.glyph_id = face.space_glyph_id;
       shaped.advance = (std::floor(x / tab_stop + 1.0e-4F) + 1.0F) * tab_stop - x;
       shaped.offset = {};
-    } else if (is_control(codepoint)) {
-      shaped.glyph_id = face.space_glyph_id;
+    } else if (native_text_control(codepoint)) {
+      if (!resolved_tab_stop) shaped.glyph_id = face.space_glyph_id;
       shaped.advance = 0.0F;
       shaped.offset = {};
     }

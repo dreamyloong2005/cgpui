@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <memory>
 #include <thread>
 #include <variant>
 
@@ -26,12 +27,15 @@ int main() {
   auto app = cgpui::create_platform_application();
   if (!app) return 1;
   std::atomic_bool wakeup{false};
+  std::unique_ptr<cgpui::PlatformWindow> retired;
+  std::atomic_int survivor_count{0};
   std::atomic_bool close{false};
   cgpui::PlatformWindow* observed = nullptr;
   auto window = (*app)->create_window(
       {.title = "CGPUI X11 Lifecycle", .size = {320.0F, 240.0F}},
       [&](const cgpui::PlatformEvent& event) {
         if (std::holds_alternative<cgpui::WindowWakeupRequested>(event)) {
+          retired.reset(); // A closed window can be collected during this callback.
           wakeup.store(true);
         }
         if (std::holds_alternative<cgpui::WindowCloseRequested>(event)) {
@@ -56,6 +60,13 @@ int main() {
     return 4;
   }
 
+  auto second = (*app)->create_window({}, [](const auto&) {});
+  if (!second) return 9;
+  retired = std::move(*second);
+  auto survivor = (*app)->create_window({}, [&](const cgpui::PlatformEvent& event) {
+    if (std::holds_alternative<cgpui::WindowWakeupRequested>(event)) ++survivor_count;
+  });
+  if (!survivor) return 10;
   std::atomic_bool finished{false};
   int run_result = -1;
   std::thread loop([&] {
@@ -80,6 +91,7 @@ int main() {
     return 7;
   }
   loop.join();
+  if (survivor_count.load() != 1) return 11;
   if (run_result != 0 || !(*window)->state().close_requested ||
       !(*window)->close_request_state().accepted) {
     return 8;

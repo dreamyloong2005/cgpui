@@ -1,0 +1,34 @@
+   Workspace building member 'cgpui.tests-renderer'
+     Runtime SubOS 'default' does not describe itself: subos '/root/.mcpp/registry/subos/default' does not describe itself (no `subos_info` block), so programs run from here get no environment it declares — a GL application will not find its drivers. Run `XLINGS_HOME=/root/.mcpp/registry xlings self doctor --fix` from inside this SubOS to have it described (xlings 2026.8.17.1 or newer records what the SubOS actually runs; older ones record the built-in default, which may not be what is installed here). The home is named because an xlings run without it uses the system's own home on a machine that has one, and repairs that one instead (mcpp#881)
+       Runtime facts (identity, loader, declared environment) are unavailable: runtime rules report `inconclusive` rather than a verdict, and a program launched from here gets no environment this SubOS declares.
+       Where the C runtime comes from a payload, there is now no declared runtime to bind to — mcpp declines to guess a version, so the link falls back to the host and the hermeticity check will say so. Run `XLINGS_HOME=/root/.mcpp/registry xlings self doctor --fix` from inside this SubOS to have it described (openxlings/xlings#547); without the home, an xlings run uses the system's own home where there is one (mcpp#881).
+       Using toolchain gcc 16.2.1 ← /root/studio-opt-8wFS505R/m4/source/tools/linux-gcc  [custom · mcpp.toml:60]
+       Using sysroot glibc 2.44 ← glibc@system  [host · mcpp.toml:60]
+      Target x86_64-pc-linux-gnu → x86_64-unknown-linux-gnu
+             c-abi             glibc          (glibc@system, prebuilt)
+warning: wayland_frame_admission_test: 3 symbols in this image are also provided by a library it loads.
+    vkAcquireNextImageKHR()
+    vkCreateSwapchainKHR()
+    vkWaitForFences()
+  Also provided by:
+    /usr/lib/libvulkan.so.1.4.357
+  The executable is searched first, so the copy inside it wins for
+  every symbol both provide — the library's own copy is never called,
+  and code inside that library now runs against a build it was not
+  linked against.
+  Ways out, in the order they apply:
+    1. stop one side from providing it — usually the package that
+       ships a copy of a library the graph already builds;
+    2. make both resolve to ONE file: declare the library's real
+       SONAME on its target, so the shared copy and the built one are
+       the same name;
+    3. `[build] dependency_linkage` / a per-dependency `linkage`
+       changes which form mcpp builds — it removes THIS finding, but
+       it only unifies the two providers when (2) holds as well.
+  impact: the shared library's own copy of those symbols is never called; it runs against the definitions inside this executable instead
+  help: see docs/05 `[build] dependency_linkage`
+   Compiling wayland_frame_admission_test (test)
+     Running bin/wayland_frame_admission_test
+wayland_frame_admission_test ... ok (0.05s)
+
+ test result ok. 1 passed; 0 failed; finished in 3.61s (plan 1.24s · build 2.32s · run 0.05s)

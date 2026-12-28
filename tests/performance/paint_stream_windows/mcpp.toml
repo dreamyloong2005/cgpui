@@ -1,0 +1,17 @@
+# Keep the experimental objects out of the ordinary renderer tests and SVG controls.
+[package]
+namespace = "cgpui"
+name = "tests-paint-stream-windows"
+version = "0.1.0"
+
+[test]
+discover = []
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.tests-paint-stream = { path = "../paint_stream" }
+cgpui.tests-renderer = { path = "../../renderer" }
+cgpui.renderer = { path = "../../../packages/renderer" }
+cgpui.ui = { path = "../../../packages/ui" }
+
+[target.'cfg(os = "windows")'.test]
+discover = ["renderer_rect_stream_pixel_test.cpp", "renderer_row_stream_pixel_test.cpp"]

@@ -1,4 +1,5 @@
 #include "runtime_frame_readiness_test_support.hpp"
+#include "cgpui/ui/observation/observer.hpp"
 
 using namespace readiness_test;
 using cgpui::ErrorCode;
@@ -6,6 +7,9 @@ using cgpui::ErrorCode;
 namespace {
 int delayed(bool child) {
   Fixture f;
+  cgpui::FrameObserver observer(f.runtime);
+  observer.set_async_limit(8);
+  observer.set_attempt_limit(8);
   const int result = f.run([&] {
     const auto target = child ? f.open_child() : f.app.root;
     if (!target) return;
@@ -28,6 +32,10 @@ int delayed(bool child) {
         "deadline must produce exactly one normal successful redraw");
     f.app.advance(100);
     f.require(f.app.pump() && target->begins == 3, "success left an obsolete pacing timer");
+    const auto first = observer.take_missed_attempt(), second = observer.take_missed_attempt();
+    f.require(first && second && first->stop == cgpui::AttemptStop::not_ready &&
+              second->stop == first->stop && second->order == first->order + 1 &&
+              !observer.take_async_invalidation(), "readiness retry is not an application timer request");
     if (child) f.require(f.app.root->begins == 0, "child pending incorrectly rendered root");
   });
   return result || f.failure ? 1 : 0;

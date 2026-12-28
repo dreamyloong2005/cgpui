@@ -16,6 +16,7 @@ struct WindowRuntime::RuntimeTask {
 struct WindowRuntime::RuntimeTaskCompletion { TaskId id; TaskPriority priority; };
 
 struct WindowRuntime::RuntimeTaskDiagnostics {
+  std::size_t task_group_count = 0;
   std::size_t task_count = 0;
   std::size_t active_task_count = 0;
   std::size_t queued_task_count = 0;

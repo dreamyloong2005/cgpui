@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "tests-resources"
+version = "0.1.0"
+
+[dependencies]
+cgpui.resources = { path = "../../packages/resources" }
+cgpui.app = { path = "../../packages/app" }
+cgpui.tests-ui = { path = "../ui" }
+
+[test]
+discover = ["queue_test.cpp", "pool_test.cpp", "pool_owner_test.cpp", "pool_expiry_test.cpp",
+            "pool_expiry_reentry_test.cpp", "upload_budget_test.cpp", "shutdown_test.cpp",
+            "pool_retirement_test.cpp", "pool_replay_test.cpp"]

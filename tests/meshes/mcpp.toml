@@ -1,0 +1,62 @@
+[package]
+namespace = "cgpui"
+name = "tests-meshes"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.mesh-pass = { path = "../../packages/mesh-pass" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[build]
+sources = [
+    "../support/frame_wait_test_support.cpp",
+    "../support/offscreen_probe_options.cpp", "../support/offscreen_probe_window.cpp",
+    "../support/offscreen_submission.cpp",
+    "geometry.cpp", "comparison.cpp", "sequence.cpp", "probe_options.cpp",
+]
+
+[target.'cfg(os = "windows")'.build]
+include_dirs = ["../../src/renderer/vulkan"]
+sources = [
+    "../support/frame_wait_win32_test_support.cpp", "../scene3d/image_marker_win32.cpp",
+    "recovery.cpp", "../support/win32_desktop_test_support.cpp",
+    "../renderer/vulkan_device_recovery_hooks_test_support.cpp",
+    "../renderer/vulkan_device_recovery_lifetime_test_support.cpp",
+    "../renderer/vulkan_device_recovery_operations_test_support.cpp",
+]
+
+[target.'cfg(os = "macos")'.build]
+sources = [
+    "../support/frame_pool_macos.mm", "../scene3d/image_marker_macos.mm",
+    "../support/native_probe_loop_macos.mm",
+]
+
+[targets.cgpui_mesh_probe_support]
+kind = "lib"
+
+[targets.lab_mesh_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = [
+    "mesh_program_test.cpp", "mesh_contract_test.cpp", "mesh_paint_test.cpp",
+    "mesh_probe_test.cpp", "probe_options_test.cpp", "metal_mesh_reuse_test.cpp",
+]
+
+[target.'cfg(os = "macos")'.test]
+discover = ["metal_mesh_pixel_test.mm"]

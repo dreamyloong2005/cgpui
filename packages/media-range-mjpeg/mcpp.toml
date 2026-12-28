@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "media-range-mjpeg"
+version = "0.1.0"
+
+[targets.cgpui_media_range_mjpeg]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+cgpui.media-range-avi = { path = "../media-range-avi" }
+cgpui.media-mjpeg = { path = "../media-mjpeg" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/range_mjpeg/open.cpp"]

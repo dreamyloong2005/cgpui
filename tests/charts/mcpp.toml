@@ -1,0 +1,37 @@
+[package]
+namespace = "cgpui"
+name = "tests-charts"
+version = "0.1.0"
+
+[dependencies]
+cgpui.charts = { path = "../../packages/charts" }
+cgpui.example-charts = { path = "../../examples/charts" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_charts_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_charts_cost]
+kind = "bin"
+main = "cost.cpp"
+
+[targets.lab_charts_storage]
+kind = "bin"
+main = "storage.cpp"
+
+[targets.lab_charts_transfer]
+kind = "bin"
+main = "transfer.cpp"
+
+[targets.lab_charts_compact_pixels]
+kind = "bin"
+main = "compact_pixels.cpp"
+
+[test]
+discover = [
+    "series_test.cpp", "buckets_test.cpp", "scale_test.cpp", "batch_test.cpp", "label_test.cpp",
+    "chart_test.cpp", "input_test.cpp", "projection_test.cpp", "market_test.cpp", "transfer_test.cpp",
+    "keyboard_pick_test.cpp", "keyboard_brush_test.cpp", "compact_upload_test.cpp", "compact_fallback_test.cpp",
+    "market_scene_test.cpp", "market_binding_test.cpp", "coverage_test.cpp", "line_coverage_test.cpp",
+]

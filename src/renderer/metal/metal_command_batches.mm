@@ -19,6 +19,9 @@ RendererCommandStreamItem stream_item(
     case RendererPrimitiveKind::solid_rect:
       assign(commands.solid_rects[entry.command_index]);
       break;
+    case RendererPrimitiveKind::effect:
+      assign(commands.effects[entry.command_index].draw.fallback);
+      break;
     case RendererPrimitiveKind::rounded_rect:
       assign(commands.rounded_rects[entry.command_index]);
       break;
@@ -48,6 +51,8 @@ bool same_batch(
     const RendererCommandBatch& batch,
     const RendererCommandStreamItem& item) {
   const auto& key = batch.key;
+  // Effect pipelines and uniform blocks belong to a single draw.
+  if (item.primitive_kind == RendererPrimitiveKind::effect) return false;
   return key.primitive_kind == item.primitive_kind &&
          key.clip_rect.has_value() == item.clip_rect.has_value() &&
          (!key.clip_rect ||

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cgpui/ui/window_runtime.hpp"
+#include "runtime_state_input_types_internal.hpp"
 
 namespace cgpui {
 
@@ -15,6 +16,10 @@ struct WindowRuntime::WindowElementHost {
   StaticElementTreeView static_tree;
   bool view_rendered = false;
   std::unordered_map<std::uint64_t, CursorShape> cursors;
+  std::optional<TextPointerSelectionDrag> text_drag;
+  std::optional<ImeTextInputPlacement> ime_placement;
+  std::unordered_map<std::uint64_t, TextModel*> text_models;
+  std::vector<TextEditBinding> text_edits;
 };
 
 } // namespace cgpui

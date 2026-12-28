@@ -18,12 +18,11 @@ bool WaylandWindow::acknowledge_configure(std::uint32_t serial) {
   pending_configure_.pending_serial = serial;
   pending_configure_.last_acked_configure_serial = serial;
   pending_configure_.configured = true;
+  const auto size = pending_configure_.commit_size(logical_size_);
   pending_configure_.current_toplevel_state =
       pending_configure_.pending_toplevel_state;
-  if (pending_configure_.pending_size) {
-    logical_size_ = Size{
-        static_cast<float>(pending_configure_.pending_width),
-        static_cast<float>(pending_configure_.pending_height)};
+  if (size) {
+    logical_size_ = *size;
     update_framebuffer_size();
   }
   pending_configure_.pending_size = false;
@@ -35,7 +34,9 @@ void WaylandWindow::dispatch_configure_lifecycle_events(
     WaylandXdgToplevelState previous,
     WaylandXdgToplevelState current) {
   if (previous.activated != current.activated) {
+    const std::weak_ptr lifetime = configure_lifetime_;
     callback_(WindowActivated{.active = current.activated});
+    if (lifetime.expired()) return;
   }
   if ((previous.maximized || previous.fullscreen) && !current.maximized &&
       !current.fullscreen) {
@@ -49,20 +50,25 @@ void WaylandWindow::handle_surface_configure(
     std::uint32_t serial) {
   auto* window = static_cast<WaylandWindow*>(data);
   const bool was_configured = window->configured_;
-  const WaylandXdgToplevelState previous_state =
-      window->pending_configure_.current_toplevel_state;
+  const auto previous_state = window->pending_configure_.current_toplevel_state;
   xdg_surface_ack_configure(surface, serial);
   const bool resized = window->acknowledge_configure(serial);
   (void)wl_display_flush(window->display_);
   window->configured_ = true;
-  window->dispatch_configure_lifecycle_events(
-      previous_state,
-      window->pending_configure_.current_toplevel_state);
+  const std::weak_ptr lifetime = window->configure_lifetime_;
+  const auto current = window->pending_configure_.current_toplevel_state;
+  window->dispatch_configure_lifecycle_events(previous_state, current);
+  if (lifetime.expired()) return;
   if (was_configured && resized) {
     window->callback_(WindowResized{
         .size = window->state_.framebuffer_size,
         .scale = window->state_.scale});
   }
+  // Wayland sends no Expose after configure. Idle views also need a frame.
+  const bool mode_changed = previous_state.fullscreen != current.fullscreen ||
+                            previous_state.maximized != current.maximized;
+  if (was_configured && (resized || mode_changed) && !lifetime.expired())
+    window->callback_(WindowRedrawRequested{});
 }
 
 void WaylandWindow::handle_toplevel_configure(

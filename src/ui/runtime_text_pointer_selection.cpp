@@ -1,114 +1,70 @@
 #include "ui_internal.hpp"
+#include "observation/dispatch_internal.hpp"
 
 namespace cgpui {
 
 bool WindowRuntime::apply_text_pointer_selection(
-    const PlatformEvent& event,
-    const EventRoute& route) {
-  if (const auto* button = std::get_if<PointerButton>(&event);
-      button != nullptr && button->button == MouseButton::left) {
-    if (button->pressed) {
-      state_->input.text_pointer_selection_drag_.reset();
-      if (!route.target_element_id.has_value()) {
-        return false;
-      }
+    const PlatformEvent& event, const EventRoute& route, WindowRuntimeRecord* record) {
+  const auto* button = std::get_if<PointerButton>(&event);
+  const auto* moved = std::get_if<PointerMoved>(&event);
+  const auto* capture = std::get_if<PointerCaptureChanged>(&event);
+  const auto* focus = std::get_if<WindowFocused>(&event);
+  const bool cancel = (capture && !capture->captured) || (focus && !focus->focused);
+  if (!cancel && !moved && (!button || button->button != MouseButton::left)) return false;
 
-      TextInputElement* input = routed_text_input(*route.target_element_id);
-      if (input == nullptr || !input->enabled() || input->model() == nullptr) {
-        return false;
-      }
-
-      const std::optional<std::size_t> offset =
-          text_offset_for_point(*input, button->position);
-      if (!offset.has_value()) {
-        return false;
-      }
-
-      const TextSelectionGranularity granularity =
-          text_selection_granularity_for_click_count(button->click_count);
-      if (granularity == TextSelectionGranularity::word) {
-        const TextSelectionRange selection =
-            input->model()->word_selection_range_at(*offset);
-        input->model()->set_selection(selection.start, selection.end);
-        return false;
-      }
-      if (granularity == TextSelectionGranularity::line) {
-        const TextSelectionRange selection =
-            input->model()->line_selection_range_at(*offset);
-        input->model()->set_selection(selection.start, selection.end);
-        return false;
-      }
-
-      const TextSelectionDrag selection =
-          text_selection_drag_from_offsets(*offset, *offset);
-      input->model()->set_selection(
-          selection.anchor_offset,
-          selection.head_offset);
-      state_->input.text_pointer_selection_drag_ = TextPointerSelectionDrag{
-          .element_id = *route.target_element_id,
-          .anchor_offset = selection.anchor_offset,
-      };
-      return false;
-    }
-
-    if (!state_->input.text_pointer_selection_drag_.has_value()) {
-      return false;
-    }
-
-    const TextPointerSelectionDrag drag = *state_->input.text_pointer_selection_drag_;
-    state_->input.text_pointer_selection_drag_.reset();
-    TextInputElement* input = routed_text_input(drag.element_id);
-    if (input == nullptr || input->model() == nullptr) {
-      return true;
-    }
-
-    const std::optional<std::size_t> offset =
-        text_offset_for_point(*input, button->position);
-    if (offset.has_value()) {
-      const TextSelectionDrag selection =
-          text_selection_drag_from_offsets(drag.anchor_offset, *offset);
-      input->model()->set_selection(
-          selection.anchor_offset,
-          selection.head_offset);
-    }
-    return true;
+  const auto window = record ? record->runtime_id : root_window_runtime_id();
+  auto& drag = record ? state_->elements.window_element_hosts_.at(window.value).text_drag
+                      : state_->input.text_pointer_selection_drag_;
+  if (cancel) {
+    drag.reset();
+    return false;
+  }
+  const bool press = button && button->pressed;
+  if (press) drag.reset();
+  else if (!drag) return false;
+  const auto id = press ? route.target_element_id : std::optional{drag->element_id};
+  if (!id) return false;
+  const auto trace_selection = [&] {
+    if (auto* trace = state_->diagnostics.dispatch_)
+      trace->append({DispatchStage::text_selection, *id, {}, {}, EventResult::consumed_event()});
+  };
+  auto* input = record ? element_tree_for_record(*record)->find_as<TextInputElement>(*id)
+                       : routed_text_input(*id);
+  TextModel* model = input && input->enabled() ? input->model() : nullptr;
+  if (!model || model->has_composition() || (drag && drag->model != model)) {
+    drag.reset();
+    if (!press && button) trace_selection();
+    return !press && button;
   }
 
-  if (const auto* moved = std::get_if<PointerMoved>(&event);
-      moved != nullptr && state_->input.text_pointer_selection_drag_.has_value()) {
-    const TextPointerSelectionDrag drag = *state_->input.text_pointer_selection_drag_;
-    TextInputElement* input = routed_text_input(drag.element_id);
-    if (input == nullptr || input->model() == nullptr) {
-      state_->input.text_pointer_selection_drag_.reset();
-      return false;
+  const auto hit = text_offset_for_point(*input, button ? button->position : moved->position,
+                                         record ? record->scale : state_->windows.scale_);
+  if (press && hit) {
+    const auto kind = text_selection_granularity_for_click_count(button->click_count);
+    if (kind == TextSelectionGranularity::caret) {
+      model->set_selection(hit->byte_offset, hit->byte_offset, hit->affinity);
+      drag = TextPointerSelectionDrag{*id, hit->byte_offset, model};
+    } else {
+      const auto range = kind == TextSelectionGranularity::word
+          ? model->word_selection_range_at(hit->byte_offset)
+          : model->line_selection_range_at(hit->byte_offset);
+      model->set_selection(range.start, range.end);
     }
-
-    const std::optional<std::size_t> offset =
-        text_offset_for_point(*input, moved->position);
-    if (offset.has_value()) {
-      const TextSelectionDrag selection =
-          text_selection_drag_from_offsets(drag.anchor_offset, *offset);
-      input->model()->set_selection(
-          selection.anchor_offset,
-          selection.head_offset);
-    }
-    return true;
+  } else if (!press) {
+    if (hit) model->set_selection(drag->anchor_offset, hit->byte_offset, hit->affinity);
+    if (button) drag.reset();
   }
-
-  return false;
+  if (!press) trace_selection();
+  if (hit) request_paint_for_window(window);
+  return !press;
 }
 
-std::optional<std::size_t> WindowRuntime::text_offset_for_point(
-    const TextElement& element,
-    Point point) const {
-  const std::optional<Rect> bounds = element.text_bounds();
-  if (!bounds.has_value()) {
-    return {};
-  }
-
-  const TextMeasurement measurement =
-      measure_text(element.text(), element.font(), element.font_size(), state_->windows.scale_);
-  return hit_test_text_position(measurement, *bounds, point).byte_offset;
+std::optional<TextHitTestResult> WindowRuntime::text_offset_for_point(
+    const TextElement& element, Point point, DpiScale scale) const {
+  const auto bounds = element.text_bounds();
+  if (!bounds) return {};
+  const auto measurement = measure_text(element.text(), element.font(), element.font_size(), scale);
+  return hit_test_text_position(measurement, *bounds, point);
 }
 
 } // namespace cgpui

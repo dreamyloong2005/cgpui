@@ -25,8 +25,11 @@ include_dirs = [
 [test]
 discover = [
     "runtime_shutdown_capture_lifetime_test.cpp",
+    "runtime_task_group_history_test.cpp",
+    "runtime_task_group_retirement_test.cpp",
     "runtime_task_group_outlive_test.cpp",
     "runtime_async_io_shutdown_reentry_test.cpp",
+    "runtime_async_io_retirement_test.cpp",
     "runtime_cross_thread_shutdown_reentry_test.cpp",
     "runtime_terminal_callback_lifetime_test.cpp",
     "runtime_async_io_hook_test.cpp",

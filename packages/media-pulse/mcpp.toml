@@ -1,0 +1,21 @@
+[package]
+namespace = "cgpui"
+name = "media-pulse"
+version = "0.1.0"
+
+[targets.cgpui_media_pulse]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = []
+
+[target.'cfg(os = "linux")'.build]
+sources = ["../../src/media/pulse/*.cpp", "!../../src/media/pulse/pulse_devices.cpp", "!../../src/media/pulse/pulse_watch.cpp"]
+ldflags = ["-ldl"]
+
+[target.'cfg(not(os = "linux"))'.build]
+sources = ["../../tools/mcpp/empty_library.cpp"]

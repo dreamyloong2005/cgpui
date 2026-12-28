@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "media-http-avi"
+version = "0.1.0"
+
+[targets.cgpui_media_http_avi]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+cgpui.media-http-range = { path = "../media-http-range" }
+cgpui.media-range-avi = { path = "../media-range-avi" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/http_avi/open_http_avi.cpp"]

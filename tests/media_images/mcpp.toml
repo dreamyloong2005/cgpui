@@ -1,0 +1,12 @@
+# Combined consumer only. Do not add renderer dependencies to the range tests.
+[package]
+namespace = "cgpui"
+name = "tests-media-images"
+version = "0.1.0"
+
+[dependencies]
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+
+[test]
+discover = ["mixed_decode_test.cpp"]

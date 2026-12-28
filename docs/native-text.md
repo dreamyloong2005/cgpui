@@ -1,7 +1,7 @@
 # Native text
 
 CGPUI shapes text with the platform text stack, measures it with real font
-metrics, and rasterizes glyphs by glyph id into the Vulkan or Metal glyph
+metrics, and rasterizes glyphs by glyph id into the DX12, Vulkan or Metal glyph
 atlas.
 Paragraph layout, wrapping, caret positions, hit testing and selection all
 consume the shaped advances. Applications keep calling `PaintList::fill_text`,
@@ -19,7 +19,7 @@ in `src/ui`, so lower text modules do not depend on UI authoring headers.
 | --- | --- | --- | --- | --- |
 | Windows | DirectWrite `IDWriteTextAnalyzer` (`AnalyzeScript`, `AnalyzeBidi`, `GetGlyphs`, `GetGlyphPlacements`) | `IDWriteFontFallback::MapCharacters`; CJK prefers "Microsoft YaHei UI" unless the language is `ja`/`ko` | `IDWriteFontFace::GetMetrics` | `CreateGlyphRunAnalysis` on a one-glyph `DWRITE_GLYPH_RUN` |
 | Linux | HarfBuzz `hb_shape` on file-backed faces | fontconfig `FcFontSort` + per-character `FcCharSetHasChar` | FreeType face, OS/2 table | FreeType `FT_Load_Glyph` + `FT_Render_Glyph` grayscale |
-| macOS | Core Text `CTLineCreateWithAttributedString` (`CTRunGetGlyphs`, `CTRunGetPositions`, `CTRunGetAdvances`, `CTRunGetStringIndices`) | Core Text's own font cascade (CJK -> PingFang SC) | `CTFontGetAscent` and related | `CTFontDrawGlyphs` into an 8-bit gray `CGBitmapContext` |
+| macOS | Core Text `CTLineCreateWithAttributedString` or `CTTypesetterCreateLine` with resolved parity; glyphs, positions, advances and UTF-16 indices from `CTRun` | Core Text's own font cascade (CJK -> PingFang SC) | `CTFontGetAscent` and related | `CTFontDrawGlyphs` into an 8-bit gray `CGBitmapContext` |
 
 ## Backend selection
 
@@ -88,6 +88,276 @@ Itemization: DirectWrite splits by script and resolved bidi level, then by
 `MapCharacters` font runs. Linux splits by fontconfig face (marks, ZWJ and
 variation selectors stay with their base) and by Unicode script. Right-to-left
 runs are shaped right-to-left and stored in logical order.
+For [paired punctuation and mirror symbols](renderer-planning.md#paired-brackets-and-mirroring)
+and [direction controls](renderer-planning.md#directional-controls-and-isolates),
+the native shapers use paragraph parity. A change of weight or style cannot turn a fragment into a new
+paragraph. Only the native shaper changes the outline.
+For [Arabic, Syriac, N’Ko, Mandaic and Adlam](renderer-planning.md#cursive-scripts-and-hard-breaks),
+rich text supplies bounded same-script context across weight or style changes.
+The [visual layout pass](renderer-planning.md#implicit-bidirectional-layout)
+uses the final paragraph's levels, not the direction of each styled piece.
+DirectWrite reports RTL offsets relative to a pen moving left. Inside each
+cluster, the origin relative to the increasing paint pen is the remaining
+advance after this glyph, minus the preceding advance and the native offset.
+Negating the offset alone displaced zero-advance Hebrew marks by a full
+letter. HarfBuzz reverses whole clusters back to logical order, preserving
+its native order within each cluster.
+
+### Core Text directional items
+
+An isolated `(` can denote a left or a right parenthesis on screen, even
+with identical visible bytes and font. The [item cursor](../src/renderer/text/text_coretext_items.cpp)
+uses the direction supplied by a window or a styled piece. For a complete
+paragraph it asks the shared bidi resolver for spans before splitting into
+UTF-16 items. Without a direction override, ordinary text still uses
+`CTLineCreateWithAttributedString`. For a resolved span the [macOS shaper](../src/renderer/text/text_shaping_coretext_macos.cpp)
+passes a CFNumber (0 or 1) via
+[`kCTTypesetterOptionForcedEmbeddingLevel`](https://developer.apple.com/documentation/coretext/kcttypesetteroptionforcedembeddinglevel).
+Setting only the paragraph base would let Core Text reinterpret a neutral
+piece. CGPUI does not substitute punctuation or insert directional markers.
+
+Both units of a surrogate pair map to the same source byte. Glyphs are
+ordered by logical cluster within each item; its end bounds the last
+cluster. Controls get their own source ranges even if the typesetter would
+omit them. One builder across all items computes tabs from the original
+line start. Failure to construct a line or an invalid source index fails
+the whole native request, not just a suffix.
+
+Run on a **native macOS** host:
+
+```sh
+scripts/dev/test.sh -p tests/renderer text_coretext_
+scripts/dev/test.sh -p tests/renderer text_bidi_
+```
+
+The [portable test](../tests/renderer/text_coretext_items_test.cpp) checks
+item boundaries, source offsets and synthetic cluster assembly only.
+The [macOS-only test](../tests/renderer/text_coretext_direction_test.cpp)
+requires Core Text without fallback, compares actual glyph and face IDs,
+and checks window, preedit, style, control, tab and warm-cache behavior at
+three scales. Native verification of this path is pending; the historical
+width and raster measurements below predate it.
+
+### DirectWrite collection selection
+
+The Windows shaper [chooses the base font and collection together](../src/renderer/text/text_dwrite_collection_win32.cpp)
+once per shaping request. Every item passes that pair to `MapCharacters`;
+the item loop no longer asks for the system collection. Generic aliases
+still use installed families. This removes a repeated query, not the cost
+of shaping, and is not a measured frame-time improvement.
+
+For controlled native tests, a private, stack-bound collection can shadow
+matching families on the current thread. Other families use the system
+collection. Entry and exit clear the thread's shape cache; during the
+scope, measurement and paragraph caches neither return nor store entries
+for the temporarily shadowed names. The [scope test](../tests/renderer/text_dwrite_collection_fixture.cpp)
+checks nesting, another thread, and restoration with the same family and
+different weight files. Do not reuse layouts across scopes or replace a
+font file in place: the rasterizer retains faces by file identity.
+
+On Windows 10 or later, run the built `text_cursive_raster_test.exe` with
+`--syriac-supplement <local-font-file>` to require a real U+0860 medial
+form at three scales. The fixture uses face zero of a caller-supplied,
+licensed file. It checks coverage, the selected file and face, and the
+[atlas comparison](renderer-planning.md#cursive-scripts-and-hard-breaks).
+Missing coverage, identical forms and fallback to another face fail this
+mode. No font is installed, downloaded by the test or shipped in the SDK.
+This separate probe does not change the five `--require-all` samples.
+
+### Syriac Supplement on Windows
+
+Coverage alone does not imply joining. In one DirectWrite run the three
+U+0860 letters all used the isolated form, even with a font that supplied
+all three joining forms. The [feature planner](../src/renderer/text/text_dwrite_features_win32.cpp)
+uses the Syriac joining types from Unicode 17.0 `ArabicShaping.txt` for
+RTL segments containing U+0860–U+086A or Alaph (U+0710). It requests
+positional features for Supplement connections and specific Alaph
+contexts described below. Selection and placement see
+the same UTF-16 ranges. Explicit positional features from the caller take
+priority. A leading ZWJ in the preceding analysis item can join the first
+letter across transparent Syriac marks; a ZWNJ or line break stops the
+lookback. See the [range tests](../tests/renderer/text_dwrite_features_test.cpp).
+
+On a mixed word such as U+0712 U+0712 U+0860, DirectWrite can apply a
+final form to the second letter before the medial feature gets to match
+it. The [joining buffer](../src/renderer/text/text_dwrite_joining_win32.cpp)
+supplies a temporary ZWJ at the conflicting edge of a dual-joining ordinary
+letter with connections on both sides, exactly one to the Supplement.
+It never splits two ordinary letters or separates a base from its marks.
+Selection and placement see the same expanded segment. Only a private
+UTF-16 buffer changes; the request, UTF-8 byte offsets, glyph keys and
+editable text still refer to the original. A caller-specified positional
+feature disables the workaround, including a feature explicitly set to zero.
+
+Alaph joins its predecessor but never its successor. In U+0712 U+0710
+U+0860, requesting `med2` alone did not undo the analyzer's final form.
+A temporary ZWJ exposed the continuation but incorrectly joined U+0860.
+The buffer now inserts **ZWJ then ZWNJ** after Alaph and its marks when
+an ordinary joining predecessor and a joining Supplement successor create
+this conflict. This lets the analyzer see that Alaph is not word-final
+while keeping the successor disconnected. At the end of a sequence,
+Alaph following another Alaph or a right-joining Supplement letter
+requests `fin2`. Ordinary Dalath/Rish endings retain native `fin3`.
+
+The [validator](../tests/renderer/text_dwrite_joining_test.cpp) requires
+each additional control to have its own single-glyph, zero-advance cluster.
+No glyph ID identifies it. A mixed cluster, invalid coverage, unsupported
+length or shaping failure falls back to the unmodified segment before
+any trial glyphs enter the builder. Real joiners in the input survive.
+For a right-to-left column containing a real ZWJ, [visual placement](../src/renderer/text/text_visual_glyphs.cpp)
+visits distinct shaping clusters in reverse logical order while the
+pen advances from the left. It preserves the order of glyphs
+within each cluster, including marks, and keeps a single editing column.
+
+The original strict check uses the actual selected face, compares the middle
+letter across a bold boundary, and checks ZWJ and ZWNJ separately. Its
+result is not evidence of equivalent whole-word shaping, mark placement
+or GPU output. DirectWrite can still apply its own positional substitutions
+to neighboring letters; U+070F stretch glyphs and dotted circles for
+unattached marks also differ between engines.
+
+For a local face with combining marks, positional forms and two-Lamadh
+ligatures, run the additional [mixed-word comparison](../tests/renderer/text_syriac_words.cpp):
+
+```powershell
+./text_cursive_raster_test.exe --syriac-supplement $font --mixed-words
+```
+
+This checks 12 pairs at weights 400 and 700 and scales 1, 1.5 and 2.
+The control for each word contains explicit joining characters. Only
+the additional controls may be discounted when comparing the clusters.
+Both runs must use the requested face and preserve the original byte
+ranges, advances, offsets and visual origins. The check includes real
+ZWJ and ZWNJ inputs, lamadh ligatures and stacked marks. It compares
+shaping and paint metadata; it is not a GPU readback of these words.
+The same option also runs [15 Alaph checks](../tests/renderer/text_syriac_alaph.cpp)
+at each weight and scale. They require five distinct forms in the actual
+face, compare glyph IDs and advances to ordinary control words, and check
+that a following U+0860 is not accidentally joined.
+
+**Windows x64, revision 872.** All 72 pair checks passed with a local
+Serto Antioch Bible 2.00 face. A separate 32 px, scale-1 run used the
+original 619 inputs (576 distinct strings, including the original
+repeats) and the same-file HarfBuzz reference. The font is not shipped
+with the project.
+
+| Measure | Previous | Mixed shaping only | With RTL placement |
+|---|---:|---:|---:|
+| Target glyph at the source byte, each weight | 588/588 | 588/588 | 588/588 |
+| Whole-word glyph ID multiset, each weight | 477/619 | 555/619 | 555/619 |
+| Cluster, ID, advance and origin, regular weight | 327/619 | 393/619 | 408/619 |
+
+The stricter check projects reference glyphs onto the original UTF-8
+clusters and compares positions to 0.0001 logical pixel. It retains
+zero-width controls. It does not test stacking order, ink or synthesized
+bold metrics against a regular face. Of the 211 remaining differences,
+64 first fail cluster or ID matching, 55 differ in total advance and
+92 differ in control-glyph x alone. None of the previously matching
+words regressed.
+
+**Windows x64, revision 874.** The 16 Alaph differences in that same
+619-input set now match. Each weight retains 588/588 target glyphs;
+whole-word glyph multisets improve from 555 to 571/619, and the regular
+weight position check from 408 to 424/619. No previous match was lost.
+The 195 remaining differences are 48 cluster or glyph mismatches, 55
+total advances and 92 control-only x offsets. The 48 include 30 words
+with U+070F and 18 starting with a combining mark. Neither real controls
+nor dotted circles were removed to improve the score.
+
+A separate 794-word Alaph comparison at 32 px, scale 1 checks both
+weights against the same font. The expected Alaph glyph at its UTF-8
+offset matches in 1,143/1,143 occurrences per weight (previously 916).
+Whole-word multisets match in 758/794 words per weight (previously 558).
+The remaining 36 include leading controls followed by unattached marks.
+The two corpora overlap and are not added together.
+
+#### Joining control origins
+
+DirectWrite can represent an independent ZWJ or ZWNJ with the selected
+face's space glyph, zero advance and a horizontal offset of one space.
+For example, the revision 874 regular-weight recording for U+0712 U+0712
+U+200D U+0860 places the control at 27.046875 px instead of the cluster
+pen at 19.078125 px. Checking the origin against the **stored** offset
+alone cannot detect this.
+
+The [cluster check](../src/renderer/text/text_dwrite_joining_win32.cpp)
+requires exactly one control scalar and one zero-advance glyph matching
+the current face's nonzero space ID. Only that placeholder's horizontal
+offset is cleared. This does not drop real controls, remap clusters,
+change mark positions or alter line direction. The
+[mixed-word check](../tests/renderer/text_syriac_words.cpp) also compares
+control origins directly with the pen. A separate [boundary check](../tests/renderer/text_syriac_boundaries.cpp)
+uses leading, trailing and paired ZWNJ around U+0860. It compares the
+default paragraph with explicit LTR and RTL, using the same face's
+isolated letter for the advance and its space for the placeholder ID.
+The control at the logical end must be at the letter width in LTR and
+at zero in RTL. The existing corpus keeps its original direction settings.
+
+**Revision 900, offline analysis only.** Replaying the change against the
+recorded positions accounts for 60 of the 92 control-only discrepancies.
+All 32 remaining inputs start or end with ZWNJ. The original CGPUI call
+defaults to an LTR paragraph while the reference shapes one RTL run.
+Keep the two configurations separate when retesting. All 55 advance
+discrepancies involve U+070F: 53 words differ by one 0.640625 px advance
+and two by twice that amount. This is not a general correction factor.
+The 48 cluster or glyph failures remain separate, including unattached
+marks and abbreviation stretching. These projections do not replace
+the last measured score or demonstrate a pixel change.
+
+#### Dotted circles and abbreviation stretching
+
+**Revision 901, offline controls.** The following comparisons use the
+revision 874 recording at 32 px and the same local font. HarfBuzz 15.0.0
+reproduced every reference row before any settings changed. The reference
+shapes a single RTL run, not a paragraph with resolved bidi levels.
+
+* **18 leading marks.** Setting only `HB_BUFFER_FLAG_BOT` (beginning of
+  text) adds a dotted circle for the 18 strings beginning with U+0732 and
+  changes none of the other 601. Adding `DO_NOT_INSERT_DOTTED_CIRCLE`
+  restores the original rows. With BOT the glyph multisets agree at both
+  weights, but **none** of the 18 regular-weight positions fully agree.
+  For example, in U+0732 U+0860 the recorded circle starts at x = 0,
+  versus 18.96875 px in the single RTL run. Compare direction and text
+  boundaries separately; deleting the circle is not a placement fix.
+* **30 stretch differences.** Disabling only `stch` changes exactly
+  these 30 reference rows. In 19 the recorded glyph multiset agrees
+  with the disabled reference. In the other 11 the recording has two
+  extra zero-advance spaces. At regular weight seven of those 11 also
+  have fewer stretch pieces. Even in the other four, matching the
+  non-space glyph counts does not imply correct placement.
+
+For example, in U+0860 U+070F U+0712 the left cap is assigned to UTF-8
+offset 5 at x = 5.3125 px in the recording and offset 3 at x = −0.078125
+px in the reference. Reordering clusters alone cannot change ownership.
+Seven of the 30 stretch cases also have a total-advance difference.
+They are **not** additional cases in the 55 that first fail the advance
+check. Keep both the original score and the separate controls when
+retesting; these comparisons are not raster or device evidence.
+
+### DirectWrite fallback allocation cost
+
+The [analysis source](../src/renderer/text/text_dwrite_analysis_win32.cpp)
+borrows the UTF-16 paragraph and locale. Only the paragraph itemizer needs
+a writable script and level buffer. Previously every `MapCharacters` item
+also initialized both buffers for the *whole paragraph*, even when the
+item spanned just one character.
+
+The [Windows regression](../tests/renderer/text_dwrite_item_cost_test.cpp)
+shapes repetitions of `Alef ( 1 ) a` without spaces, with Segoe UI and a
+cleared shape cache. It checks both mirrored glyph IDs and original byte
+offsets on every repetition. Release x64, ordinary C++ allocation requests
+on the calling thread, summed over each shape call:
+
+| Repeats | Glyphs | Before (B) | After (B) |
+| ---: | ---: | ---: | ---: |
+| 256 | 1,280 | 13,050,314 | 1,213,898 |
+| 1,024 | 5,120 | 193,925,551 | 4,862,383 |
+
+Quadrupling this input increased requested bytes by 14.86× before and
+4.01× after. The test allows 6× for allocator rounding. This comparison
+includes the direction resolver changes in the same revision. It measures
+neither peak memory nor the DirectWrite DLL's heap. Elapsed times are not
+an acceptance criterion.
 
 ## Layout, caret, hit testing and selection
 
@@ -101,14 +371,97 @@ runs are shaped right-to-left and stored in logical order.
   each shaped cluster's advance to the graphemes it covers. A ligature covering
   several graphemes divides its advance evenly between them; the first owns the
   glyphs.
-- Wrapping keeps the existing grapheme-level greedy breaks and hard breaks;
-  widths are the column advances, so a wrapped line's width is the sum of its
-  shaped advances.
-- `hit_test_text_position` walks grapheme columns with the midpoint rule, so a
-  hit lands on a grapheme boundary, including inside a ligature.
-- Caret x (`text_caret_rect`) and selection rectangles
-  (`paint_text_selection_ranges`) sum the same column advances, across fallback
-  font runs.
+- Wrapping keeps the existing greedy breaks and hard breaks. An indivisible
+  ligature moves to the next line as a unit, even if it is wider than the
+  measure. Its individual graphemes remain valid caret stops.
+- The [line model](../src/ui/text_model_lines.cpp) treats CR, LF and CRLF as
+  hard breaks. Both bytes of a CRLF belong to the preceding line for offset
+  queries; End stops before the CR. Vertical navigation preserves a logical
+  grapheme column, not a byte count or a pixel x position. A shorter line
+  clamps to its end without losing the preferred column. The underlying
+  selection API still accepts byte offsets.
+- `hit_test_text_position` uses the bounds width and pointer y to choose a
+  wrapped line. The two halves of an RTL column map to byte end and byte
+  start, respectively. The overload in [text_visual.hpp](../include/cgpui/renderer/text/text_visual.hpp)
+  also reports the column under the pointer, so a link does not extend
+  halfway into an adjacent letter or lose half its last letter.
+- Caret x (`text_caret_rect`), selections and IME clauses traverse the same
+  visual columns. A logical selection may produce multiple rectangles on
+  one line. Each carries the original logical range clipped to that line.
+
+To reproduce the [cursive glyph comparison](markdown.md#四种连写文字与硬换行)
+on Windows, run `scripts/dev/test.ps1 -Renderer both --profile release -p tests/renderer renderer_text_pixel_test`.
+The [capture helper](../tests/renderer/renderer_text_cursive_capture.cpp)
+checks three tiles per available script at each of three layout scales.
+It requires a native control and at least one distinct pair on the host.
+Check for all 15 `cursive` rows per backend before claiming all five scripts.
+For a strict CPU-side check, run `text_cursive_raster_test --require-all`
+from the built test directory. The tests do not require or emulate a
+physical display transition.
+
+On Windows the optional U+0860 run is separate from those five samples.
+Use the same licensed local font file for the CPU atlas and both captures:
+
+```powershell
+./text_cursive_raster_test.exe --syriac-supplement $font
+if ($LASTEXITCODE) { throw "atlas comparison failed" }
+foreach ($backend in 'dx12','vulkan') {
+    $env:CGPUI_RENDERER = $backend
+    ./renderer_text_pixel_test.exe --syriac-supplement $font
+    if ($LASTEXITCODE) { throw "$backend comparison failed" }
+}
+```
+
+The [pixel comparison](../tests/renderer/renderer_text_cursive_pixels.cpp)
+requires five 96×96 tiles at each scale. The rich and leading-ZWJ tiles
+must match the whole-word medial glyph in every channel. The ZWNJ tile
+must match the isolated glyph. The ZWNJs separate three otherwise joining
+letters. The isolated and medial tiles each need at least 20 ink pixels
+(red > 32); the masks must differ at five or more pixels. A missing face
+or a skipped row fails this mode. Check the actual
+backend, adapter and software flag in each report; even a hardware frame
+readback does not measure physical display output.
+
+### Visual arrows in text inputs
+
+For a laid-out, enabled `TextInputElement` the root and additional dynamic
+windows use the [same visual stops](renderer-planning.md#caret-affinity-and-visual-movement).
+Click or drag to choose the caret side. Left and Right walk screen columns;
+Shift keeps the original byte anchor. At a soft wrap, moving to the other
+line can change only the caret position. At a direction boundary, the same
+x can identify different byte offsets. Without Shift, an existing selection
+collapses to its visual outside edge. A hard line break is crossed as a unit.
+
+`TextModel::set_selection(anchor, head, affinity)` records the head's side,
+not its pixels. The two-argument form resets that choice: the first matching
+line wins at a wrap, and the downstream edge wins inside a line. Edits,
+undo, redo and successful logical navigation do not restore visual sides.
+Preedit has its own display caret. Cancelling an unmodified preedit reveals
+the original choice. Rebuild clients and the library together after the
+`TextModel` definition changes.
+
+No arrow binding is required. The default action consumes the key even
+at the outer edge. An explicit matching text-edit binding uses the same
+movement but preserves raw event forwarding. Root action chords and sequence
+prefixes take priority. Modified shortcuts (Ctrl, Alt, Super), custom edits,
+unlaid-out or mismatched bindings do not borrow a visual layout. A standalone
+model, word and vertical commands still use logical order. Static views
+continue to handle their own events.
+
+Use the event's `WindowRuntimeContext` to bind a model, inspect IME
+geometry or edit the clipboard selection in an additional window. Numeric
+element IDs are local to the window. The clipboard service is shared;
+its source and destination fields are not. A synchronous service callback
+that changes focus, model, selection or revision invalidates the pending
+paste or deletion. An external clipboard write cannot be rolled back.
+Explicit model bindings are borrowed: unbind before destroying the model.
+
+See the [root](../tests/ui/text_input_visual_test.cpp),
+[key precedence](../tests/ui/text_input_key_priority_test.cpp),
+[additional window](../tests/ui/text_input_window_visual_test.cpp) and
+[model history](../tests/ui/text_model_affinity_test.cpp) tests. They use
+simulated events and deterministic measurements, not a hardware keyboard,
+native input method or physical monitor transition.
 
 ## Caching
 
@@ -133,14 +486,19 @@ runs are shaped right-to-left and stored in logical order.
 `text_glyph_paint_metadata` gives native glyphs their face identity
 (`GlyphAtlasKey::font_face_path`, `font_face_index`, `synthetic_bold`,
 `synthetic_oblique`) and `TextGlyphPaint::device_baseline`, the line baseline
-below the glyph's device origin. The Vulkan quad builder
-(`src/renderer/vulkan/vulkan_text_glyph_placement.cpp`) then:
+below the glyph's device origin. The [shared placement code](../src/renderer/renderer_text_glyph_placement.cpp)
+used by the [DX12 / Vulkan quad builder](../src/renderer/planning/glyph_geometry.cpp)
+and [Metal encoder](../src/renderer/metal/metal_text.mm) then:
 
 1. clears the cluster text, glyph index and byte range from the atlas key, so
    the key is glyph id + face + font size + DPI scale + subpixel bucket;
 2. snaps the pen to a whole device pixel and stores the remainder as one of
    four quarter-pixel buckets (`GlyphAtlasKey::subpixel_x`);
 3. snaps the baseline to a whole device row.
+
+[Rich-text foregrounds](renderer-planning.md#rich-text-foregrounds) use the
+original cluster offsets, not the normalized cache key. Coloring grayscale
+coverage per glyph is not color-emoji rasterization.
 
 `rasterize_text_glyph` dispatches `directwrite` glyphs to
 `src/renderer/text/text_glyph_id_raster_win32.cpp` and `harfbuzz` glyphs on Linux to
@@ -171,9 +529,15 @@ which module calls which native API.
   records them, but the atlas holds grayscale coverage only, so on Windows they
   are expected to draw as monochrome outlines (not visually verified). FreeType renders only outline glyphs
   (`FT_LOAD_NO_BITMAP`), so bitmap-only color fonts produce empty ink on Linux.
-- Bidirectional text is shaped per bidi run with the correct direction, but
-  lines are not visually reordered: right-to-left runs are painted in logical
-  order, as before this change.
+- The common layout resolves explicit embeddings, overrides and isolates
+  as well as paired brackets. The Unicode scalar tests stop at L2, not
+  full UAX #9. Glyph mirroring depends on the native font and backend.
+  The default paragraph direction
+  remains LTR. Standalone TextModel movement remains logical. The
+  [routed field](#visual-arrows-in-text-inputs) and the
+  [Markdown workspace](markdown.md#双亲和光标与视觉左右键) use
+  [visual movement](renderer-planning.md#caret-affinity-and-visual-movement)
+  in ordinary rows and cells.
 - Line breaks are still grapheme-level greedy breaks, not UAX #14 word breaks.
 - Tab stops are measured from the start of the shaped string, not from the
   wrapped line start.
@@ -181,8 +545,8 @@ which module calls which native API.
   DirectWrite uses the face's default instance.
 - Rasterization takes the FreeType lock for every glyph on Linux; glyphs are
   cached in the atlas, so this is per new glyph, not per frame.
-- macOS: Core Text itemizes and resolves fallback fonts itself, so script
-  runs are not split separately; glyphs come back from its runs (visual
+- macOS: Core Text resolves scripts and fallback fonts within each
+  [directional item](#core-text-directional-items); glyphs come back from its runs (visual
   order) and are put back in logical order by cluster. Face identity is
   in-process: `face_index` carries a registry slot in its upper 16 bits
   (`src/renderer/text/text_coretext_fonts_macos.cpp`), because the variable system

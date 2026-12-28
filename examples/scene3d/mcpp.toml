@@ -1,0 +1,34 @@
+[package]
+namespace = "cgpui"
+name = "example-scene3d"
+version = "0.1.0"
+
+[dependencies]
+cgpui.scene3d = { path = "../../packages/scene3d" }
+cgpui.core = { path = "../../packages/core" }
+cgpui.platform = { path = "../../packages/platform" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.platform-win32 = { path = "../../packages/platform-win32" }
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.platform-linux-wayland = { path = "../../packages/platform-linux-wayland" }
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.platform-macos = { path = "../../packages/platform-macos" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build]
+sources = ["scene.cpp", "mesh.cpp", "paint.cpp"]
+
+[targets.cgpui_scene3d_lab]
+kind = "lib"
+
+[targets.lab_scene3d]
+kind = "bin"
+main = "main.cpp"

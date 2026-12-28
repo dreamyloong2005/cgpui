@@ -29,6 +29,7 @@ std::unique_ptr<Element> ElementBuilder::build() && {
     element->set_gap(style_state_.base.gap);
     element->set_align_items(style_state_.base.align_items);
     element->set_justify_content(style_state_.base.justify_content);
+    if (flex_) element->set_css_style(*flex_);
     element->set_box_style(style_state_.base);
     for (auto& child : children_) {
       element->append_child(std::move(child));
@@ -36,8 +37,13 @@ std::unique_ptr<Element> ElementBuilder::build() && {
     return finish(std::move(element));
   }
 
-  auto element =
-      std::make_unique<StyledElement>(style_state_, std::move(children_));
+  std::unique_ptr<StyledElement> element;
+  if (kind_ == Kind::grid) {
+    element = std::make_unique<GridElement>(
+        std::move(*grid_), style_state_, std::move(children_));
+  } else {
+    element = std::make_unique<StyledElement>(style_state_, std::move(children_));
+  }
   element->set_style_classes(style_classes_);
   element->set_inline_style(inline_style_);
   return finish(std::move(element));

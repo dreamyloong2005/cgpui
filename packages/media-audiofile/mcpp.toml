@@ -1,0 +1,23 @@
+[package]
+namespace = "cgpui"
+name = "media-audiofile"
+version = "0.1.0"
+
+[targets.cgpui_media_audiofile]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+
+[build]
+include_dirs = ["../../include"]
+sources = []
+
+[target.'cfg(os = "macos")'.build]
+sources = ["../../src/media/audiofile/*.cpp"]
+
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../../tools/mcpp/empty_library.cpp"]
+
+[target.'cfg(os = "macos")'.runtime]
+frameworks = ["AudioToolbox", "CoreFoundation"]

@@ -1,0 +1,10 @@
+[package]
+namespace = "cgpui"
+name = "tests-viewport"
+version = "0.1.0"
+
+[dependencies]
+cgpui.viewport = { path = "../../packages/viewport" }
+
+[test]
+discover = ["axis_test.cpp"]

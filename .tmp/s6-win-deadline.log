@@ -1,0 +1,11 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.renderer-vulkan  ran 0.03s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling tests-renderer v0.1.0 (tests/renderer)
+   Compiling renderer_frame_wait_contract_test (test)
+     Running bin/renderer_frame_wait_contract_test
+renderer_frame_wait_contract_test ... ok (0.07s)
+
+ test result ok. 1 passed; 0 failed; finished in 17.06s (plan 7.95s · build 9.04s · run 0.07s)

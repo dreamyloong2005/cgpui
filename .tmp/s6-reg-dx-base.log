@@ -1,0 +1,27 @@
+surface=win32 requested=dx12 actual=3 adapter=Intel(R) Graphics software=0 fallback=
+external.rejected reason=cold-cache
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=37 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.rejected reason=foreign
+external.rejected reason=alias
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=37 visible=1 scale=2 pixels=3216 max_linear_byte_error=0
+external.reference frame=37 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.signal delayed=3 imports=1 uploads=1
+external.reference frame=0 visible=0 scale=2 pixels=3216 max_linear_byte_error=0
+external.reference frame=58 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.rejected reason=extent
+external.rejected reason=format
+external.rejected reason=sync
+external.rejected reason=lease
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=66 visible=1 scale=2 pixels=4752 max_linear_byte_error=0
+external.uncaptured frames=12 live=1
+external.reference frame=90 visible=1 scale=1 pixels=1296 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=1 pixels=1296 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.exit live=0
+external.retirement created=22 retired=22 recorded=18 errors=0
+scene3d.external: Dock, publication, rejection and retirement passed

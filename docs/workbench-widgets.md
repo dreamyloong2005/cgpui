@@ -34,6 +34,22 @@ node's offset from its parent node and the element layer places it back
 bounds are absolute). `ElementTree::hit_test_root` routes the hit: tree
 children before parents, higher z order first, later siblings first.
 
+When a layout change renumbers stable nodes, wrap the **same mounted
+widget's** append calls in `builder.preserve_focus([&] { ... });`. For
+example, maximizing a Dock pane removes other tab strips ahead of a date
+field. The [focus helper](../src/ui/workbench/widget_focus.cpp) matches the
+previous focus against the retained `id_out` slots in just this callback.
+`install` uses the matching slot's **new** ID. An explicit request inside the
+callback wins. Missing, ambiguous, unstable, disabled or non-focusable
+matches leave the host's fallback unchanged. Request a fallback (e.g.
+the Dock tab strip) before the callback if the field may disappear.
+
+Only append nodes in the callback; call `install` once afterwards. Keep
+the output slots alive through installation, one per control. Do not
+reuse slots from a different window, a detached widget or an older
+mount. This is for a continuous mount, not identity across windows or
+pointer capture transfer. See the [two-window test](../tests/ui/widget_focus_rebind_test.cpp).
+
 Widget nodes never consume events, so every event reaches the view. The app
 forwards in this order: popover menu (modal while open), tooltip, its own
 title-bar controls, splitter, tabs, tree. See `examples/workbench/main.cpp`.

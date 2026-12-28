@@ -1,4 +1,5 @@
 #include "text_dwrite_win32_internal.hpp"
+#include "text_bidi_shaping_internal.hpp"
 
 #include <algorithm>
 
@@ -10,18 +11,21 @@ class Analysis final : public IDWriteTextAnalysisSource,
                        public IDWriteTextAnalysisSink {
  public:
   Analysis(const std::wstring& text, const std::wstring& locale, bool rtl)
-      : text_(text), locale_(locale), rtl_(rtl),
-        scripts_(text.size()), levels_(text.size(), rtl ? 1U : 0U) {}
+      : text_(text), locale_(locale), rtl_(rtl) {}
+
+  // Only itemization writes a sink. MapCharacters just borrows the text.
+  void prepare_sink() {
+    scripts_.resize(text_.size());
+    levels_.resize(text_.size(), rtl_ ? 1U : 0U);
+  }
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** result) override {
     if (result == nullptr) return E_POINTER;
     *result = nullptr;
-    if (iid == __uuidof(IDWriteTextAnalysisSource)) {
+    if (iid == __uuidof(IDWriteTextAnalysisSource) || iid == __uuidof(IUnknown)) {
       *result = static_cast<IDWriteTextAnalysisSource*>(this);
     } else if (iid == __uuidof(IDWriteTextAnalysisSink)) {
       *result = static_cast<IDWriteTextAnalysisSink*>(this);
-    } else if (iid == __uuidof(IUnknown)) {
-      *result = static_cast<IDWriteTextAnalysisSource*>(this);
     } else {
       return E_NOINTERFACE;
     }
@@ -68,8 +72,9 @@ class Analysis final : public IDWriteTextAnalysisSource,
     }
     return S_OK;
   }
-  HRESULT STDMETHODCALLTYPE SetLineBreakpoints(
-      UINT32, UINT32, DWRITE_LINE_BREAKPOINT const*) override { return S_OK; }
+  HRESULT STDMETHODCALLTYPE SetLineBreakpoints(UINT32, UINT32, DWRITE_LINE_BREAKPOINT const*) override {
+    return S_OK;
+  }
   HRESULT STDMETHODCALLTYPE SetBidiLevel(
       UINT32 position, UINT32 length, UINT8, UINT8 resolved) override {
     for (UINT32 index = position; index < position + length && index < levels_.size(); ++index) {
@@ -82,7 +87,7 @@ class Analysis final : public IDWriteTextAnalysisSource,
 
   [[nodiscard]] std::vector<DWriteItem> items() const {
     std::vector<DWriteItem> result;
-    for (std::size_t index = 0; index < text_.size(); ++index) {
+    for (std::size_t index = 0; index < scripts_.size(); ++index) {
       const bool same = !result.empty() &&
           result.back().script.script == scripts_[index].script &&
           result.back().script.shapes == scripts_[index].shapes &&
@@ -112,9 +117,7 @@ class Analysis final : public IDWriteTextAnalysisSource,
 ComPtr<IDWriteFontFallback> build_fallback(bool prefer_simplified_chinese) {
   IDWriteFactory2* factory = dwrite_factory();
   ComPtr<IDWriteFontFallback> system;
-  if (factory == nullptr || FAILED(factory->GetSystemFontFallback(system.GetAddressOf()))) {
-    return {};
-  }
+  if (factory == nullptr || FAILED(factory->GetSystemFontFallback(system.GetAddressOf()))) return {};
   ComPtr<IDWriteFontFallbackBuilder> builder;
   ComPtr<IDWriteFontFallback> fallback;
   if (!prefer_simplified_chinese ||
@@ -145,17 +148,33 @@ IDWriteFontFallback* font_fallback(const std::wstring& locale) {
 } // namespace
 
 std::vector<DWriteItem> dwrite_itemize(
-    const std::wstring& text,
+    const DWriteUtf16Text& input,
     const std::wstring& locale,
-    bool right_to_left) {
-  Analysis analysis(text, locale, right_to_left);
+    const TextShapingRequest& request) {
+  const auto& text = input.text;
+  Analysis analysis(text, locale, request.direction == TextShapingDirection::right_to_left);
+  analysis.prepare_sink();
   IDWriteFactory2* factory = dwrite_factory();
   ComPtr<IDWriteTextAnalyzer> analyzer;
   if (factory != nullptr && !text.empty() &&
       SUCCEEDED(factory->CreateTextAnalyzer(analyzer.GetAddressOf()))) {
     const auto length = static_cast<UINT32>(text.size());
     (void)analyzer->AnalyzeScript(&analysis, 0, length, &analysis);
-    (void)analyzer->AnalyzeBidi(&analysis, 0, length, &analysis);
+    if (request.fixed_direction) return analysis.items();
+    const auto spans = detail::bidi_shape_spans({request.text, request.direction});
+    if (spans.empty()) {
+      (void)analyzer->AnalyzeBidi(&analysis, 0, length, &analysis);
+    } else {
+      // DirectWrite can disagree on brackets around numbers. Pass our
+      // parity, not substituted characters: GetGlyphs handles mirroring.
+      UINT32 start = 0;
+      for (const auto& span : spans) {
+        auto end = start;
+        while (end < length && input.utf8_offsets[end] < span.byte_end) ++end;
+        analysis.SetBidiLevel(start, end - start, 0, span.direction == TextShapingDirection::right_to_left);
+        start = end;
+      }
+    }
   }
   return analysis.items();
 }
@@ -164,14 +183,12 @@ std::vector<DWriteFallbackSegment> dwrite_map_fallback(
     const std::wstring& text,
     const std::wstring& locale,
     const DWriteItem& item,
+    IDWriteFontCollection& collection,
     const std::wstring& family,
     IDWriteFont* base_font) {
   std::vector<DWriteFallbackSegment> segments;
-  IDWriteFactory2* factory = dwrite_factory();
   IDWriteFontFallback* fallback = font_fallback(locale);
-  ComPtr<IDWriteFontCollection> collection;
-  if (factory == nullptr || fallback == nullptr ||
-      FAILED(factory->GetSystemFontCollection(collection.GetAddressOf()))) {
+  if (fallback == nullptr) {
     segments.push_back({item.start, item.length, base_font, 1.0F});
     return segments;
   }
@@ -183,7 +200,7 @@ std::vector<DWriteFallbackSegment> dwrite_map_fallback(
     ComPtr<IDWriteFont> font;
     FLOAT scale = 1.0F;
     const HRESULT result = fallback->MapCharacters(
-        &source, position, end - position, collection.Get(), family.c_str(),
+        &source, position, end - position, &collection, family.c_str(),
         base_font->GetWeight(), base_font->GetStyle(), base_font->GetStretch(),
         &mapped, font.GetAddressOf(), &scale);
     if (FAILED(result) || mapped == 0) {

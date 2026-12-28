@@ -5,45 +5,48 @@
 # MCPP_HOME and the static CRT); see docs/getting-started.md.
 [workspace]
 members = [
-    "third_party/plutovg",
-    "third_party/lunasvg",
-    "packages/core",
-    "packages/platform",
-    "packages/platform-fallback",
-    "packages/platform-win32",
-    "packages/platform-linux-atspi",
-    "packages/platform-linux-x11",
-    "packages/platform-linux-wayland",
+    "third_party/plutovg", "third_party/lunasvg",
+    "packages/core", "packages/platform", "packages/platform-fallback", "packages/platform-win32",
+    "packages/platform-linux-atspi", "packages/platform-linux-x11", "packages/platform-linux-wayland",
     "packages/platform-macos",
-    "packages/renderer",
-    "packages/renderer-fallback",
-    "packages/renderer-win32-composition",
-    "packages/renderer-vulkan",
-    "packages/renderer-metal",
-    "packages/renderer-dx12",
-    "packages/renderer-windows",
-    "packages/ui",
-    "packages/app",
-    "examples/hello_window",
-    "examples/backdrop_blur",
-    "examples/client_title_bar",
-    "examples/workbench",
-    "examples/api_parity",
-    "tests/architecture",
-    "tests/header_cleanliness",
-    "tests/core",
-    "tests/ui",
-    "tests/platform",
-    "tests/renderer",
-    "tests/renderer-neutral",
-    "tests/renderer-dx12",
-    "tests/api_parity",
-    "tests/async",
-    "tests/animation",
-    "tests/assets",
-    "tests/performance",
-    "tests/renderer-steady-state",
-    "tests/stress",
+    "packages/renderer", "packages/scene-pass", "packages/image-filter", "packages/mesh-pass", "packages/compute",
+    "packages/render-graph", "packages/native-pass", "packages/native-dx12", "packages/native-vulkan",
+    "packages/native-metal",
+    "packages/external-vulkan", "packages/external-dx12", "packages/external-metal",
+    "packages/renderer-fallback", "packages/renderer-win32-composition",
+    "packages/renderer-vulkan", "packages/renderer-metal",
+    "packages/renderer-dx12", "packages/renderer-windows",
+    "packages/ui", "packages/ui-testing", "packages/devtools",
+    "packages/dock", "packages/viewport", "packages/data_grid", "packages/dates", "packages/charts",
+    "packages/app", "packages/markdown",
+    "packages/raster", "packages/resources", "packages/maps", "packages/maps-archive", "packages/maps-vector",
+    "packages/maps-http",
+    "packages/pdf", "packages/pdfium", "packages/media", "packages/media-win32",
+    "packages/media-avi", "packages/media-mjpeg", "packages/media-sndfile", "packages/media-pulse", "packages/media-pulse-devices",
+    "packages/media-audiofile", "packages/media-coreaudio", "packages/media-coreaudio-devices",
+    "packages/media-byte-range", "packages/media-range", "packages/media-range-avi", "packages/media-range-mjpeg",
+    "packages/media-http-range", "packages/media-http-wave", "packages/media-http-avi", "packages/media-http-mjpeg",
+    "packages/media-xaudio", "packages/media-player", "packages/scene3d", "packages/scene-gltf",
+    "examples/hello_window", "examples/component_lab", "examples/inspector", "examples/inspection", "examples/progress_logic",
+    "examples/dock", "examples/data_grid", "examples/dates", "examples/ledger_workbench", "examples/charts",
+    "examples/mobile_demo", "examples/markdown", "examples/maps_scene", "examples/maps", "examples/maps_vector",
+    "examples/pdf", "examples/media",
+    "examples/backdrop_blur", "examples/scene3d", "examples/scene_gltf", "examples/studio",
+    "examples/client_title_bar", "examples/workbench", "examples/api_parity",
+    "tests/architecture", "tests/header_cleanliness", "tests/core",
+    "tests/ui", "tests/ui-testing", "tests/devtools", "tests/replacement", "tests/physical_progress",
+    "tests/dock", "tests/viewport", "tests/data_grid", "tests/dates", "tests/ledger_workbench", "tests/charts",
+    "tests/platform", "tests/markdown", "tests/resources", "tests/maps", "tests/maps_archive", "tests/maps_vector",
+    "tests/maps_http", "tests/pdf", "tests/media", "tests/media_mjpeg", "tests/media_player", "tests/media_render",
+    "tests/media_range", "tests/media_range_avi", "tests/media_range_mjpeg", "tests/media_images",
+    "tests/media_http", "tests/media_http_avi", "tests/media_http_mjpeg",
+    "tests/scene3d", "tests/filters", "tests/meshes", "tests/compute", "tests/studio",
+    "tests/render_graph", "tests/native_pass", "tests/native_metal", "tests/external_image", "tests/external_metal",
+    "tests/renderer", "tests/renderer-neutral", "tests/renderer-dx12", "tests/api_parity", "tests/async", "tests/animation",
+    "tests/assets", "tests/performance", "tests/performance/svg_windows",
+    "tests/performance/static_theme", "tests/performance/paint_stream",
+    "tests/performance/paint_stream_windows",
+    "tests/renderer-steady-state", "tests/stress",
 ]
 
 [workspace.package]
@@ -66,9 +69,26 @@ macos = { path = "tools/macos-clang", family = "llvm", tools = { ld = "/usr/bin/
 # scripts/ci/sdk-package.py builds the Windows SDK with the dynamic CRT (/MD).
 [workspace.build]
 cxx_runtime = "self-contained"
+ios_deployment_target = "18.0"
 
 [workspace.target.'cfg(os = "windows")'.build]
 cxxflags = ["/Zc:__cplusplus"]
+
+# Mobile link probe only. Keep the host compiler for build.mcpp and use the
+# NDK for Android objects. API 24 is a trial floor, not a support guarantee.
+[workspace.target.aarch64-linux-android]
+toolchain = "android-ndk@30.0.16248370"
+min_api_level = 24
+
+[workspace.target.x86_64-linux-android]
+toolchain = "android-ndk@30.0.16248370"
+min_api_level = 24
+
+# Probe baseline only; do not inherit the desktop Apple compiler or SDK.
+[workspace.target.aarch64-ios]
+toolchain = "llvm@23.1.3"
+[workspace.target.aarch64-ios-sim]
+toolchain = "llvm@23.1.3"
 
 # The Cocoa and Metal sources (including their .mm tests) use ARC.
 [workspace.target.'cfg(os = "macos")'.build]

@@ -52,13 +52,13 @@ class Win32Application final : public Win32SystemApplication {
       if (native_menu_state_.translate_accelerator(message)) continue;
       TranslateMessage(&message);
       DispatchMessageW(&message);
+      if (running_ && message.message == WM_PAINT) windows_.paint_pending_peer(message.hwnd);
     }
     running_thread_id_ = 0; timer_wakeup_.set_thread_id(0);
     return 0;
   }
 
   void request_wakeup() override { timer_wakeup_.request_now(); }
-
   PlatformMenuInstallationResult install_native_menu(
       NativeMenuModel menu) override {
     Win32NativeMenuInstallationGuard installation(windows_, !menu.items.empty());
@@ -83,7 +83,7 @@ class Win32Application final : public Win32SystemApplication {
 
   void request_wakeup_after(std::uint64_t delay_ms) override { timer_wakeup_.request(delay_ms); }
 
-  void cancel_wakeup_after() override { timer_wakeup_.cancel(); }
+  void cancel_wakeup_after() override { timer_wakeup_.cancel_delayed(); }
 
   NativeMessageDialogResult show_native_message_dialog(
       NativeMessageDialogOptions options) override {

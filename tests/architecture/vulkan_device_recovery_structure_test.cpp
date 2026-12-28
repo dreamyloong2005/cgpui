@@ -16,7 +16,7 @@ bool has(const std::string& value, const char* token) { return value.find(token)
 void require(bool condition, const char* reason) { if (!condition) throw std::runtime_error(reason); }
 void cap(const std::string& path, unsigned lines) {
   const auto value = read(path);
-  require(std::count(value.begin(), value.end(), '\n') <= lines, "Vulkan recovery owner exceeds its focused cap");
+  if (std::count(value.begin(), value.end(), '\n') > lines) throw std::runtime_error("oversized owner: " + path);
 }
 }
 int main() {
@@ -25,7 +25,8 @@ int main() {
     const auto lifetime = read("src/renderer/vulkan/vulkan_device_resources.cpp");
     const auto state = read("src/renderer/vulkan/vulkan_state.cpp");
     require(has(recovery, "failure != VK_ERROR_DEVICE_LOST") &&
-        recovery.find("failure != VK_ERROR_DEVICE_LOST") < recovery.find("destroy_device_resources(false)") &&
+        recovery.find("failure != VK_ERROR_DEVICE_LOST") < recovery.find("destroy_device_resources(") &&
+        has(recovery, "destroy_device_resources(site != LossSite::idle_wait)") &&
         has(recovery, "device_recovery_terminal_") && has(recovery, "device_recovery_error_") &&
         has(recovery, "frame_retry_required") && has(recovery, "++device_generation_"),
         "confirmed typed loss alone authorizes rebuild; unsuccessful rebuild stays terminal");
@@ -33,6 +34,12 @@ int main() {
         !has(lifetime, "vkDestroyInstance") && !has(lifetime, "vkDestroySurfaceKHR") &&
         has(state, "destroy_device_resources(true)") && has(state, "create_device_resources()"),
         "device lifecycle is a focused shared owner, preserving instance and surface through recovery");
+    const auto present = read("src/renderer/vulkan/vulkan_presentation.cpp");
+    require(lifetime.find("vulkan_retirement_error(") < lifetime.find("destroy_swapchain();") &&
+        state.find("destroy_device_resources(true)") < state.find("delete state;") && has(state, "delete state;") &&
+        has(recovery, "native_.revoke_device();") && !has(present, "native_.commit();") &&
+        present.find("native_.pin_in_flight();") < present.find("Vulkan frame submission lost device"),
+        "gate final deletion on idle and pin potentially submitted commands before loss recovery");
     require(has(lifetime, "glyph_atlas_plan_state_ = {}") &&
         has(lifetime, "pending_glyph_atlas_plan_state_ = {}") &&
         !has(lifetime, "glyph_cache_ =") && !has(lifetime, "retained_image_uploads_.clear"),
@@ -63,7 +70,7 @@ int main() {
         has(operations, "VulkanLossSite::acquire"), "all native result sites retain explicit fault coverage");
     const auto registration = read("tests/renderer/mcpp.toml");
     for (const auto* name : {"sites", "content", "failure", "nonloss", "popup", "retention", "accounting", "restore_policy",
-                           "limits", "alpha", "acquire_sync", "eviction_failure"}) {
+                           "limits", "alpha", "acquire_sync", "create_outputs", "eviction_failure", "idle", "retirement"}) {
       const auto file = std::string("vulkan_device_recovery_") + name + "_test.cpp";
       require(registration.find(file) != std::string::npos, "native recovery regression is not registered");
       cap("tests/renderer/" + file, 100);

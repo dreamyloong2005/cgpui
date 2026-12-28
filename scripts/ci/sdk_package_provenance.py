@@ -1,6 +1,6 @@
 """Toolchain and dependency provenance for the SDK manifest
-(docs/sdk-packaging.md): compiler, CRT, mcpp, Vulkan SDK, Linux system
-packages and the vendored third_party/ trees as committed at HEAD."""
+(docs/sdk-packaging.md): compiler, CRT, mcpp, Vulkan SDK and the vendored
+third_party/ trees as committed at HEAD."""
 
 from __future__ import annotations
 
@@ -10,11 +10,6 @@ import re
 import subprocess
 import tomllib
 from pathlib import Path
-
-LINUX_SYSTEM_PACKAGES = (
-    "harfbuzz", "freetype2", "fontconfig", "wayland", "libxkbcommon",
-    "dbus", "vulkan-icd-loader", "libxml2",
-)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -56,15 +51,37 @@ def compiler_info(build_dir: Path, platform: str) -> dict:
 
 
 def msvc_runtime(build_dir: Path, library: Path) -> str:
-    """The CRT a static library was compiled for, from its directives."""
+    """Require one default C runtime and agreement with any C++ directives."""
     link = str(Path(compiler_path(build_dir)).with_name("link.exe"))
-    directives = run_text([link, "/dump", "/directives", str(library)]).upper()
-    debug = "MSVCRTD" in directives or "LIBCMTD" in directives
-    if "MSVCRT" in directives:
-        return "MDd" if debug else "MD"
-    if "LIBCMT" in directives:
-        return "MTd" if debug else "MT"
-    return "unknown"
+    result = subprocess.run([link, "/dump", "/directives", str(library)],
+                            text=True, capture_output=True, errors="replace")
+    if result.returncode:
+        raise SystemExit(f"cannot read CRT directives for {library.name} (exit {result.returncode})")
+
+    crt = {"MSVCRT": "MD", "MSVCRTD": "MDd", "LIBCMT": "MT", "LIBCMTD": "MTd"}
+    cpp = {"MSVCPRT": "MD", "MSVCPRTD": "MDd", "LIBCPMT": "MT", "LIBCPMTD": "MTd"}
+    markers = {"MD_DYNAMICRELEASE": "MD", "MDD_DYNAMICDEBUG": "MDd",
+               "MT_STATICRELEASE": "MT", "MTD_STATICDEBUG": "MTd"}
+    defaults, requirements = set(), set()
+    for line in result.stdout.upper().splitlines():
+        words = line.split()
+        if not all(word.startswith(("/", "-")) for word in words):
+            continue  # Dump headers, filenames and diagnostics are not directives.
+        for word in words:
+            option, _, value = word[1:].partition(":")
+            if len(value) >= 2 and value[0] == value[-1] == '"':
+                value = value[1:-1]
+            if option == "DEFAULTLIB":
+                name = value.removesuffix(".LIB")
+                if name in crt:
+                    defaults.add(crt[name])
+                elif name in cpp:
+                    requirements.add(cpp[name])
+            elif option == "FAILIFMISMATCH" and value.startswith("RUNTIMELIBRARY="):
+                requirements.add(markers.get(value.partition("=")[2], "unknown"))
+    if len(defaults) != 1 or not requirements <= defaults:
+        return "unknown"
+    return defaults.pop()
 
 
 def vulkan_sdk_version(dirs: list[str]) -> str | None:
@@ -73,14 +90,6 @@ def vulkan_sdk_version(dirs: list[str]) -> str | None:
         if match:
             return match.group(1)
     return None
-
-
-def pacman_versions() -> dict[str, str]:
-    versions = {}
-    for package in LINUX_SYSTEM_PACKAGES:
-        output = run_text(["pacman", "-Q", package]).split()
-        versions[package] = output[1] if len(output) == 2 else "not installed"
-    return versions
 
 
 def tree_sha256(repo: Path, directory: str) -> str:

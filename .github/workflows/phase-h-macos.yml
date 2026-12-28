@@ -19,8 +19,27 @@ jobs:
       - uses: ./.github/actions/setup-mcpp
       - name: Check the Apple clang module driver
         run: python3 -B tests/ci/macos_clang_toolchain_test.py
+      - name: Check media and Metal gates with synthetic fixtures
+        run: |
+          python3 -B tests/ci/media_macos_fixture_test.py
+          python3 -B tests/ci/media_macho_fixture_test.py
+          python3 -B tests/ci/media_darwin_edges_test.py
+          python3 -B tests/ci/media_macos_release_test.py
+          python3 -B tests/ci/media_range_smoke_fixture_test.py
+          python3 -B tests/ci/media_range_driver_fixture_test.py
+          python3 -B tests/ci/media_http_isolation_fixture_test.py
+          python3 -B tests/ci/media_range_imports_fixture_test.py
+          python3 -B -m unittest discover -s tests/ci -p "media_*_loopback_test.py" -v
+          python3 -B tests/ci/metal_release_fixture_test.py
+          python3 -B tests/ci/metal_envelope_fixture_test.py
+          python3 -B tests/ci/metal_build_fixture_test.py
       - name: Run complete macOS Debug verification
         run: bash ./scripts/ci/macos-debug.sh
+      - name: Verify local media fixtures without opening playback
+        run: python3 -B scripts/ci/media_macos.py --profile dev
+      - name: Check indexed video and audio over private macOS curl loopback
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -B scripts/ci/media_range_smoke.py --profile dev --loopback --audit-imports --mjpeg
 
   macos-examples-smoke:
     runs-on: macos-26
@@ -29,3 +48,20 @@ jobs:
       - uses: ./.github/actions/setup-mcpp
       - name: Build and run macOS examples and smoke tests
         run: bash ./scripts/ci/macos-example-smoke.sh
+
+  macos-media-release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-mcpp
+      - name: Check C8 Release objects and direct imports without running the apps
+        run: |
+          python3 -B scripts/ci/media_macos_release.py > "$RUNNER_TEMP/media-release.json"
+          python3 - "$RUNNER_TEMP/media-release.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf8') as stream:
+              report = json.load(stream)
+          print(report['triple'], report['mcpp'], report['fingerprint'], report['links']['build_sha256'])
+          print(json.dumps(report['programs'], sort_keys=True, indent=2))
+          PY

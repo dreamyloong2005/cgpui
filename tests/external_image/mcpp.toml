@@ -1,0 +1,56 @@
+[package]
+namespace = "cgpui"
+name = "tests-external-image"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.dock = { path = "../../packages/dock" }
+cgpui.external-vulkan = { path = "../../packages/external-vulkan" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+cgpui.external-dx12 = { path = "../../packages/external-dx12" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[build]
+sources = ["provider.cpp", "provider_vulkan.cpp", "provider_vulkan_resources.cpp", "dock_scene.cpp",
+           "queue_probe.cpp", "queue_cycle.cpp", "queue_channel.cpp", "queue_vulkan.cpp", "queue_vulkan_resources.cpp",
+           "pressure_cycle.cpp", "pressure_run.cpp", "pressure_retention.cpp",
+           "../scene3d/process_sample.cpp", "../scene3d/video_memory.cpp", "../scene3d/heap_probe.cpp",
+           "probe_frame.cpp", "sequence.cpp", "../support/frame_wait_test_support.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+include_dirs = ["../../src/renderer/vulkan"]
+ldflags = ["dxgi.lib"]
+sources = ["provider_dx12.cpp", "queue_dx12.cpp", "queue_dx12_selection.cpp", "recovery.cpp", "../support/frame_wait_win32_test_support.cpp",
+           "queue_vulkan_hooks.cpp", "queue_dx12_recovery.cpp",
+           "../support/win32_desktop_test_support.cpp",
+           "../renderer/vulkan_device_recovery_hooks_test_support.cpp",
+           "../renderer/vulkan_device_recovery_lifetime_test_support.cpp",
+           "../renderer/vulkan_device_recovery_operations_test_support.cpp"]
+
+[targets.cgpui_external_image_support]
+kind = "lib"
+
+[targets.lab_external_image]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_external_pressure]
+kind = "bin"
+main = "pressure_main.cpp"
+
+[test]
+discover = ["external_contract_test.cpp", "external_cache_test.cpp", "dock_scene_test.cpp",
+            "queue_contract_test.cpp", "queue_waits_test.cpp"]

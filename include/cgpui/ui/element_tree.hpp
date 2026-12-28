@@ -51,6 +51,8 @@ class ElementTree {
   [[nodiscard]] const T* find_as(ElementId id) const;
 
   [[nodiscard]] std::optional<ElementId> parent(ElementId id) const;
+  // Explicitly appended nodes only. Preorder and accessibility traversals
+  // additionally visit CSS Flex-owned items, in source order.
   [[nodiscard]] std::span<const ElementId> children(ElementId id) const;
   [[nodiscard]] LayoutOutput layout_root(LayoutInput input) const;
   [[nodiscard]] ElementId hit_test_root(Point point) const;
@@ -61,6 +63,9 @@ class ElementTree {
   void paint(PaintList& paint_list) const;
 
  private:
+  friend class KeyedWidgetTree;
+  ElementId append_known_child(ElementId parent, ElementId id, std::unique_ptr<Element> element);
+
   struct Node {
     std::unique_ptr<Element> element;
     ElementId id;
@@ -69,7 +74,17 @@ class ElementTree {
     std::unordered_map<std::type_index, std::any> states;
   };
 
-  [[nodiscard]] ElementId allocate_id();
+  struct FlexRoute {
+    ElementId parent;
+    std::size_t index;
+    std::optional<ElementKey> key;
+  };
+  using FlexRoutes = std::unordered_map<std::uint64_t, FlexRoute>;
+  void refresh_flex_routes() const;
+  void index_flex_owner(const Element& element) const;
+  [[nodiscard]] Element* flex_target(ElementId id) const;
+  [[nodiscard]] std::vector<ElementId> source_children(const Element& element) const;
+  [[nodiscard]] ElementId allocate_id() const;
   [[nodiscard]] static bool contains_id(
       const std::vector<ElementId>& ids,
       ElementId id);
@@ -98,7 +113,8 @@ class ElementTree {
 
   std::vector<Node> nodes_;
   ElementId root_id_;
-  std::uint64_t next_id_ = 1;
+  mutable std::uint64_t next_id_ = 1;
+  mutable FlexRoutes flex_routes_;
 };
 
 } // namespace cgpui

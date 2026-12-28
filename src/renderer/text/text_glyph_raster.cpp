@@ -2,6 +2,8 @@
 
 #include "cgpui/renderer/text/text_measurement.hpp"
 #include "text_glyph_paint_internal.hpp"
+#include "text_bidi_internal.hpp"
+#include "text_visual_internal.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -74,7 +76,8 @@ RasterizedGlyph rasterize_fallback_glyph(
   };
 }
 
-TextGlyphPaint text_glyph_paint_for(
+void write_text_glyph_paint(
+    TextGlyphPaint& paint,
     const TextShapeRun& run,
     std::size_t index,
     float pen_x,
@@ -86,49 +89,51 @@ TextGlyphPaint text_glyph_paint_for(
       .x = pen_x + glyph.offset.x,
       .y = line_origin.y + glyph.offset.y,
   };
-  TextGlyphPaint paint{
-      .key =
-          GlyphAtlasKey{
-              .font_family = run.font.family,
-              .font_size = run.font_size,
-              .scale = scale,
-              .device_font_size = run.device_font_size,
-              .glyph_index = index,
-              .glyph_id = glyph.glyph_id,
-              .byte_offset = glyph.byte_offset,
-              .byte_length = glyph.byte_length,
-              .text = run.text.substr(glyph.byte_offset, glyph.byte_length),
-              .shaping_backend = run.used_backend,
-          },
-      .origin = logical_origin,
-      .advance = glyph.advance,
-      .device_origin = to_device_pixels(logical_origin, run.scale),
-      .device_advance = glyph.advance * scale,
-  };
+  // Populate the destination once; don't copy the requested family
+  // before the actual face.
+  paint.origin = logical_origin;
+  paint.advance = glyph.advance;
+  paint.device_origin = to_device_pixels(logical_origin, run.scale);
+  paint.device_advance = glyph.advance * scale;
+  auto& key = paint.key;
+  key.font_size = run.font_size;
+  key.scale = scale;
+  key.device_font_size = run.device_font_size;
+  key.glyph_index = index;
+  key.glyph_id = glyph.glyph_id;
+  key.byte_offset = glyph.byte_offset;
+  key.byte_length = glyph.byte_length;
+  key.text.assign(run.text, glyph.byte_offset, glyph.byte_length);
+  key.shaping_backend = run.used_backend;
   const bool native =
       run.used_backend != TextShapingBackend::deterministic_fallback;
   if (native && glyph.font_fallback_face_index < run.font_fallback_faces.size()) {
     const FontFaceDescriptor& face =
         run.font_fallback_faces[glyph.font_fallback_face_index];
-    paint.key.font_family = face.font.family;
-    paint.key.font_face_path = face.path;
-    paint.key.font_face_index = face.face_index;
-    paint.key.synthetic_bold = face.synthetic_bold;
-    paint.key.synthetic_oblique = face.synthetic_oblique;
+    key.font_family = face.font.family;
+    key.font_face_path = face.path;
+    key.font_face_index = face.face_index;
+    key.synthetic_bold = face.synthetic_bold;
+    key.synthetic_oblique = face.synthetic_oblique;
     paint.device_baseline = baseline * scale;
+  } else {
+    key.font_family = run.font.family;
   }
-  return paint;
 }
 
 std::vector<TextGlyphPaint> text_glyph_paint_metadata(
     const TextShapeRun& run,
     Point origin) {
+  if (detail::text_may_need_bidi({run.text, run.direction})) {
+    const TextWrapLine line{.glyph_end = run.glyphs.size(), .metrics = text_line_metrics_for_shape_run(run)};
+    return detail::visual_glyph_paint(run, {&line, 1}, origin);
+  }
   std::vector<TextGlyphPaint> glyphs;
   glyphs.reserve(run.glyphs.size());
   const float baseline = text_line_metrics_for_shape_run(run).baseline;
   float x = origin.x;
   for (std::size_t index = 0; index < run.glyphs.size(); ++index) {
-    glyphs.push_back(text_glyph_paint_for(run, index, x, origin, baseline));
+    write_text_glyph_paint(glyphs.emplace_back(), run, index, x, origin, baseline);
     x += run.glyphs[index].advance;
   }
   return glyphs;

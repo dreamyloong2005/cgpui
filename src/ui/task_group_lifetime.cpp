@@ -3,7 +3,9 @@
 
 namespace cgpui {
 namespace detail {
-struct TaskGroupLifetime {};
+struct TaskGroupLifetime {
+  std::stop_source shutdown;
+};
 } // namespace detail
 
 WindowRuntime::RuntimeTaskGroupStore::RuntimeTaskGroupStore()
@@ -12,6 +14,15 @@ WindowRuntime::RuntimeTaskGroupStore::RuntimeTaskGroupStore()
 std::weak_ptr<detail::TaskGroupLifetime>
 WindowRuntime::RuntimeTaskGroupStore::lifetime_token() const {
   return lifetime_;
+}
+
+void WindowRuntime::RuntimeTaskGroupStore::signal_shutdown() {
+  lifetime_->shutdown.request_stop();
+}
+
+std::stop_token TaskGroup::runtime_shutdown_token() const {
+  if (auto alive = runtime_lifetime_.lock()) return alive->shutdown.get_token();
+  return {};
 }
 
 void WindowRuntime::RuntimeTaskGroupStore::detach_handles() {

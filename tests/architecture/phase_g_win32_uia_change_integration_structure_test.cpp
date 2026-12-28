@@ -25,8 +25,10 @@ std::size_t line_count(const std::string& text) {
 } // namespace
 
 int main() {
-  const std::string runtime_updates = read_source(
+  const std::string runtime_header = read_source(
       "src/ui/ui_accessibility_internal.hpp");
+  const std::string runtime_updates = read_source(
+      "src/ui/accessibility_live_updates.cpp");
   const std::string runtime_window = read_source(
       "src/ui/runtime_window_accessibility.cpp");
   const std::string events = read_source(
@@ -46,7 +48,12 @@ int main() {
       &event_support, &behavior, &manifests};
   for (const auto* source : required) if (source->empty()) return 1;
 
-  if (!contains(runtime_updates, "append_platform_accessibility_live_updates(") ||
+  if (!contains(runtime_header, "void append_platform_accessibility_live_updates(") ||
+      contains(runtime_header, "PlatformAccessibilityLiveUpdateKind::") ||
+      contains(runtime_header, "std::unordered_map") ||
+      line_count(runtime_updates) > 80 ||
+      !contains(runtime_updates, "append_platform_accessibility_live_updates(") ||
+      !contains(runtime_updates, "std::ranges::is_sorted(") ||
       !contains(runtime_updates, "PlatformAccessibilityLiveUpdateKind::value_changed") ||
       !contains(runtime_updates, "PlatformAccessibilityLiveUpdateKind::text_changed") ||
       !contains(runtime_updates, "PlatformAccessibilityLiveUpdateKind::focus_changed") ||

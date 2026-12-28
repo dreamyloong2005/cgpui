@@ -38,7 +38,7 @@ int main() {
   auto app = cgpui::create_platform_application();
   if (!app) return 2;
 
-  std::atomic_int resize_count{0};
+  std::atomic_int resize_count{0}, redraw_count{0}, resized_at_redraw{0};
   auto window = (*app)->create_window(
       cgpui::WindowDescriptor{
           .title = "CGPUI Wayland Configure Lifecycle Test",
@@ -46,11 +46,14 @@ int main() {
       [&](const cgpui::PlatformEvent& event) {
         if (std::holds_alternative<cgpui::WindowResized>(event)) {
           resize_count.fetch_add(1);
+        } else if (std::holds_alternative<cgpui::WindowRedrawRequested>(event)) {
+          resized_at_redraw.store(resize_count.load());
+          redraw_count.fetch_add(1);
         } else if (std::holds_alternative<cgpui::WindowCloseRequested>(event)) {
           (*app)->quit();
         }
       });
-  if (!window || resize_count.load() != 1) return 3;
+  if (!window || resize_count.load() != 1 || redraw_count.load()) return 3;
 
   std::atomic_bool finished{false};
   std::thread client([&] {
@@ -84,12 +87,7 @@ int main() {
   if (!size_equals((*window)->state().framebuffer_size, initial) ||
       resize_count.load() != 1) return finish(8);
 
-  compositor.request_toplevel_configure_state(
-      static_cast<std::int32_t>(committed.width),
-      static_cast<std::int32_t>(committed.height),
-      true,
-      false,
-      false);
+  compositor.request_toplevel_configure_state(800, 600, true, false, false);
   if (!compositor.wait_for_toplevel_configure_sent_count(3)) return finish(9);
   allow_client_dispatch();
   if (!size_equals((*window)->state().framebuffer_size, initial)) {
@@ -107,6 +105,13 @@ int main() {
   compositor.request_surface_configure();
   if (!compositor.wait_for_resize_configure_acked()) return finish(14);
   allow_client_dispatch();
-  if (resize_count.load() != 2) return finish(15);
+  if (resize_count.load() != 2 || redraw_count.load() != 1 || resized_at_redraw.load() != 2) return finish(15);
+  const auto mode = [&](int w, int h, bool max, bool full, int draws, int resizes) {
+    compositor.request_resize_configure_state(w, h, true, max, full);
+    return wait_for_count(redraw_count, draws) && resized_at_redraw.load() == resizes;
+  };
+  if (!mode(800, 600, true, false, 2, 2) || !mode(1280, 800, false, true, 3, 3)) return finish(17);
+  if (!mode(0, 0, false, false, 4, 4) ||
+      !size_equals((*window)->state().framebuffer_size, committed)) return finish(18);
   return finish(0);
 }

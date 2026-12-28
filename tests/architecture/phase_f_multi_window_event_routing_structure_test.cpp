@@ -67,5 +67,20 @@ int main() {
       line_count(behavior) > 210) return 8;
   if (!contains(manifests, "\"window_runtime_multi_window_event_routing_test.cpp\"") ||
       !contains(manifests, "\"phase_f_multi_window_event_routing_structure_test.cpp\"")) return 9;
+  const auto scope = read_source("src/ui/runtime_route_scope_internal.hpp");
+  const auto routing = read_source("src/ui/runtime_route_scope.cpp");
+  const auto nested = read_source("tests/ui/nested_event_route_test.cpp");
+  if (!contains(scope, "class RuntimeRouteScope") || line_count(scope) > 35 ||
+      !contains(routing, "RuntimeRouteScope::~RuntimeRouteScope()") || line_count(routing) > 55 ||
+      contains(scope, "thread_local") || contains(routing, "WindowRuntimeRecord") ||
+      contains(record, "RuntimeRouteScope") || contains(private_header, "RuntimeRouteScope")) return 10;
+  for (const char* path : {"src/ui/runtime_events.cpp", "src/ui/runtime_event_windows.cpp",
+                           "src/ui/runtime_event_lifecycle.cpp", "src/ui/runtime_event_native_menu.cpp",
+                           "src/ui/runtime_accessibility_actions.cpp"}) {
+    const auto source = read_source(path);
+    if (!contains(source, "RuntimeRouteScope") || contains(source, "thread_local")) return 11;
+  }
+  if (!contains(manifests, "\"nested_event_route_test.cpp\"") || line_count(nested) > 180 ||
+      !contains(nested, "PointerCaptureChanged") || !contains(nested, "cross_window(")) return 12;
   return 0;
 }

@@ -1,4 +1,6 @@
 #include "metal_effects_internal.hpp"
+#include "metal_external_internal.hpp"
+#include "metal_offscreen_frame_internal.hpp"
 
 #include "../renderer_device_pixels_internal.hpp"
 
@@ -34,6 +36,13 @@ class MetalFrame final : public RenderFrame {
         .command_index = commands_.solid_rects.size()});
     commands_.solid_rects.push_back(
         renderer_to_device_pixels(rect, state_->scale));
+  }
+  void draw_effect(const EffectDraw& effect) override {
+    if (!effect.program) return RenderFrame::draw_effect(effect);
+    commands_.draw_order.push_back({
+        .primitive_kind = RendererPrimitiveKind::effect,
+        .command_index = commands_.effects.size()});
+    commands_.effects.push_back({.draw = effect});
   }
   void draw_rounded_rect(const RoundedRectDraw& rect) override {
     commands_.draw_order.push_back({
@@ -84,6 +93,7 @@ class MetalFrame final : public RenderFrame {
     commands_.image_invalidations.push_back(asset_id);
   }
   void draw_image(const ImageDraw& image) override {
+    if (image.filter || image.mesh || image.compute || image.native_pass) commands_.has_passes = true;
     commands_.draw_order.push_back({
         .primitive_kind = RendererPrimitiveKind::image,
         .command_index = commands_.image_draws.size()});
@@ -101,11 +111,26 @@ class MetalFrame final : public RenderFrame {
           .message = "Metal frame can only be presented once"});
     }
 
-    auto image_upload_bytes = metal_upload_images(*state_, commands_);
-    if (!image_upload_bytes) return std::unexpected(image_upload_bytes.error());
-
+    // Failed recording may already have encoded writes to reusable scene
+    // targets. Never append a retry to this command buffer.
+    presented_ = true;
+    MetalNativeCleanup cleanup{state_->native, commands_.native_targets};
     RendererFrameTimings timings = resources_.timings;
     const auto recording_started = Clock::now();
+    if (auto ok = metal_prepare_effects(*state_, commands_); !ok) return ok;
+    if (commands_.has_passes) {
+      if (auto ok = metal_encode_offscreen_passes(resources_.command_buffer, *state_, commands_); !ok)
+        return ok;
+    }
+    if (auto ok = metal_encode_scene_passes(resources_.command_buffer, *state_, commands_); !ok)
+      return ok;
+    if (!commands_.native_targets.empty()) {
+      if (auto ok = metal_record_native_passes(resources_.command_buffer, commands_.native_targets); !ok)
+        return ok;
+    }
+    // A rejected offscreen plan must not consume this frame's bitmap mutations.
+    auto image_upload_bytes = metal_upload_images(*state_, commands_);
+    if (!image_upload_bytes) return std::unexpected(image_upload_bytes.error());
     // A frame with a backdrop renders into the offscreen scene, which each
     // backdrop blurs up to that point, and is copied to the drawable at the
     // end. Other frames draw straight into the drawable.
@@ -168,13 +193,17 @@ class MetalFrame final : public RenderFrame {
 
     const auto submission_started = Clock::now();
     std::shared_ptr<MetalRendererState> state = state_;
-    [resources_.command_buffer addCompletedHandler:^(id<MTLCommandBuffer>) {
+    [resources_.command_buffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+      if (buffer.status == MTLCommandBufferStatusError) state->scenes.failed.store(true);
       state->pacing.release();
     }];
+    if (!commands_.compute_targets.empty())
+      metal_observe_compute_completion(resources_.command_buffer, commands_);
+    if (!commands_.native_targets.empty())
+      metal_pin_native_passes(resources_.command_buffer, commands_);
     [resources_.command_buffer presentDrawable:resources_.drawable];
     [resources_.command_buffer commit];
     resources_.pacing_slot = false;
-    presented_ = true;
     if (commands_.capture_requested) {
       [resources_.command_buffer waitUntilCompleted];
       if (resources_.command_buffer.status != MTLCommandBufferStatusCompleted) {
@@ -188,6 +217,14 @@ class MetalFrame final : public RenderFrame {
           static_cast<std::uint32_t>(resources_.drawable.texture.height),
           capture_row_byte_count);
     }
+    if (resources_.command_buffer.status == MTLCommandBufferStatusError) {
+      return std::unexpected(Error{ErrorCode::frame_acquisition_failed, "Metal command buffer failed"});
+    }
+    metal_publish_scene_passes(state_->scenes, commands_.scene_targets);
+    metal_publish_filter_passes(state_->filters, commands_.filter_targets);
+    metal_publish_mesh_passes(state_->meshes, commands_.mesh_targets);
+    metal_publish_compute_passes(state_->computes, commands_.compute_targets);
+    metal_publish_native_passes(state_->native, commands_.native_targets);
     renderer_add_frame_timing(
         timings,
         RendererFrameTimingStage::queue_submission,
@@ -197,7 +234,7 @@ class MetalFrame final : public RenderFrame {
     state_->record_frame(
         timings,
         commands_,
-        std::max<std::size_t>(1, batches.size()),
+        batches,
         upload_byte_count - *image_upload_bytes,
         *image_upload_bytes);
     return {};
@@ -217,7 +254,7 @@ Result<MetalAcquiredFrame> MetalRendererState::acquire_frame() {
   const auto acquisition_started = Clock::now();
   if (!pacing.try_acquire()) {
     return std::unexpected(Error{
-        .code = ErrorCode::frame_acquisition_failed,
+        .code = ErrorCode::frame_not_ready,
         .message = "Metal frame pacing limit reached"});
   }
 

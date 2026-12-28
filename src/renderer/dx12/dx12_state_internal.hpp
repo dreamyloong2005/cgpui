@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dx12_native_internal.hpp"
+#include "dx12_effect_internal.hpp"
 #include "dx12_dred_site_internal.hpp"
 #include "dx12_surface_policy_internal.hpp"
 #include "dx12_state_operations_internal.hpp"
@@ -62,6 +63,7 @@ struct Dx12State : std::enable_shared_from_this<Dx12State> {
   Dx12Ptr<ID3D12RootSignature> root_signature;
   Dx12Ptr<ID3D12PipelineState> pipeline;
   Dx12Ptr<ID3D12PipelineState> shadow_pipeline;
+  std::vector<Dx12EffectPipeline> effect_pipelines;
   std::unique_ptr<Dx12ImageCache> image_cache;
   std::unique_ptr<Dx12TextCache> text_cache;
   std::unique_ptr<Dx12SrvDescriptorPool> srv_pool;

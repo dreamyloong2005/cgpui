@@ -4,13 +4,15 @@ param(
   [ValidateSet("Debug", "Release")]
   [string]$Mode,
   [string]$OutputRoot = "build/release/ide-workbench",
-  [switch]$KeepWorktree
+  [switch]$KeepWorktree,
+  [switch]$WithTools,
+  [switch]$WithWidgets,
+  [switch]$WithContent,
+  [switch]$WithOffscreen,
+  [ValidateSet("stored", "deflate-9")][string]$ZipMethod = "stored"
 )
 
-# CGPUI SDK package (docs/sdk-packaging.md): builds windows-package.ps1
-# (mcpp) with the /MD runtime in a temporary git worktree of HEAD, so only
-# committed sources are packaged, then adds the SDK parts with
-# sdk-package.py and archives with create-release-artifact.py.
+# Build the /MD SDK from committed sources in a temporary HEAD worktree.
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
@@ -34,6 +36,8 @@ if (-not [System.IO.Path]::IsPathRooted($OutputRoot)) {
   $OutputRoot = Join-Path $repoRoot $OutputRoot
 }
 $outputRoot = [System.IO.Path]::GetFullPath($OutputRoot)
+$ZipMethod = $ZipMethod.ToLowerInvariant()
+if ($ZipMethod -eq "deflate-9") { $outputRoot = Join-Path $outputRoot "deflate-9" }
 $buildPrefix = (Join-Path $repoRoot "build").TrimEnd('\') + '\'
 if (-not $outputRoot.StartsWith(
       $buildPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -41,10 +45,25 @@ if (-not $outputRoot.StartsWith(
 }
 $packer = Join-Path $PSScriptRoot "sdk-package.py"
 $archiver = Join-Path $PSScriptRoot "create-release-artifact.py"
-$packageName = "cgpui-sdk-windows-x64-$modeName"
-$worktree = Join-Path $outputRoot "worktree-$modeName"
-$finalPackage = Join-Path $outputRoot "windows-$modeName"
+$variant = $modeName
+$componentArgs = @()
+if ($WithTools)   { $variant += "-tools";   $componentArgs += "--with-tools" }
+if ($WithWidgets) { $variant += "-widgets"; $componentArgs += "--with-widgets" }
+if ($WithContent) { $variant += "-content"; $componentArgs += "--with-content" }
+if ($WithOffscreen) { $variant += "-offscreen"; $componentArgs += "--with-offscreen" }
+$packageName = "cgpui-sdk-windows-x64-$variant"
+$worktree = Join-Path $outputRoot "worktree-$variant"
+$finalPackage = Join-Path $outputRoot "windows-$variant"
 $archive = Join-Path $outputRoot "$packageName.zip"
+# Do not let an existing junction redirect a variant's cleanup or archive writes.
+foreach ($target in @($worktree, $finalPackage, $archive, "$archive.sha256")) {
+  for ($path = $target; $path -and $path -ne $repoRoot; $path = [IO.Path]::GetDirectoryName($path)) {
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+    if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+      throw "SDK output cannot traverse a reparse point: $path"
+    }
+  }
+}
 
 # Tracked changes would not reach the worktree: refuse them. Untracked
 # files stay in this checkout and are not packaged.
@@ -83,7 +102,10 @@ try {
       --workspace (Join-Path $buildOutput "workspace") --build-dir $buildDir `
       --mcpp $mcpp --package-root $workPackage `
       --executable hello-window/hello_window `
-      --executable example-workbench/example_workbench
+      --executable example-workbench/example_workbench @componentArgs
+  }
+  if ($modeName -eq "release") {
+    & (Join-Path $worktree "scripts/ci/windows-image-consumer.ps1") -Prefix $workPackage | Out-Host
   }
   if (Test-Path -LiteralPath $finalPackage) {
     Remove-Item -LiteralPath $finalPackage -Recurse -Force
@@ -100,7 +122,7 @@ $env:SOURCE_DATE_EPOCH = "1704067200"
 Invoke-Checked "create-release-artifact.py" {
   & python $archiver --platform windows --mode $modeName `
     --package-root $finalPackage --package-name $packageName `
-    --archive-name "$packageName.zip" --output $archive
+    --archive-name "$packageName.zip" --output $archive --zip-method $ZipMethod
 }
 # .NET directly: Get-FileHash is missing when PSModulePath points at
 # another PowerShell edition.

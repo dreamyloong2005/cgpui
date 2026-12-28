@@ -32,7 +32,12 @@ float4 fetch(int2 texel) {
 
 // One triangle covering the viewport; fragments use their SV_Position.
 [shader("vertex")]
+#if CGPUI_DX12
 float4 fullscreen_vertex(uint vertex_index : SV_VertexID) : SV_Position {
+#else
+// First vertex is always zero. Read VertexIndex without requiring BaseVertex.
+float4 fullscreen_vertex(uint vertex_index : SV_VulkanVertexID) : SV_Position {
+#endif
   float2 corner = float2(float((vertex_index << 1) & 2), float(vertex_index & 2));
   return float4(corner * 2.0 - 1.0, 0.0, 1.0);
 }

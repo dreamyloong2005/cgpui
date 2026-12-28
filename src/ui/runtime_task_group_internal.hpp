@@ -12,11 +12,12 @@ class WindowRuntime::RuntimeTaskGroupStore {
  public:
   RuntimeTaskGroupStore();
   [[nodiscard]] std::weak_ptr<detail::TaskGroupLifetime> lifetime_token() const;
+  void signal_shutdown();
   void detach_handles();
   [[nodiscard]] TaskGroupId create(WindowRuntime& runtime);
-  [[nodiscard]] TaskGroupId create_child(
-      WindowRuntime& runtime,
-      TaskGroupId parent_id);
+  [[nodiscard]] TaskGroupId create_child(WindowRuntime& runtime, TaskGroupId parent_id);
+  [[nodiscard]] std::size_t size_locked() const { return records_.size(); }
+  bool retire(WindowRuntime&, TaskGroupId, std::vector<TaskCompletionCallback>&);
   [[nodiscard]] TaskHandle spawn_task(
       WindowRuntime& runtime,
       TaskGroupId group_id,
@@ -28,9 +29,8 @@ class WindowRuntime::RuntimeTaskGroupStore {
       TaskPriority priority,
       BackgroundTaskCallback work,
       TaskCompletionCallback completion);
-  [[nodiscard]] std::size_t task_count(
-      const WindowRuntime& runtime,
-      TaskGroupId group_id) const;
+  [[nodiscard]] std::size_t task_count(const WindowRuntime& runtime, TaskGroupId group_id) const;
+  [[nodiscard]] std::size_t forget_completed_tasks(WindowRuntime& runtime, TaskGroupId group_id);
   [[nodiscard]] std::size_t active_task_count(
       const WindowRuntime& runtime,
       TaskGroupId group_id) const;

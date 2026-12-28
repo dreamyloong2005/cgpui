@@ -24,6 +24,18 @@ std::vector<SelectionCase> selection_policy_cases(const std::vector<Dx12DrawComm
   add("shadow",[](auto& x){x[0].payload=BoxShadowGeometry{};});
   add("backdrop",[](auto& x){x[0].payload=BackdropBlurPlan{};});
   add("glyph",[](auto& x){std::get<Dx12TexturedDraw>(x[1].payload).glyph=true;});
+  // Keep a warm bitmap so that only the producer, not a cache miss, rules
+  // out replay. These alias markers are tested for presence, never drawn.
+  auto producer = [&]<class T>(const char* name, std::shared_ptr<const T> Dx12TexturedDraw::*field) {
+    add(name, [field](auto& x) {
+      auto& image = std::get<Dx12TexturedDraw>(x[1].payload);
+      image.*field = {image.texture, reinterpret_cast<const T*>(image.texture.get())};
+    });
+  };
+  producer("offscreen.scene", &Dx12TexturedDraw::scene);
+  producer("offscreen.filter", &Dx12TexturedDraw::filter);
+  producer("offscreen.mesh", &Dx12TexturedDraw::mesh);
+  producer("offscreen.compute", &Dx12TexturedDraw::compute);
   add("image.kind",[](auto& x){x[1].kind=RendererPrimitiveKind::solid_rect;});
   add("rect.kind",[](auto& x){x[0].kind=RendererPrimitiveKind::image;});
   add("cold.snapshot",[](auto& x){auto& d=std::get<Dx12TexturedDraw>(x[1].payload);d.texture=std::make_shared<Dx12Texture>(*d.texture);});

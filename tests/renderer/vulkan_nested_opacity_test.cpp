@@ -116,22 +116,26 @@ int test_production_text_quads_apply_opacity() {
       .bounds = {.size = {.width = 32.0F, .height = 20.0F}},
       .color = {.r = 1.0F, .g = 0.8F, .b = 0.6F, .a = 0.8F},
       .font = {.family = "Inter"},
-      .content = "a",
-      .byte_length = 1,
+      .content = "aa",
+      .byte_length = 2,
       .font_size = 16.0F,
       .device_font_size = 16.0F,
   };
   const cgpui::TextShapeRun run =
       cgpui::shape_text(text.content, text.font, text.font_size);
   text.glyphs = cgpui::text_glyph_paint_metadata(run);
+  text.rich_text_runs = {{1, 2, {.foreground = cgpui::Color{0.3F, 0.5F, 0.9F, 0.6F}}}};
   text.composition_stack = nested_stack(0.5F);
   text.metadata = cgpui::PaintMetadata{.opacity = 0.5F};
   const std::array<cgpui::TextDraw, 1> draws{text};
   cgpui::GlyphCache cache;
   const cgpui::VulkanGlyphAtlasDrawData draw_data =
       cgpui::vulkan_plan_glyph_atlas_draw_data(draws, cache);
-  return draw_data.quads.size() == 1 &&
-                 approximately_equal(draw_data.quads[0].color.a, 0.4F)
+  return draw_data.quads.size() == 2 && draw_data.page_usages.size() == 1 &&
+                 approximately_equal(draw_data.quads[0].color.a, 0.4F) &&
+                 approximately_equal(draw_data.quads[0].color.r, 1.0F) &&
+                 approximately_equal(draw_data.quads[1].color.a, 0.3F) &&
+                 approximately_equal(draw_data.quads[1].color.r, 0.3F)
              ? 0
              : 40;
 }
@@ -155,7 +159,8 @@ int test_structure() {
       !contains(opacity_header, "apply_composed_opacity(") ||
       !contains(solid_source, "apply_composed_opacity(") ||
       !contains(rounded_source, "apply_composed_opacity(") ||
-      !contains(text_source, "apply_composed_opacity(")) {
+      !contains(text_source, "vulkan_resolve_composed_opacity(") ||
+      !contains(text_source, "quad.color.a *= opacity")) {
     return 51;
   }
 

@@ -1,0 +1,15 @@
+[package]
+namespace = "cgpui"
+name = "tests-maps-http"
+version = "0.1.0"
+
+[dependencies]
+cgpui.maps-http = { path = "../../packages/maps-http" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_maps_http_probe]
+kind = "bin"
+main = "loopback.cpp"
+
+[test]
+discover = ["http_grant_test.cpp", "http_headers_test.cpp"]

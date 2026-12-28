@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "maps-archive"
+version = "0.1.0"
+
+[targets.cgpui_maps_archive]
+kind = "lib"
+
+[dependencies]
+cgpui.maps = { path = "../maps" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/maps/archive*.cpp"]

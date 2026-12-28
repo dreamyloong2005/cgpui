@@ -1,4 +1,5 @@
 #include "metal_pixel_test_support.hpp"
+#include "renderer_text_color_probe.hpp"
 
 int main() {
   @autoreleasepool {
@@ -100,12 +101,16 @@ int main() {
     (*first).reset();
 
     auto second = (*renderer)->begin_frame();
-    if (!second) return 7;
+    if (!second || !(*second)->request_pixel_capture()) return 7;
+    (*second)->clear(cgpui::Color{.a = 1.0F});
     (*second)->draw_text(text);
+    (*second)->draw_text(cgpui_test::text_color_probe(font));
     if (!(*second)->present()) return 8;
     const auto* second_snapshot = (*renderer)->last_frame_diagnostic_snapshot();
     if (second_snapshot == nullptr ||
         second_snapshot->upload_bytes.glyph_atlas_byte_count != 0) return 9;
+    const auto* colors = (*renderer)->last_frame_pixels();
+    if (!colors || !cgpui_test::text_color_probe_matches(*colors)) return 15;
     (*second).reset();
 
     auto scaled = (*renderer)->begin_frame();

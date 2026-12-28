@@ -2,7 +2,10 @@
 
 #include "vulkan_backdrop_blur_resources_internal.hpp"
 #include "vulkan_composition_presenter_internal.hpp"
+#include "vulkan_compute_frame_internal.hpp"
+#include "vulkan_damage_history_internal.hpp"
 #include "vulkan_device_internal.hpp"
+#include "vulkan_filter_frame_internal.hpp"
 #include "vulkan_frame_command_reuse_internal.hpp"
 #include "vulkan_frame_diagnostic_snapshot_internal.hpp"
 #include "vulkan_frame_draw_order_internal.hpp"
@@ -15,23 +18,29 @@
 #include "vulkan_image_retention_internal.hpp"
 #include "vulkan_image_texture_uploads_internal.hpp"
 #include "vulkan_image_vertex_buffer_internal.hpp"
+#include "vulkan_mesh_frame_internal.hpp"
+#include "vulkan_native_frame_internal.hpp"
 #include "vulkan_present_pacing_internal.hpp"
 #include "vulkan_rounded_rect_buffers_internal.hpp"
+#include "vulkan_scene_frame_internal.hpp"
 #include "vulkan_swapchain_internal.hpp"
 #include "vulkan_text_vertex_buffer_internal.hpp"
 
 #include <optional>
+#include <string_view>
 
 namespace cgpui {
 
 class VulkanRendererState final {
  public:
-  ~VulkanRendererState();
-
   static Result<std::shared_ptr<VulkanRendererState>> create(
-      RenderSurfaceDescriptor descriptor);
+      RenderSurfaceDescriptor descriptor, bool producer = false);
 
   Result<void> resize(Size framebuffer_size, DpiScale scale);
+  void close_native_passes();
+  Result<void> admit_wayland_frame(const RenderFrame& frame);
+  void abandon_wayland_frame(const RenderFrame& frame);
+  Result<void> claim_wayland_frame(const RenderFrame& frame);
   [[nodiscard]] Result<void> require_live_device() const;
   // Device pixels per logical pixel for the current surface.
   [[nodiscard]] DpiScale scale() const;
@@ -42,12 +51,14 @@ class VulkanRendererState final {
   [[nodiscard]] const RendererFramePixels* last_frame_pixels() const;
   [[nodiscard]] RendererSurfaceComposition surface_composition() const;
   [[nodiscard]] RendererEffectSupport backdrop_blur_support() const;
+  Result<void> prepare_effect(const EffectHandle& program);
   Result<RendererSurfaceComposition> set_transparent_surface(bool transparent);
   Result<void> present_frame(
       Color color,
       std::span<const VulkanFrameDrawOrderEntry> draw_order,
       std::span<const SolidRect> rects,
       std::span<const RoundedRectDraw> rounded_rects,
+      std::span<const EffectDraw> custom_effects,
       std::span<const BoxShadowDraw> box_shadows,
       std::span<const BackdropBlurDraw> backdrops,
       std::span<const TextDraw> text_draws,
@@ -60,6 +71,7 @@ class VulkanRendererState final {
 
  private:
   explicit VulkanRendererState(RenderSurfaceDescriptor descriptor);
+  ~VulkanRendererState();
 
   void destroy_swapchain_resources(VulkanSwapchainResources& resources);
   void destroy_sync_objects();
@@ -68,8 +80,12 @@ class VulkanRendererState final {
   std::vector<VulkanFrameCommandReuseState> prepare_swapchain_install(
       VulkanSwapchainResources& resources);
   Result<void> create_device_resources();
-  void destroy_device_resources(bool wait_idle);
-  Result<void> recover_after_device_loss(VkResult failure, std::string message);
+  [[nodiscard]] VkResult destroy_device_resources(bool wait_idle);
+  enum class LossSite { operation, idle_wait };
+  struct SurfaceIdle { VkResult status; LossSite site; };
+  [[nodiscard]] SurfaceIdle wait_for_surface_idle() const;
+  Result<void> recover_after_device_loss(VkResult failure, std::string_view message,
+                                         LossSite site = LossSite::operation);
 
   Result<void> create_command_pool();
   Result<void> create_sync_objects();
@@ -116,7 +132,8 @@ class VulkanRendererState final {
   Result<VulkanSwapchainResources> create_swapchain_resources(
       VkSwapchainKHR old_swapchain,
       bool* retired_old_swapchain = nullptr);
-  Result<void> create_swapchain_targets(VulkanSwapchainResources& resources);
+  Result<void> create_swapchain_targets(
+      VulkanSwapchainResources& resources, bool partial_redraw = false);
   // Win32 composition surfaces (popup windows) present through
   // DirectComposition instead of a swapchain (vulkan_composition_*.cpp).
   [[nodiscard]] bool composition_surface() const;
@@ -131,7 +148,7 @@ class VulkanRendererState final {
   Result<void> create_swapchain_image_views(
       VulkanSwapchainResources& resources);
   Result<void> create_swapchain_render_pass(
-      VulkanSwapchainResources& resources);
+      VulkanSwapchainResources& resources, bool partial_redraw);
   Result<void> create_swapchain_framebuffers(
       VulkanSwapchainResources& resources);
   Result<void> allocate_swapchain_command_buffers(
@@ -170,6 +187,8 @@ class VulkanRendererState final {
   std::vector<VkImage> swapchain_images_;
   std::vector<VkImageView> swapchain_image_views_;
   VkRenderPass render_pass_ = VK_NULL_HANDLE;
+  VkRenderPass damage_pass_ = VK_NULL_HANDLE;
+  VulkanDamageHistory damage_history_;
   VulkanImagePipelineResources image_pipeline_resources_;
   VulkanTextPipelineResources text_pipeline_resources_;
   VulkanRoundedRectPipelineResources rounded_rect_pipeline_resources_;
@@ -182,6 +201,13 @@ class VulkanRendererState final {
   // presentation engine holds a render-finished semaphore until its image
   // is acquired again, so there is one per swapchain image.
   VkSemaphore image_available_ = VK_NULL_HANDLE;
+  struct WaylandImage {
+    const RenderFrame* borrower; // identity only, never dereferenced
+    std::uint32_t index;
+    VkResult status;
+    RendererFrameTimings timings;
+  };
+  std::optional<WaylandImage> wayland_image_;
   std::vector<VkSemaphore> render_finished_;
   VkFence in_flight_ = VK_NULL_HANDLE;
   GlyphCache glyph_cache_;
@@ -190,6 +216,11 @@ class VulkanRendererState final {
   VulkanGlyphAtlasResources glyph_atlas_resources_;
   VulkanGlyphAtlasUploadResources glyph_atlas_uploads_;
   VulkanImageTextureResources image_texture_resources_;
+  VulkanSceneFrame scenes_;
+  VulkanFilterFrame filters_;
+  VulkanMeshFrame meshes_;
+  VulkanComputeFrame computes_;
+  VulkanNativeFrame native_;
   VulkanImageTextureUploadResources image_texture_uploads_;
   std::vector<VulkanRetainedImage> retained_image_uploads_;
   bool image_restore_pending_ = false;
@@ -200,6 +231,7 @@ class VulkanRendererState final {
   VulkanRoundedRectBufferResources solid_rect_buffers_;
   VulkanRoundedRectBufferResources rounded_rect_buffers_;
   VulkanRoundedRectBufferResources box_shadow_buffers_;
+  VulkanCustomEffects custom_effects_;
   VulkanBackdropBlurResources backdrop_blur_resources_;
   VulkanBackdropBlurPlan backdrop_blur_plan_;
   std::vector<RendererCommandBatch> last_command_batches_;

@@ -2,6 +2,8 @@
 
 #include "element_stack_box_internal.hpp"
 
+#include <algorithm>
+
 namespace cgpui {
 
 namespace {
@@ -27,16 +29,23 @@ Size layout_text_box(
 
 std::optional<Rect> content_bounds(
     const std::optional<Rect>& bounds,
-    const Style& box_style) {
+    const Style& box_style,
+    bool border_box) {
   if (!bounds.has_value()) {
     return std::nullopt;
   }
-  return stack_box_content_rect(*bounds, box_style);
+  if (!border_box) return stack_box_content_rect(*bounds, box_style);
+  const auto& p = box_style.padding;
+  const auto& b = box_style.border_width;
+  return Rect{{bounds->origin.x + p.left + b.left, bounds->origin.y + p.top + b.top},
+              {std::max(0.f, bounds->size.width - p.left - p.right - b.left - b.right),
+               std::max(0.f, bounds->size.height - p.top - p.bottom - b.top - b.bottom)}};
 }
 
 } // namespace
 
 LayoutOutput TextElement::layout(LayoutInput input) const {
+  text_border_box_ = false;
   const LayoutOutput output{
       .size = layout_text_box(display_text(), font(), font_size(), style_,
                               input),
@@ -46,10 +55,11 @@ LayoutOutput TextElement::layout(LayoutInput input) const {
 }
 
 std::optional<Rect> TextElement::text_bounds() const {
-  return content_bounds(layout_bounds(), style_);
+  return content_bounds(layout_bounds(), style_, text_border_box_);
 }
 
 LayoutOutput LabelElement::layout(LayoutInput input) const {
+  text_border_box_ = false;
   const LayoutOutput output{
       .size = layout_text_box(text_, font(), font_size(), style_, input),
   };
@@ -58,7 +68,7 @@ LayoutOutput LabelElement::layout(LayoutInput input) const {
 }
 
 std::optional<Rect> LabelElement::text_bounds() const {
-  return content_bounds(layout_bounds(), style_);
+  return content_bounds(layout_bounds(), style_, text_border_box_);
 }
 
 } // namespace cgpui

@@ -35,6 +35,9 @@ WindowRuntime::~WindowRuntime() {
     }
     state_->tasks.task_completion_queue_.clear();
   }
+  // Stop callbacks may run synchronously. Never invoke them under the
+  // tasks lock, or wait for a worker before notifying its blocking loader.
+  state_->tasks.task_group_store_->signal_shutdown();
   state_->tasks.task_pool_->shutdown();
   state_->tasks.async_io_registry_->shutdown();
   deactivate_native_additional_windows();

@@ -1,0 +1,37 @@
+name: Component Lab Windows size
+description: Audit five Windows x64 Release links, without opening windows or approving a baseline.
+runs:
+  using: composite
+  steps:
+    - name: Check size and link fixtures
+      shell: pwsh
+      run: |
+        foreach ($test in 'component_lab_baseline', 'lab_links', 'lab_size_fixture', 'size_compare') {
+          python -B "tests/ci/${test}_test.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+    - name: Collect Windows Release link evidence
+      id: inventory
+      shell: pwsh
+      run: |
+        if (Test-Path -LiteralPath build/size) { throw 'Expected a new size output directory' }
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (!$vs) { throw 'MSVC x64 development shell required' }
+        & (Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+        python -B scripts/ci/size_report.py --maps
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $reports = @(Get-ChildItem -Path 'build/size/*/report.json' -File)
+        if ($reports.Count -ne 1) { throw 'Expected one Component Lab report' }
+        $data = Get-Content -LiteralPath $reports[0].FullName -Raw | ConvertFrom-Json
+        if ($data.schema -ne 2 -or @($data.links.maps.psobject.Properties).Count -ne 5) {
+          throw 'Expected the complete Windows link inventory'
+        }
+        "report=$($reports[0].FullName)" >> $env:GITHUB_OUTPUT
+        'Component Lab: measured five links; no approved baseline selected.' >> $env:GITHUB_STEP_SUMMARY
+    - name: Upload size report only
+      uses: actions/upload-artifact@v4
+      with:
+        name: cgpui-component-lab-windows
+        path: ${{ steps.inventory.outputs.report }}
+        if-no-files-found: error

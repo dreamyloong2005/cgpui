@@ -1,16 +1,18 @@
 #include "dx12_image_cache_internal.hpp"
+#include "cgpui/renderer/image_cache_age.hpp"
+#include <utility>
 
 namespace cgpui {
-Result<void> Dx12ImageCache::upload(Dx12State& state, const ImageAsset& image) {
+Result<void> Dx12ImageCache::upload(Dx12State& state, ImageAsset image) {
   if (image.id.value == 0 || image.bitmap.format != ImageFormat::rgba8_unorm) {
     return std::unexpected(Error{.code = ErrorCode::invalid_argument,
         .message = "DX12 image upload requires a nonzero asset id and RGBA8 pixels"});
   }
-  auto texture = dx12_create_texture(state, image.bitmap.width, image.bitmap.height,
-      image.bitmap.stride, DXGI_FORMAT_R8G8B8A8_UNORM, image.bitmap.pixels);
+  const auto descriptor = describe_image_asset(image);
+  auto texture = dx12_create_texture(state, std::move(image.bitmap));
   if (!texture) return std::unexpected(texture.error());
   const auto stored = entries_.insert_or_assign(
-      image.id.value, Entry{describe_image_asset(image), std::move(*texture)}).first;
+      descriptor.id.value, Entry{descriptor, std::move(*texture)}).first;
   retention_.track(stored->second.texture);
   return {};
 }
@@ -51,7 +53,7 @@ void Dx12ImageCache::finish_frame() noexcept {
     if (value.touched) value.idle_frames = 0;
     else ++value.idle_frames;
     value.touched = false;
-    if (value.idle_frames > 120) entry = entries_.erase(entry);
+    if (value.idle_frames > image_cache_idle_frames) entry = entries_.erase(entry);
     else ++entry;
   }
 }

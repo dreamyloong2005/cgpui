@@ -10,6 +10,19 @@ version = "0.1.0"
 [targets.cgpui_tests_renderer_support]
 kind = "lib"
 
+# Opt-in native measurement, not part of [test] discovery.
+[targets.lab_vulkan_damage]
+kind = "bin"
+main = "vulkan_damage_probe.cpp"
+
+[targets.lab_vulkan_damage_effect]
+kind = "bin"
+main = "vulkan_damage_effect_probe.cpp"
+
+[targets.lab_effect_target_probe]
+kind = "bin"
+main = "effect_target_probe.cpp"
+
 [dependencies]
 cgpui.core = { path = "../../packages/core" }
 cgpui.platform = { path = "../../packages/platform" }
@@ -18,6 +31,9 @@ cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
 cgpui.ui = { path = "../../packages/ui" }
 
 [target.'cfg(os = "windows")'.dependencies]
+cgpui.native-vulkan = { path = "../../packages/native-vulkan" }
+cgpui.scene-pass = { path = "../../packages/scene-pass" }
+cgpui.image-filter = { path = "../../packages/image-filter" }
 cgpui.renderer-dx12 = { path = "../../packages/renderer-dx12" }
 cgpui.platform-win32 = { path = "../../packages/platform-win32" }
 cgpui.renderer-win32-composition = { path = "../../packages/renderer-win32-composition" }
@@ -35,7 +51,9 @@ cgpui.build-support = { path = "../../tools/mcpp" }
 [build]
 sources = [
     "../support/frame_wait_test_support.cpp",
+    "effect_target_sequence.cpp",
     "renderer_box_shadow_pixel_support.cpp",
+    "renderer_text_cursive_pixels.cpp",
     "renderer_text_pixel_shape_support.cpp",
     "renderer_pixel_test_probes.cpp",
 ]
@@ -49,14 +67,42 @@ include_dirs = [
 # Native shared pixel harness; no Win32/DX12 source enters Linux or Metal builds.
 [target.'cfg(os = "windows")'.build]
 sources = [
+    "../../src/renderer/text/text_coretext_items.cpp",
+    "text_dwrite_collection_fixture.cpp",
+    "text_syriac_controls.cpp",
+    "text_syriac_words.cpp",
+    "text_syriac_boundaries.cpp",
+    "text_syriac_alaph.cpp",
     "../support/win32_desktop_test_support.cpp",
     "../support/frame_wait_win32_test_support.cpp",
     "renderer_pixel_test_backend_policy.cpp",
     "renderer_pixel_test_backend.cpp",
     "renderer_pixel_test_window.cpp",
+    "renderer_text_decoration_capture.cpp",
+    "renderer_text_cursive_capture.cpp",
+    "renderer_text_bidi_capture.cpp",
+    "renderer_text_brackets_capture.cpp",
     "renderer_pixel_test_capture.cpp",
     "renderer_backdrop_pass_test_support.cpp",
     "vulkan_acquire_sync_failure_test_support.cpp",
+    "vulkan_damage_trace_test_support.cpp",
+    "vulkan_damage_passes_test_support.cpp",
+    "vulkan_damage_changes_test_support.cpp",
+    "vulkan_damage_sequence_test_support.cpp",
+    "vulkan_damage_layers_test_support.cpp",
+    "vulkan_damage_backdrop_test_support.cpp",
+    "vulkan_damage_replay_test_support.cpp",
+    "vulkan_damage_memory_test_support.cpp",
+    "vulkan_damage_queries_test_support.cpp",
+    "vulkan_damage_profile_commands_test_support.cpp",
+    "vulkan_damage_profile_submission_test_support.cpp",
+    "vulkan_damage_profiler_test_support.cpp",
+    "vulkan_damage_workload_test_support.cpp",
+    "vulkan_damage_overlay_test_support.cpp",
+    "vulkan_damage_verify_test_support.cpp",
+    "vulkan_damage_measure_test_support.cpp",
+    "vulkan_damage_plain_test_support.cpp",
+    "vulkan_damage_output_test_support.cpp",
     "vulkan_image_create_failure_test_support.cpp",
     "vulkan_device_recovery_image_limits_test_support.cpp",
     "vulkan_device_recovery_hooks_test_support.cpp",
@@ -69,12 +115,33 @@ sources = [
     "vulkan_missing_image_native_reuse_loop_test_support.cpp",
 ]
 
+# The UTF-16 item and cluster projection is portable. Only macOS ships it.
+[target.'cfg(os = "linux")'.build]
+sources = ["../../src/renderer/text/text_coretext_items.cpp"]
+
 # Private headers for the native Metal pixel tests.
 [target.'cfg(os = "macos")'.build]
 include_dirs = ["../../src/renderer/metal", "metal"]
+sources = ["effect_target_pool.mm"]
 
 [test]
 discover = [
+    "text_grapheme_columns_test.cpp",
+    "text_bidi_levels_test.cpp",
+    "text_bidi_window_test.cpp",
+    "text_coretext_items_test.cpp",
+    "text_bidi_navigation_test.cpp",
+    "text_bidi_display_test.cpp",
+    "text_visual_caret_test.cpp",
+    "text_visual_lines_test.cpp",
+    "text_bidi_scalars_test.cpp",
+    "text_bidi_brackets_test.cpp",
+    "text_bidi_mirror_test.cpp",
+    "text_rich_measurement_test.cpp",
+    "text_rich_joining_test.cpp",
+    "text_cursive_raster_test.cpp",
+    "text_cursive_pixels_test.cpp",
+    "text_glyph_metadata_test.cpp",
     "renderer_image_validation_test.cpp",
     "renderer_retained_image_diagnostics_test.cpp",
     "renderer_frame_wait_contract_test.cpp",
@@ -97,6 +164,7 @@ discover = [
 [target.'cfg(any(os = "windows", os = "linux"))'.test]
 discover = [
     "vulkan_device_selection_policy_test.cpp",
+    "vulkan_device_recovery_idle_test.cpp",
     "vulkan_device_recovery_retention_test.cpp",
     "vulkan_device_recovery_accounting_test.cpp",
     "vulkan_device_recovery_restore_policy_test.cpp",
@@ -107,11 +175,14 @@ discover = [
     "vulkan_box_shadow_geometry_test.cpp",
     "vulkan_clip_stack_recording_test.cpp",
     "vulkan_composed_transform_test.cpp",
+    "vulkan_damage_history_test.cpp",
+    "vulkan_damage_geometry_test.cpp",
     "vulkan_device_pixels_test.cpp",
     "vulkan_device_preference_test.cpp",
     "vulkan_frame_command_reuse_test.cpp",
     "vulkan_image_submission_diagnostics_test.cpp",
     "vulkan_frame_diagnostic_snapshot_test.cpp",
+    "vulkan_frame_solids_test.cpp",
     "vulkan_frame_geometry_buffer_test.cpp",
     "vulkan_glyph_atlas_descriptor_test.cpp",
     "vulkan_glyph_atlas_draw_binding_test.cpp",
@@ -160,16 +231,34 @@ discover = [
 
 [target.'cfg(os = "windows")'.test]
 discover = [
+    "win32_desktop_lease_test.cpp",
+    "text_dwrite_item_cost_test.cpp",
+    "text_dwrite_collection_test.cpp",
+    "text_dwrite_features_test.cpp",
+    "text_dwrite_joining_test.cpp",
     "vulkan_device_recovery_limits_test.cpp",
     "vulkan_device_selection_native_test.cpp",
     "vulkan_device_selection_unsuitable_test.cpp",
     "vulkan_device_recovery_acquire_sync_test.cpp",
+    "vulkan_damage_pixel_test.cpp",
+    "vulkan_damage_mixed_test.cpp",
+    "vulkan_damage_passes_test.cpp",
+    "vulkan_damage_changes_test.cpp",
+    "vulkan_damage_sequence_test.cpp",
+    "vulkan_damage_overlay_test.cpp",
+    "vulkan_damage_backdrop_test.cpp",
+    "vulkan_backdrop_bind_failure_test.cpp",
+    "vulkan_frame_damage_recording_test.cpp",
+    "vulkan_device_recovery_create_outputs_test.cpp",
     "vulkan_device_recovery_eviction_failure_test.cpp",
     "vulkan_device_recovery_alpha_test.cpp",
     "vulkan_device_recovery_sites_test.cpp",
     "vulkan_device_recovery_content_test.cpp",
+    "vulkan_scene_recovery_test.cpp",
+    "vulkan_filter_recovery_test.cpp",
     "vulkan_device_recovery_failure_test.cpp",
     "vulkan_device_recovery_nonloss_test.cpp",
+    "vulkan_device_recovery_retirement_test.cpp",
     "vulkan_device_recovery_popup_test.cpp",
     "renderer_image_batch_last_upload_test.cpp",
     "renderer_image_batch_invalidation_prefix_test.cpp",
@@ -207,15 +296,18 @@ discover = [
     "renderer_transform_pixel_test.cpp",
     "win32_composition_presenter_test.cpp",
     "win32_popup_pixel_test.cpp",
+    "win32_screen_sample_test.cpp",
     "win32_vulkan_surface_test.cpp",
 ]
 
 [target.'cfg(os = "linux")'.test]
 discover = [
+    "font_file_snapshot_test.cpp",
+    "wayland_frame_admission_test.cpp",
     "wayland_frame_pixel_capture_test.cpp",
     "wayland_vulkan_surface_test.cpp",
     "x11_vulkan_surface_test.cpp",
 ]
 
 [target.'cfg(os = "macos")'.test]
-discover = ["metal/metal_*.mm", "core_text_glyph_raster_test.cpp"]
+discover = ["metal/metal_*.mm", "core_text_glyph_raster_test.cpp", "text_coretext_direction_test.cpp"]

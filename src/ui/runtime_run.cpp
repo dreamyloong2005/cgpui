@@ -1,19 +1,17 @@
 #include "ui_internal.hpp"
 #include "runtime_window_lifetime_internal.hpp"
+#include "runtime_window_store_internal.hpp"
 
 namespace cgpui {
 
-int WindowRuntime::run(
-    const WindowDescriptor& descriptor,
-    WindowRuntimeOptions options) {
+int WindowRuntime::run(const WindowDescriptor& descriptor, WindowRuntimeOptions options) {
+  state_->windows.window_runtime_records_->paint_reservation.reset();
   state_->scheduling.frame_readiness_.clear_all(*this);
   state_->core.should_quit_ = false;
   state_->core.failed_ = false;
   state_->windows.window_ = nullptr;
   state_->windows.renderer_ = nullptr;
-  if (WindowRuntimeRecord* root_record =
-          find_window_runtime_record(state_->windows.root_window_runtime_id_);
-      root_record != nullptr) {
+  if (auto* root_record = find_window_runtime_record(state_->windows.root_window_runtime_id_)) {
     root_record->descriptor = descriptor;
     root_record->root_view_id = state_->views.root_view_id_;
     root_record->framebuffer_size = descriptor.size;
@@ -77,6 +75,7 @@ int WindowRuntime::run(
   std::unique_ptr<PlatformWindow> window = std::move(*window_result);
   RuntimeRootWindowScope root_lifetime(*this);
   state_->windows.window_ = window.get();
+  const bool setup_ready = RuntimeScheduleState::has_ready_work(*state_);
   const WindowState window_state = state_->windows.window_->state();
   state_->windows.framebuffer_size_ = window_state.framebuffer_size;
   state_->windows.scale_ = window_state.scale;
@@ -94,9 +93,9 @@ int WindowRuntime::run(
   }
   state_->windows.renderer_ = *renderer_result;
   (void)runtime_apply_window_backdrop(*state_->windows.window_, state_->windows.renderer_, descriptor.backdrop);
-  if (WindowRuntimeRecord* root_record =
-          find_window_runtime_record(state_->windows.root_window_runtime_id_);
-      root_record != nullptr) {
+  // Focus can arrive during native creation, before dispatch has a renderer.
+  state_->input.input_.focused = window->lifecycle_state().focused;
+  if (auto* root_record = find_window_runtime_record(state_->windows.root_window_runtime_id_)) {
     root_record->window = state_->windows.window_;
     root_record->renderer = state_->windows.renderer_;
     root_record->owns_renderer = state_->windows.window_lifetime_->owns(state_->windows.renderer_);
@@ -107,6 +106,10 @@ int WindowRuntime::run(
     root_record->input = input_state();
   }
   activate_pending_native_windows();
+  // A setup wake also drains due timers and arms the next deadline.
+  if (!state_->scheduling.timers_.empty()) sync_platform_time();
+  if (setup_ready) request_platform_wakeup();
+  else if (!state_->scheduling.timers_.empty()) schedule_next_timer_wakeup();
   schedule_animation_frame_wakeup(false);
   if (options.request_initial_redraw) {
     state_->scheduling.redraw_scheduled_ = true;

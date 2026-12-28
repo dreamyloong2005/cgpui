@@ -40,7 +40,7 @@ std::optional<ImeCandidateRect> WindowRuntime::focused_text_ime_rect() const {
 
   const auto* text_element = dynamic_cast<const TextElement*>(
       routed_element(*state_->input.keyboard_focus_element_owner_));
-  if (text_element == nullptr) {
+  if (!text_element || !text_element->enabled() || text_element->model() != model) {
     return {};
   }
 

@@ -187,6 +187,7 @@ Style Style::with_flex_grow(float value) const {
 Style Style::with_flex_shrink(float value) const {
   Style style = *this;
   style.flex_shrink = value;
+  style.flex_shrink_specified = true;
   return style;
 }
 

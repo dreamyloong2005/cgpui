@@ -37,6 +37,7 @@ struct FrameStatistics {
   std::size_t image_command_count = 0;
   std::size_t box_shadow_command_count = 0;
   std::size_t backdrop_blur_command_count = 0;
+  std::size_t effect_command_count = 0;
   std::size_t clip_stack_command_count = 0;
   std::size_t max_clip_stack_depth = 0;
   std::size_t composition_stack_command_count = 0;
@@ -104,6 +105,7 @@ struct RuntimeDiagnosticsSnapshot {
   std::size_t task_pool_active_work_count = 0;
   std::size_t task_pool_peak_active_work_count = 0;
   std::size_t task_pool_completed_work_count = 0;
+  std::size_t task_group_count = 0; // Retained group records, including empty or cancelled groups.
 };
 
 struct EntitySubscription {

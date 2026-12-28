@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "native-vulkan"
+version = "0.1.0"
+
+[targets.cgpui_native_vulkan]
+kind = "lib"
+
+[dependencies]
+cgpui.native-pass = { path = "../native-pass" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/native_vulkan/*.cpp"]

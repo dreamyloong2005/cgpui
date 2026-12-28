@@ -33,13 +33,34 @@ int main() {
                   !has(source, "src/") && !has(source, "for ("),
               "public planning leaves must remain small and renderer-neutral");
     }
-    for (const char* name : {"image_geometry", "image_color", "text_geometry", "text_positioning"}) {
+    for (const char* name : {"image_geometry", "image_color", "text_geometry", "text_positioning", "glyph_foreground"}) {
       const auto source = read(std::string("src/renderer/planning/") + name + ".cpp");
       require(std::count(source.begin(), source.end(), '\n') <= 150 &&
                   !has(source, "vulkan") && !has(source, "Vulkan") &&
                   !has(source, "dx12") && !has(source, "cgpui/ui/"),
               "CPU image/text algorithms belong only to neutral implementation modules");
     }
+    const auto ink = read("src/renderer/planning/glyph_foreground_internal.hpp");
+    require(has(ink, "class GlyphForeground") && !has(ink, "for (") &&
+                std::count(ink.begin(), ink.end(), '\n') < 40, "glyph foreground is a private planning leaf");
+    for (const auto* file : {"src/renderer/planning/glyph_geometry.cpp", "src/renderer/metal/metal_text.mm"}) {
+      const auto draw = read(file);
+      require(has(draw, "foreground.at(glyph.key.byte_offset)") && !has(draw, "rich_text_runs"),
+              "use original cluster offsets for shared foreground resolution");
+    }
+    const auto atlas = read("src/renderer/vulkan/vulkan_glyph_atlas_draw_data.cpp");
+    const auto lookup = read("src/renderer/planning/glyph_lookup_internal.hpp");
+    const auto geometry = read("src/renderer/planning/glyph_geometry.cpp");
+    const auto metal = read("src/renderer/metal/metal_text.mm");
+    require(has(lookup, "enum class GlyphLookupHistory") && has(lookup, "find_cached_glyph(") &&
+                !has(lookup, "push_back(") && std::count(lookup.begin(), lookup.end(), '\n') < 28 &&
+                has(geometry, "GlyphLookupHistory::record") && has(geometry, "find_cached_glyph(") &&
+                has(atlas, "GlyphLookupHistory::skip") &&
+                has(read("src/renderer/dx12/dx12_text_draws.cpp"), "GlyphLookupHistory::skip") &&
+                has(metal, "find_cached_glyph(") && !has(metal, "glyph_cache.lookup("),
+            "only diagnostic planning may accumulate glyph lookup history");
+    require(has(atlas, "vulkan_resolve_composed_opacity(") && has(atlas, "quad.color.a *= opacity") &&
+                !has(atlas, "text_draw.color"), "composition must preserve individual glyph colors");
     const auto image = read("src/renderer/vulkan/vulkan_image_vertex_buffer.cpp");
     const auto text = read("src/renderer/vulkan/vulkan_text_vertex_buffer.cpp");
     const auto tint = read("src/renderer/vulkan/vulkan_image_color.cpp");

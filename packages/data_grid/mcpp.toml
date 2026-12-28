@@ -1,0 +1,15 @@
+[package]
+namespace = "cgpui"
+name = "data-grid"
+version = "0.1.0"
+
+[targets.cgpui_data_grid]
+kind = "lib"
+
+[dependencies]
+cgpui.viewport = { path = "../viewport" }
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/data_grid/*.cpp"]

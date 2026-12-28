@@ -15,16 +15,17 @@ void ElementTree::append_accessibility_nodes(
     ElementId id,
     const AccessibilitySnapshotOptions& options,
     std::vector<AccessibilityNode>& nodes) const {
-  const Node* node = find_node(id);
-  if (node == nullptr) {
+  const Element* value = get(id);
+  if (!value) {
     return;
   }
 
-  const Element& element = *node->element;
+  const auto& element = *value;
+  const auto child_ids = source_children(element);
   const FocusMetadata focus_metadata = element.focus_metadata();
   nodes.push_back(AccessibilityNode{
       .element_id = id,
-      .parent_element_id = node->parent,
+      .parent_element_id = parent(id),
       .role = element.accessibility_role(),
       .name = element.accessibility_name(),
       .text = element.accessibility_text(),
@@ -36,10 +37,10 @@ void ElementTree::append_accessibility_nodes(
       .tab_index = focus_metadata.tab_index,
       .focus_ring = focus_metadata.focus_ring,
       .bounds = element.layout_bounds(),
-      .children = node->children,
+      .children = child_ids,
   });
 
-  for (ElementId child_id : node->children) {
+  for (ElementId child_id : child_ids) {
     append_accessibility_nodes(child_id, options, nodes);
   }
 }

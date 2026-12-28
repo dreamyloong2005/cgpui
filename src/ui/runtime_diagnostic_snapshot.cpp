@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "runtime_task_group_internal.hpp"
 #include "runtime_task_pool_internal.hpp"
 #include "runtime_window_store_internal.hpp"
 
@@ -77,6 +78,7 @@ RuntimeDiagnosticsSnapshot WindowRuntime::diagnostics_snapshot() const {
       .task_pool_active_work_count = task_pool.active_work_count,
       .task_pool_peak_active_work_count = task_pool.peak_active_work_count,
       .task_pool_completed_work_count = task_pool.completed_work_count,
+      .task_group_count = task_counts.task_group_count,
   };
 }
 
@@ -88,6 +90,7 @@ std::span<const PlatformDiagnosticEvent> WindowRuntime::platform_diagnostics()
 WindowRuntime::RuntimeTaskDiagnostics WindowRuntime::task_diagnostics() const {
   RuntimeTaskDiagnostics diagnostics;
   std::lock_guard lock(state_->tasks.tasks_mutex_);
+  diagnostics.task_group_count = state_->tasks.task_group_store_->size_locked();
   diagnostics.task_count = state_->tasks.tasks_.size();
   diagnostics.queued_task_count = state_->tasks.task_completion_queue_.size();
   for (const RuntimeTask& task : state_->tasks.tasks_) {

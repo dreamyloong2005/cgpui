@@ -69,6 +69,23 @@ int main() {
         adapter.provider_for_element(2) != input ||
         !property_equals(input, L"second")) return 2;
 
+    // A stable ID sequence does not imply a stable root, role or parent.
+    auto rerooted = update_with_value("new root");
+    rerooted.root_element_id = 2;
+    rerooted.nodes[0].parent_element_id = 2;
+    rerooted.nodes[0].child_count = 0;
+    rerooted.nodes[1].parent_element_id.reset();
+    rerooted.nodes[1].child_count = 1;
+    adapter.update(rerooted);
+    IRawElementProviderFragmentRoot* fragment_root = nullptr;
+    if (adapter.root_provider() != input || !property_equals(input, L"new root") ||
+        root->QueryInterface(IID_IRawElementProviderFragmentRoot,
+            reinterpret_cast<void**>(&fragment_root)) != E_NOINTERFACE ||
+        input->QueryInterface(IID_IRawElementProviderFragmentRoot,
+            reinterpret_cast<void**>(&fragment_root)) != S_OK) return 7;
+    fragment_root->Release();
+    adapter.update(update_with_value("second"));
+
     IValueProvider* value = nullptr;
     if (input->GetPatternProvider(
             UIA_ValuePatternId,

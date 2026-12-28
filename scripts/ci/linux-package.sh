@@ -75,6 +75,12 @@ libraries=(
   "ui/libcgpui_ui.a"
   "app/libcgpui_app.a"
 )
+codec_layout="$(python3 "$repo_root/scripts/ci/phase_g_image_codec.py" "$repo_root" linux)"
+case "$codec_layout" in
+  embedded) ;;
+  split) libraries+=("image-codec/libcgpui_image_codec.a") ;;
+  *) echo "failed to resolve the renderer image codec layout" >&2; exit 3 ;;
+esac
 for entry in "${libraries[@]}"; do
   source_path="$binary_root/$entry"
   if [[ ! -f "$source_path" ]]; then
@@ -142,4 +148,7 @@ if [[ "$repo_header_count" -eq 0 || "$package_header_count" -ne "$repo_header_co
   exit 3
 fi
 
+if [[ "$mode" == release ]]; then
+  python3 -B "$repo_root/scripts/ci/sdk_image_consumer.py" "$package_root" --phase-g >&2
+fi
 printf '%s\n' "$package_root"

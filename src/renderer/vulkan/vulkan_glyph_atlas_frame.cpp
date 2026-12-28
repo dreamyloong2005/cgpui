@@ -16,9 +16,6 @@ Result<void> VulkanRendererState::prepare_glyph_atlas_frame(
       plan_glyph_atlas_uploads(
           glyph_cache_.upload_records(),
           glyph_cache_.atlas_pages());
-  pending_frame_upload_bytes_ = vulkan_merge_upload_byte_counts(
-      renderer_upload_byte_counts(batches, {}),
-      pending_frame_upload_bytes_);
   pending_glyph_atlas_plan_state_ = glyph_atlas_plan_state_;
   const GlyphAtlasProductionPlan plan =
       plan_glyph_atlas_production_resources(
@@ -43,6 +40,8 @@ Result<void> VulkanRendererState::prepare_glyph_atlas_frame(
       !result) {
     return result;
   }
+  pending_frame_upload_bytes_ = vulkan_merge_upload_byte_counts(
+      plan.upload_commands, pending_frame_upload_bytes_);
   auto bindings = vulkan_resolve_glyph_atlas_draw_bindings(
       draw_data.page_usages,
       glyph_atlas_resources_);

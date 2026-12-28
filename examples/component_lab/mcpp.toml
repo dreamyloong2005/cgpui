@@ -1,0 +1,56 @@
+# Independent consumers: no shared executable or global scene registry.
+[package]
+namespace = "cgpui"
+name = "component-lab"
+version = "0.1.0"
+
+[dependencies]
+cgpui.app = { path = "../../packages/app" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.core = { path = "../../packages/core" }
+cgpui.platform = { path = "../../packages/platform" }
+cgpui.renderer = { path = "../../packages/renderer" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.platform-win32 = { path = "../../packages/platform-win32" }
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.platform-linux-wayland = { path = "../../packages/platform-linux-wayland" }
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.platform-macos = { path = "../../packages/platform-macos" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[targets.cgpui_lab_scenes]
+kind = "lib"
+
+[build]
+sources = [
+    "window.cpp", "button_scene.cpp", "progress.cpp", "progress_paint.cpp", "effect_file.cpp",
+    "progress_layout.cpp", "progress_input.cpp", "progress_number.cpp",
+]
+
+[targets.lab_empty]
+kind = "bin"
+main = "empty.cpp"
+
+[targets.lab_button]
+kind = "bin"
+main = "button.cpp"
+
+[targets.component_lab]
+kind = "bin"
+main = "main.cpp"
+
+[targets.lab_effect]
+kind = "bin"
+main = "effect.cpp"
+
+[targets.lab_progress_probe]
+kind = "bin"
+main = "probe.cpp"
+
+[test]
+discover = ["tests/progress_test.cpp", "tests/button_scene_test.cpp"]

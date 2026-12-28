@@ -1,4 +1,5 @@
 #include "report_internal.hpp"
+#include "command_batch_internal.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -6,13 +7,12 @@
 #include <utility>
 
 namespace cgpui {
-namespace {
 
-void append_command_batch(
+void renderer_plan_append_command_batch(
     std::vector<RendererCommandBatch>& batches,
     RendererCommandBatchKey key,
     std::size_t command_index) {
-  if (batches.empty() ||
+  if (batches.empty() || key.primitive_kind == RendererPrimitiveKind::effect ||
       !renderer_plan_same_command_batch_key(batches.back().key, key)) {
     batches.push_back(RendererCommandBatch{.key = std::move(key)});
   }
@@ -21,8 +21,6 @@ void append_command_batch(
   batch.command_count += 1;
   batch.command_indices.push_back(command_index);
 }
-
-} // namespace
 
 bool renderer_plan_is_supported_renderer_primitive(
     RendererPrimitiveKind primitive_kind) {
@@ -33,6 +31,7 @@ bool renderer_plan_is_supported_renderer_primitive(
          primitive_kind == RendererPrimitiveKind::text_caret ||
          primitive_kind == RendererPrimitiveKind::image ||
          primitive_kind == RendererPrimitiveKind::box_shadow ||
+         primitive_kind == RendererPrimitiveKind::effect ||
          primitive_kind == RendererPrimitiveKind::backdrop_blur;
 }
 
@@ -101,7 +100,7 @@ RendererCommandReport build_renderer_command_report(
       continue;
     }
 
-    append_command_batch(
+    renderer_plan_append_command_batch(
         report.batches,
         RendererCommandBatchKey{
             .primitive_kind = command.primitive_kind,

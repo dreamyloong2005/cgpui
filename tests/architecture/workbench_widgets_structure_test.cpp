@@ -44,6 +44,7 @@ const std::vector<std::pair<std::string, std::size_t>> header_limits{
     {"include/cgpui/ui/tooltip.hpp", 130},
     {"include/cgpui/ui/tree_view.hpp", 200},
     {"include/cgpui/ui/widget_tree.hpp", 130},
+    {"include/cgpui/ui/keyed_widget_tree.hpp", 60},
     {"include/cgpui/ui/workbench_theme.hpp", 70},
     {"include/cgpui/ui/workbench_widgets.hpp", 20},
 };
@@ -73,6 +74,9 @@ const std::vector<std::pair<std::string, std::size_t>> source_limits{
     {"src/ui/workbench/tree_view_paint.cpp", 120},
     {"src/ui/workbench/widget_node_element.cpp", 70},
     {"src/ui/workbench/widget_tree_builder.cpp", 120},
+    {"src/ui/workbench/widget_focus.cpp", 60},
+    {"src/ui/workbench/keyed_widget_tree.cpp", 100},
+    {"src/ui/workbench/keyed_widget_input.cpp", 135},
     {"src/ui/workbench/workbench_internal.hpp", 70},
     {"src/ui/workbench/workbench_theme.cpp", 140},
 };
@@ -97,6 +101,25 @@ int main() {
     const std::string aggregate = read("include/cgpui/ui/workbench_widgets.hpp");
     require(!has(aggregate, "class ") && !has(aggregate, "struct "),
             "workbench_widgets.hpp stays an include-only aggregate");
+    const auto focus = read("src/ui/workbench/widget_focus.cpp");
+    require(has(read("include/cgpui/ui/widget_tree.hpp"), "void preserve_focus(") &&
+                has(focus, "WidgetTreeBuilder::preserve_focus(") &&
+                !has(focus, "WindowRuntime") && !has(focus, "accessibility_snapshot(") &&
+                !has(focus, "cgpui/dock/") && !has(focus, "examples/") &&
+                has(read("tests/ui/mcpp.toml"), "widget_focus_rebind_test.cpp"),
+            "retained widget focus stays independent of application and platform routing");
+    const auto keyed = read("src/ui/workbench/keyed_widget_tree.cpp");
+    const auto input = read("src/ui/workbench/keyed_widget_input.cpp");
+    require(has(keyed, "KeyedWidgetTree::install(") && has(keyed, "append_known_child(") &&
+                !has(keyed, "state_->") && !has(keyed, "set_pointer_capture(") &&
+                has(input, "KeyedWidgetTree::publish(") && has(input, "retire_input(") &&
+                has(input, "cancel_composition(") && !has(input, "append_known_child("),
+            "keyed assembly and window-scoped input retirement belong to separate leaves");
+    require(!has(aggregate, "keyed_widget_tree.hpp") &&
+                !has(read("include/cgpui/ui/widget_tree.hpp"), "KeyedWidget") &&
+                !has(read("include/cgpui/ui/keyed_widget_tree.hpp"), "devtools/") &&
+                has(read("tests/ui/mcpp.toml"), "keyed_widget_tree_test.cpp"),
+            "keyed trees are opt-in and do not extend every WidgetNode");
     // Painting, input and layout live in separate files per widget.
     require(has(read("src/ui/workbench/splitter_paint.cpp"), "Splitter::paint(") &&
                 !has(read("src/ui/workbench/splitter_input.cpp"), "Splitter::paint("),

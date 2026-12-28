@@ -27,6 +27,9 @@ vulkan_image_fragment_shader_spirv();
 Result<void> vulkan_create_image_shader_modules(
     VkDevice device,
     VulkanImageShaderModules& modules);
+Result<void> vulkan_create_image_shader_modules(
+    VkDevice device, VulkanImageShaderModules& modules,
+    std::span<const std::uint32_t> vertex_code, std::span<const std::uint32_t> fragment_code);
 void vulkan_destroy_image_shader_modules(
     VkDevice device,
     VulkanImageShaderModules& modules);

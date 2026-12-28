@@ -1,0 +1,23 @@
+[package]
+namespace = "cgpui"
+name = "tests-replacement"
+version = "0.1.0"
+
+[dependencies]
+cgpui.component-lab = { path = "../../examples/component_lab" }
+
+[targets.cgpui_tests_replacement_support]
+kind = "lib"
+
+[targets.lab_replacement_probe]
+kind = "bin"
+main = "probe.cpp"
+
+[build]
+sources = ["slot.cpp", "module.cpp"]
+
+[target.'cfg(os = "linux")'.build]
+ldflags = ["-ldl", "-Wl,--gc-sections"]
+
+[test]
+discover = ["slot_test.cpp"]

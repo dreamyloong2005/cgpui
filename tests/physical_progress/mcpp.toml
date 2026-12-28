@@ -1,0 +1,27 @@
+[package]
+namespace = "cgpui"
+name = "tests-physical-progress"
+version = "0.1.0"
+
+[dependencies]
+cgpui.component-lab = { path = "../../examples/component_lab" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["optical_session.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = [
+    "../support/win32_desktop_test_support.cpp",
+]
+
+[targets.cgpui_optical_support]
+kind = "lib"
+
+# Interactive only. The unit test below never starts a window.
+[targets.lab_progress_optical]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["optical_session_test.cpp"]

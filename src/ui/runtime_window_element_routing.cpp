@@ -1,5 +1,8 @@
 #include "ui_internal.hpp"
 #include "runtime_gesture_synthesis.hpp"
+#include "runtime_focus_order_internal.hpp"
+#include "element_tree_owned_dispatch_internal.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 namespace cgpui {
 namespace {
@@ -32,6 +35,16 @@ EventResult WindowRuntime::dispatch_record_event_through_elements(
     return dispatch_record_event_through_static_elements(record, view, event);
   }
   ElementTree* tree = element_tree_for_record(record);
+  if (const auto* key = std::get_if<KeyboardKey>(&event); tree && key && is_focus_traversal_key(*key)) {
+    const auto id = focus_detail::next(focus_detail::ordered_ids(*tree),
+                                       record.input.keyboard_focus_element_owner, key->modifiers.shift);
+    if (id) {
+      request_keyboard_focus_for_window(record.runtime_id, *id);
+      tree->get(*id)->focus(ElementFocusContext{.element_id = *id});
+      if (!record.active) return EventResult::consumed_event();
+      tree = element_tree_for_record(record);
+    }
+  }
   const std::optional<Point> position = pointer_position_for(event);
   if (tree != nullptr && record.event_route.has_value()) {
     EventRoute& route = *record.event_route;
@@ -57,15 +70,12 @@ EventResult WindowRuntime::dispatch_record_event_through_elements(
         if (!record.active) return EventResult::consumed_event();
       }
     }
-    std::optional<ElementId> enabled_target;
-    if (route.target_element_id.has_value()) {
-      const Element* target = tree->get(*route.target_element_id);
-      if (target != nullptr && target->enabled()) {
-        enabled_target = route.target_element_id;
-      }
-    }
+    const auto* target = route.target_element_id ? tree->get(*route.target_element_id) : nullptr;
+    const auto enabled_target = target && target->enabled() ? route.target_element_id : std::nullopt;
     synthesize_pointer_gesture_state(record.input, event, enabled_target);
+    if (dispatch_record_text(record, event)) return EventResult::consumed_event();
     // dispatch_action runs in this window (action_window_runtime_id_).
+    const flex_detail::OwnedRouteDispatch scope(tree, route.target_element_id.value_or(ElementId{}));
     const ElementEventContext element_context{
         .target_element_id = route.target_element_id.value_or(ElementId{}),
         .dispatch_action =
@@ -73,10 +83,12 @@ EventResult WindowRuntime::dispatch_record_event_through_elements(
               return dispatch_action(std::string(action_name)).result;
             },
     };
+    if (auto* trace = state_->diagnostics.dispatch_) trace->expect_elements(route.element_ancestry.size());
     for (const ElementId element_id : route.element_ancestry) {
       Element* element = tree->get(element_id);
       if (element == nullptr || !element->enabled()) continue;
-      const EventResult result = element->handle_event(event, element_context);
+      const EventResult result = detail::DispatchCall::element(state_->diagnostics.dispatch_, element_id,
+          element_context, [&] { return element->handle_event(event, element_context); });
       if (!record.active) return result;
       if (result.consumed || result.cancelled) return result;
     }
@@ -84,13 +96,14 @@ EventResult WindowRuntime::dispatch_record_event_through_elements(
     if (should_dispatch_synthesized_click_event(record.input, event, route) ||
         should_dispatch_synthesized_keyboard_activation_event(event, route)) {
       const EventResult result = dispatch_synthesized_click_event(
-          event, route, element_context,
+          event, route, element_context, state_->diagnostics.dispatch_,
           [tree](ElementId element_id) { return tree->get(element_id); });
       if (!record.active) return result;
       if (result.consumed || result.cancelled) return result;
     }
   }
-  return view.handle_event(event, context_for_record(record));
+  return detail::DispatchCall::view(state_->diagnostics.dispatch_, record.root_view_id,
+      [&] { return view.handle_event(event, context_for_record(record)); });
 }
 
 } // namespace cgpui

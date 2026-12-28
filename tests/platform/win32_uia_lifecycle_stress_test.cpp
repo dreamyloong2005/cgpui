@@ -146,5 +146,24 @@ int main() {
     }
     retired->Release();
   }
+  // Null slots model a failed provider allocation. An equal slot count
+  // alone cannot establish one-to-one reuse when IDs change or repeat.
+  enum Case { stable, duplicate, changed, short_table };
+  for (Case test : {stable, duplicate, changed, short_table}) {
+    cgpui::Win32UiaProviderTreeHandle tree;
+    std::vector<cgpui::Win32UiaProviderNode> before{{.element_id = 4}, {.element_id = 8}};
+    if (test == duplicate) before[1].element_id = 4;
+    auto after = before;
+    if (test == changed) after[1].element_id = 9;
+    std::vector<IRawElementProviderSimple*> slots(test == short_table ? 1 : 2, nullptr);
+    const auto report = cgpui::reconcile_win32_uia_provider_lifetime(
+        tree, nullptr, 4, before, after, {}, slots);
+    const auto expected = test == stable ? 0U : 1U;
+    const bool valid = slots.size() == 2 && !slots[0] && (slots[1] != nullptr) == (expected == 1U) &&
+        report.created_count == expected && report.active_count == expected &&
+        !report.retired_count && !report.reused_count;
+    cgpui::retire_win32_uia_provider_lifetime(tree, slots);
+    if (!valid) return 6;
+  }
   return 0;
 }

@@ -35,6 +35,7 @@ struct Style {
   JustifyContent justify_content = JustifyContent::start;
   float flex_grow = 0.0F;
   float flex_shrink = 0.0F;
+  bool flex_shrink_specified = false;
   Position position = Position::relative;
   EdgeSizes inset;
   float font_size = 16.0F;

@@ -1,0 +1,32 @@
+[package]
+namespace = "cgpui"
+name = "tests-studio"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-studio = { path = "../../examples/studio" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["stream_probe.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["../support/native_probe_loop_macos.mm"]
+
+[targets.cgpui_studio_probe_support]
+kind = "lib"
+
+[targets.lab_studio_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_studio_stream]
+kind = "bin"
+main = "stream_main.cpp"
+
+[test]
+discover = ["groups_test.cpp", "movement_test.cpp", "field_selection_test.cpp", "maximize_focus_test.cpp",
+            "hidden_focus_test.cpp", "signal_pick_test.cpp", "playback_test.cpp", "journal_test.cpp",
+            "journal_inline_test.cpp", "journal_table_format_test.cpp", "journal_visible_edit_test.cpp",
+            "journal_visible_break_test.cpp", "journal_visible_lines_test.cpp", "journal_visible_lines_edit_test.cpp",
+            "switch_test.cpp", "stream_test.cpp", "stream_rtl_focus_test.cpp"]

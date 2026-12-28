@@ -48,8 +48,10 @@ void X11Window::set_pointer_capture(bool captured) {
   if (window_ == XCB_WINDOW_NONE || captured == pointer_captured_) return;
   bool applied = !captured;
   if (captured) {
+    // With owner_events=true a sibling on this connection can receive
+    // motion and button-up instead of the window holding the drag.
     const auto cookie = xcb_grab_pointer(
-        connection_, true, window_,
+        connection_, false, window_,
         XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_BUTTON_RELEASE |
             XCB_EVENT_MASK_POINTER_MOTION,
         XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC,

@@ -190,7 +190,10 @@ bool WindowRuntimeContext::bind_key(
 
 void WindowRuntimeContext::bind_text_edit_action(
     TextEditBinding binding) const {
-  runtime.bind_text_edit_action(std::move(binding));
+  const auto id = runtime.normalize_window_context_id(window_runtime_id);
+  if (id == runtime.root_window_runtime_id()) return runtime.bind_text_edit_action(std::move(binding));
+  if (const auto* record = runtime.find_window_runtime_record(id); record && record->active)
+    runtime.state_->elements.window_element_hosts_[id.value].text_edits.push_back(binding);
 }
 
 void WindowRuntimeContext::set_element_cursor(

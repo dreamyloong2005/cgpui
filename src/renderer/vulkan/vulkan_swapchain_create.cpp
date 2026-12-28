@@ -29,6 +29,8 @@ Result<VulkanSwapchainResources> VulkanRendererState::create_swapchain_resources
       .present_pacing = plan.present_pacing,
   };
   try {
+    // Passing oldSwapchain retires it even when creation fails.
+    if (retired_old_swapchain != nullptr && old_swapchain != VK_NULL_HANDLE) *retired_old_swapchain = true;
     if (auto result = require_vk_success(
             vkCreateSwapchainKHR(
                 device_, &create_info, nullptr, &resources.swapchain),
@@ -36,13 +38,11 @@ Result<VulkanSwapchainResources> VulkanRendererState::create_swapchain_resources
         !result) {
       return std::unexpected(result.error());
     }
-    if (retired_old_swapchain != nullptr && old_swapchain != VK_NULL_HANDLE) *retired_old_swapchain = true;
-
     if (auto result = populate_swapchain_images(resources); !result) {
       destroy_swapchain_resources(resources);
       return std::unexpected(result.error());
     }
-    if (auto result = create_swapchain_targets(resources); !result) {
+    if (auto result = create_swapchain_targets(resources, create_info.clipped == VK_FALSE); !result) {
       destroy_swapchain_resources(resources);
       return std::unexpected(result.error());
     }
@@ -60,11 +60,11 @@ Result<VulkanSwapchainResources> VulkanRendererState::create_swapchain_resources
 // Views, render pass, pipelines, framebuffers and command buffers over
 // resources.images; the caller destroys `resources` when this fails.
 Result<void> VulkanRendererState::create_swapchain_targets(
-    VulkanSwapchainResources& resources) {
+    VulkanSwapchainResources& resources, bool partial_redraw) {
   if (auto result = create_swapchain_image_views(resources); !result) {
     return result;
   }
-  if (auto result = create_swapchain_render_pass(resources); !result) {
+  if (auto result = create_swapchain_render_pass(resources, partial_redraw); !result) {
     return result;
   }
   if (auto result = vulkan_create_text_pipeline_resources(

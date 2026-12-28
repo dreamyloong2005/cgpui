@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/async_scope_internal.hpp"
 #include "runtime_frame_readiness_internal.hpp"
 #include "runtime_frame_retry_internal.hpp"
 
@@ -89,6 +90,9 @@ void WindowRuntime::RuntimeFrameReadiness::deliver(
   }
   found->delivered = true;
   found->timer = {}; // The one-shot has fired; a reentrant next pending gets a new token.
+  // Retrying the same draw is not an application invalidation. Keep the
+  // original request and the subsequent not_ready attempts distinguishable.
+  detail::CallbackPause retry(runtime.state_->diagnostics);
   context.request_render(); // Ordinary deferred redraw, never a direct draw/event injection.
 }
 

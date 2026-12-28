@@ -1,0 +1,11 @@
+[package]
+namespace = "cgpui"
+name = "tests-media-http-avi"
+version = "0.1.0"
+
+[dependencies]
+cgpui.media = { path = "../../packages/media" }
+cgpui.media-http-avi = { path = "../../packages/media-http-avi" }
+
+[test]
+discover = ["http_avi_loopback_test.cpp"]

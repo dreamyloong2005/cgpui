@@ -1,0 +1,45 @@
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets-content", "files": 44}
+{"package": "cgpui-sdk-linux-x86_64-release-content", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-content", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-content", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets-content", "files": 39}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets-content", "files": 39}
+{"package": "cgpui-sdk-windows-x64-release-content", "files": 30}
+{"package": "cgpui-sdk-windows-x64-release-widgets-content", "files": 40}
+{"package": "cgpui-sdk-windows-x64-release-tools-content", "files": 35}
+{"package": "cgpui-sdk-windows-x64-release-tools-widgets-content", "files": 45}
+{"package": "cgpui-sdk-linux-x86_64-release-content", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets-content", "files": 39}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-content", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets-content", "files": 44}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-windows-x64-release-offscreen", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-offscreen", "files": 31}
+{"package": "cgpui-sdk-windows-x64-release", "files": 20}
+{"package": "cgpui-sdk-windows-x64-release-tools", "files": 25}
+{"package": "cgpui-sdk-linux-x86_64-release", "files": 19}
+{"package": "cgpui-sdk-linux-x86_64-release-tools", "files": 24}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets", "files": 29}
+............................ss.............................................ss.............................................................ss................................................s......................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 419 tests in 47.787s
+
+OK (skipped=7)
+{"package": "cgpui-sdk-linux-x86_64-release-widgets", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-tools", "files": 24}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets", "files": 29}
+{"package": "cgpui-sdk-windows-x64-release", "files": 20}
+{"package": "cgpui-sdk-windows-x64-release-widgets", "files": 30}
+{"package": "cgpui-sdk-windows-x64-release-tools-widgets", "files": 35}
+{"package": "cgpui-sdk-windows-x64-release-tools", "files": 25}
+{"package": "cgpui-sdk-linux-x86_64-release", "files": 19}
+{"package": "cgpui-sdk-linux-x86_64-release-widgets", "files": 29}
+{"package": "cgpui-sdk-linux-x86_64-release-tools-widgets", "files": 34}
+{"package": "cgpui-sdk-linux-x86_64-release-tools", "files": 24}

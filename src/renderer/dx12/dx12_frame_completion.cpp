@@ -12,7 +12,8 @@ void Dx12FrameDiagnostics::prepare_publication() {
       RendererPrimitiveKind::solid_rect, RendererPrimitiveKind::rounded_rect,
       RendererPrimitiveKind::text, RendererPrimitiveKind::text_selection,
       RendererPrimitiveKind::text_caret, RendererPrimitiveKind::image,
-      RendererPrimitiveKind::box_shadow, RendererPrimitiveKind::backdrop_blur};
+      RendererPrimitiveKind::box_shadow, RendererPrimitiveKind::backdrop_blur,
+      RendererPrimitiveKind::effect};
   planned_work_.draw_count = snapshot_.planned_draws.total_count;
   submitted_work_.draw_count = snapshot_.submitted_draws.total_count;
   // Copy-demand observations are finalized before successful cache aging.

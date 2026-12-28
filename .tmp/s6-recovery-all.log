@@ -1,0 +1,72 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling vulkan_device_recovery_idle_test (test)
+   Compiling vulkan_device_recovery_retention_test (test)
+   Compiling vulkan_device_recovery_accounting_test (test)
+   Compiling vulkan_device_recovery_restore_policy_test (test)
+   Compiling vulkan_device_recovery_retained_validation_test (test)
+   Compiling vulkan_device_recovery_limits_test (test)
+   Compiling vulkan_device_recovery_acquire_sync_test (test)
+   Compiling vulkan_device_recovery_eviction_failure_test (test)
+   Compiling vulkan_device_recovery_alpha_test (test)
+   Compiling vulkan_device_recovery_sites_test (test)
+   Compiling vulkan_device_recovery_content_test (test)
+   Compiling vulkan_device_recovery_failure_test (test)
+   Compiling vulkan_device_recovery_nonloss_test (test)
+   Compiling vulkan_device_recovery_retirement_test (test)
+   Compiling vulkan_device_recovery_popup_test (test)
+vulkan_device_recovery_idle_test ... ok (0.08s)
+vulkan_device_recovery_retention_test ... ok (0.12s)
+vulkan_device_recovery_accounting_test ... ok (0.17s)
+vulkan_device_recovery_retained_validation_test ... ok (0.61s)
+vulkan_device_recovery_restore_policy_test ... ok (0.61s)
+vulkan_device_recovery_failure_test ... ok (3.41s)
+vulkan_device_recovery_eviction_failure_test ... ok (4.30s)
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+vulkan_device_recovery_limits_test ... ok (4.67s)
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+vulkan_device_recovery_content_test ... ok (5.12s)
+vulkan_device_recovery_nonloss_test ... ok (6.09s)
+vulkan_device_recovery_alpha_test ... ok (6.96s)
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+vulkan_device_recovery_retirement_test ... ok (8.49s)
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+vulkan_device_recovery_popup_test ... FAIL (exit 9, 10.70s)
+screen 568,208: GetPixel returned CLR_INVALID (expected 0 255 0) MISMATCH
+
+Vulkan simulated recovery: desktop backdrop control is not visible before renderer creation
+
+vulkan_device_recovery_create_outputs_test ... ok (11.40s)
+VULKAN_CREATE_OUTPUT oom=1 invalid_destroy=0 command_pool terminal=1
+
+VULKAN_CREATE_OUTPUT oom=1 invalid_destroy=0 render_pass resize_restored=1
+
+vulkan_device_recovery_sites_test ... ok (12.94s)
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+VULKAN_RECOVERY simulated_loss=1 real_idle=success adapter=Intel(R) Graphics generation=2 created=2 destroyed=1 preserved_instance_surface=1
+
+vulkan_device_recovery_acquire_sync_test ... ok (13.10s)
+VULKAN_SUBMIT_SYNC simulated_oom=1 idle_oom=1 blocked_null_fence_waits=0 resize_restored=1 generation=1
+
+VULKAN_ACQUIRE_SYNC simulated_oom=1 real_idle=success semaphore_oom=1 blocked_null_fence_waits=0 resize_restored=1 generation=1
+
+
+error: test result: FAILED. 15 passed; 1 failed; finished in 26.21s (plan 6.95s · build 6.16s · run 13.11s)
+
+failures:
+    vulkan_device_recovery_popup_test

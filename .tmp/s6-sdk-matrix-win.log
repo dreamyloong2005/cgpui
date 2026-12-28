@@ -1,0 +1,48 @@
+-- The CXX compiler identification is MSVC 19.44.35230.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - failed
+-- Check for working CXX compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe
+-- Check for working CXX compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - broken
+CMake Error at C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/share/cmake-3.31/Modules/CMakeTestCXXCompiler.cmake:73 (message):
+  The C++ compiler
+
+    "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe"
+
+  is not able to compile a simple test program.
+
+  It fails with the following output:
+
+    Change Dir: 'C:/Users/dreamyloong/AppData/Local/Temp/cgpui-sdk-s6queue-1/base/build/CMakeFiles/CMakeScratch/TryCompile-tmccrr'
+    
+    Run Build Command(s): C:/PROGRA~2/MICROS~2/2022/BUILDT~1/Common7/IDE/COMMON~1/MICROS~1/CMake/Ninja/ninja.exe -v cmTC_35515
+    [1/2] C:\PROGRA~2\MICROS~2\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\cl.exe  /nologo /TP   /DWIN32 /D_WINDOWS /EHsc  /Zi /Ob0 /Od /RTC1 -MDd /showIncludes /FoCMakeFiles\cmTC_35515.dir\testCXXCompiler.cxx.obj /FdCMakeFiles\cmTC_35515.dir\ /FS -c C:\Users\dreamyloong\AppData\Local\Temp\cgpui-sdk-s6queue-1\base\build\CMakeFiles\CMakeScratch\TryCompile-tmccrr\testCXXCompiler.cxx
+    [2/2] C:\Windows\system32\cmd.exe /C "cd . && "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E vs_link_exe --msvc-ver=1944 --intdir=CMakeFiles\cmTC_35515.dir --rc=rc --mt=CMAKE_MT-NOTFOUND --manifests  -- C:\PROGRA~2\MICROS~2\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\link.exe /nologo CMakeFiles\cmTC_35515.dir\testCXXCompiler.cxx.obj  /out:cmTC_35515.exe /implib:cmTC_35515.lib /pdb:cmTC_35515.pdb /version:0.0 /MAP /Brepro  /debug /INCREMENTAL /subsystem:console  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib && cd ."
+    FAILED: cmTC_35515.exe 
+    C:\Windows\system32\cmd.exe /C "cd . && "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E vs_link_exe --msvc-ver=1944 --intdir=CMakeFiles\cmTC_35515.dir --rc=rc --mt=CMAKE_MT-NOTFOUND --manifests  -- C:\PROGRA~2\MICROS~2\2022\BUILDT~1\VC\Tools\MSVC\1444~1.352\bin\Hostx64\x64\link.exe /nologo CMakeFiles\cmTC_35515.dir\testCXXCompiler.cxx.obj  /out:cmTC_35515.exe /implib:cmTC_35515.lib /pdb:cmTC_35515.pdb /version:0.0 /MAP /Brepro  /debug /INCREMENTAL /subsystem:console  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib && cd ."
+    RC Pass 1: command "rc /fo CMakeFiles\cmTC_35515.dir/manifest.res CMakeFiles\cmTC_35515.dir/manifest.rc" failed (exit code 0) with the following output:
+    no such file or directory
+    ninja: build stopped: subcommand failed.
+    
+    
+
+  
+
+  CMake will not be able to correctly generate this project.
+Call Stack (most recent call first):
+  CMakeLists.txt:6 (project)
+
+
+-- Configuring incomplete, errors occurred!
+Traceback (most recent call last):
+  File "D:\Dev\Projects\cgpui\scripts\ci\sdk_offscreen_matrix.py", line 92, in <module>
+    measure(cli.workspace, cli.output, cli.jobs)
+  File "D:\Dev\Projects\cgpui\scripts\ci\sdk_offscreen_matrix.py", line 65, in measure
+    tests, programs = consume(folder, sdk, args, base, origin["compiler"], jobs, common)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Dev\Projects\cgpui\scripts\ci\sdk_consumer_matrix.py", line 80, in consume
+    run(configure)
+  File "D:\Dev\Projects\cgpui\scripts\ci\sdk_consumer_matrix.py", line 78, in run
+    subprocess.run(command, env=env, cwd=folder, check=True, timeout=600)
+  File "D:\Python\3.12.11\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cmake', '-S', WindowsPath('C:/Users/dreamyloong/AppData/Local/Temp/cgpui-sdk-s6queue-1/base/Local SDK/share/cgpui/sdk_consumer'), '-B', WindowsPath('C:/Users/dreamyloong/AppData/Local/Temp/cgpui-sdk-s6queue-1/base/build'), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-Dcgpui_DIR=C:\\Users\\dreamyloong\\AppData\\Local\\Temp\\cgpui-sdk-s6queue-1\\base\\Local SDK/lib/cmake/cgpui', '-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe', '-DCMAKE_EXE_LINKER_FLAGS=/MAP /Brepro', '-DCGPUI_SDK_TEST_TOOLS=OFF', '-DCGPUI_SDK_TEST_WIDGETS=OFF', '-DCGPUI_SDK_TEST_CONTENT=OFF']' returned non-zero exit status 1.

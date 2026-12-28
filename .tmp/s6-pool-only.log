@@ -1,0 +1,14 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling renderer-vulkan v0.1.0 (packages/renderer-vulkan)
+   Compiling vulkan_device_recovery_create_outputs_test (test)
+     Running bin/vulkan_device_recovery_create_outputs_test
+VULKAN_CREATE_OUTPUT oom=1 invalid_destroy=0 command_pool terminal=1
+vulkan_device_recovery_create_outputs_test ... FAIL (exit 6, 3.30s)
+
+error: test result: FAILED. 0 passed; 1 failed; finished in 15.03s (plan 6.91s · build 4.82s · run 3.31s)
+
+failures:
+    vulkan_device_recovery_create_outputs_test

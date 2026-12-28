@@ -95,6 +95,7 @@ class StyleCascade {
   }
   if (overlay.flex_shrink.has_value()) {
     style.flex_shrink = *overlay.flex_shrink;
+    style.flex_shrink_specified = true;
   }
   if (overlay.position.has_value()) {
     style.position = *overlay.position;

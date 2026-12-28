@@ -161,7 +161,7 @@ inline void check(const std::filesystem::path& root) {
       {"platform", "runtime_system_appearance_internal.hpp", 5,
        {"system_appearance_callback_", "system_appearance_bridge_installed_"}},
       {"scheduling", "runtime_frame_scheduling_internal.hpp", 5,
-       {"rendering_frame_", "next_frame_redraw_requested_"}},
+       {"rendering_frame_", "next_frame_redraw_requested_", "dispatching_followup_"}},
   };
   for (const auto& fragment : fragments) {
     const auto path = std::string("src/ui/") + fragment.file;

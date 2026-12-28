@@ -45,6 +45,9 @@ int main() {
   const std::string shutdown = read_source("src/ui/runtime_shutdown.cpp");
   const std::string behavior =
       read_source("tests/async/runtime_async_io_hook_test.cpp");
+  const std::string retirement =
+      read_source("tests/async/runtime_async_io_retirement_test.cpp");
+  const std::string test_scheduling = read_source("src/ui/test_context_scheduling.cpp");
   const std::string ui_structure =
       read_source("tests/architecture/ui_source_structure_test.cpp");
   const std::string header_cleanliness =
@@ -59,7 +62,8 @@ int main() {
   const std::string* required[]{
       &public_header, &runtime_header, &context_header, &async_header,
       &internal, &hook_source, &registry_source, &completion_source,
-      &scheduling, &shutdown, &behavior, &ui_structure, &header_cleanliness,
+      &scheduling, &shutdown, &behavior, &retirement, &test_scheduling,
+      &ui_structure, &header_cleanliness,
       &previous, &manifests, &vocabulary, &core_parity};
   for (const auto* source : required) if (source->empty()) return 1;
 
@@ -78,7 +82,11 @@ int main() {
   if (!contains(registry_source, "RuntimeAsyncIoRegistry::notify(") ||
       !contains(registry_source, "AsyncIoHookStatus::queued") ||
       !contains(registry_source, "std::erase_if(") ||
-      !contains(registry_source, "request_platform_wakeup()")) return 5;
+      !contains(registry_source, "records_.extract(") ||
+      !contains(registry_source, "application_.request_wakeup()") ||
+      contains(registry_source, "request_platform_wakeup()") ||
+      contains(registry_source, "should_quit_") ||
+      contains(registry_source, "windows.window_")) return 5;
   if (!contains(completion_source,
                 "runtime_task_priorities_descending") ||
       !contains(completion_source, "callback(context(), completion.result)") ||
@@ -89,6 +97,12 @@ int main() {
       !contains(behavior, "std::vector<int>({3, 2, 1})") ||
       !contains(behavior, "callbacks_on_runtime_thread") ||
       !contains(behavior, "detached.cancelled()")) return 7;
+  if (!contains(internal, "bool has_completions() const") ||
+      !contains(test_scheduling, "RuntimeScheduleState::has_ready_work(") ||
+      !contains(read_source("src/ui/runtime_ready_work.cpp"), "async_io_registry_->has_completions()") ||
+      !contains(retirement, "state.expired()") ||
+      !contains(retirement, "cancel_local_batch") ||
+      !contains(manifests, "\"runtime_async_io_retirement_test.cpp\"")) return 10;
   if (!contains(ui_structure, "src/ui/runtime_async_io_internal.hpp") ||
       !contains(ui_structure, "src/ui/runtime_async_io_completion.cpp") ||
       !contains(header_cleanliness, "cgpui::AsyncIoHook async_io_hook") ||
@@ -100,6 +114,7 @@ int main() {
   if (line_count(public_header) > 70 || line_count(internal) > 80 ||
       line_count(hook_source) > 60 || line_count(registry_source) > 140 ||
       line_count(completion_source) > 40 || line_count(behavior) > 190 ||
+      line_count(retirement) > 150 ||
       line_count(runtime_header) > 263) return 9;
 
   if (!contains(vocabulary, "`AsyncIoHook`") ||

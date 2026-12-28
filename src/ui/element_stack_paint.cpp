@@ -6,31 +6,13 @@
 
 namespace cgpui {
 
-namespace {
-
-// Paints the stack's own box (shadow, background, border) beneath its
-// children, which paint in z order.
-void paint_stack(
-    PaintList& paint_list,
-    const std::optional<Rect>& bounds,
-    const Style& style,
-    const std::vector<std::unique_ptr<Element>>& children) {
-  paint_list.push_metadata(paint_metadata_for_style(style));
-  paint_styled_box_base(paint_list, bounds, style);
-  for (const Element* child : paint_ordered_children(children)) {
+void VerticalStackElement::paint(PaintList& paint_list) const {
+  paint_list.push_metadata(paint_metadata_for_style(box_style_));
+  paint_styled_box_base(paint_list, layout_bounds(), box_style_);
+  for (const Element* child : paint_ordered_children(children_)) {
     child->paint(paint_list);
   }
   paint_list.pop_metadata();
-}
-
-} // namespace
-
-void VerticalStackElement::paint(PaintList& paint_list) const {
-  paint_stack(paint_list, layout_bounds(), box_style_, children_);
-}
-
-void FlexElement::paint(PaintList& paint_list) const {
-  paint_stack(paint_list, layout_bounds(), box_style_, children_);
 }
 
 } // namespace cgpui

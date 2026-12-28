@@ -1,5 +1,6 @@
 #include "dx12_operation_internal.hpp"
 #include "dx12_frame_internal.hpp"
+#include "dx12_texture_renderer_internal.hpp"
 #include "dx12_frame_recovery_internal.hpp"
 #include "dx12_frame_admission_internal.hpp"
 #include "dx12_backdrop_blur_internal.hpp"
@@ -18,6 +19,7 @@ class Dx12Renderer final : public Renderer {
   ~Dx12Renderer() override {
     Dx12OperationGuard operation(*state_);
     state_->owner_alive = false;
+    state_->texture_renderer->native_device.reset(); // An orphan frame cannot extend the S6 epoch.
   }
   Result<void> resize(Size size, DpiScale scale) override {
     Dx12OperationGuard operation(*state_);
@@ -50,6 +52,10 @@ class Dx12Renderer final : public Renderer {
     return dx12_surface_composition(*state_);
   }
   bool popup_windows_supported() const override { return true; }
+  RendererEffectSupport effect_support() const override { return {.supported = true}; }
+  Result<void> prepare_effect(const std::shared_ptr<const EffectProgram>& program) override {
+    return dx12_prepare_effect(*state_, program);
+  }
   RendererEffectSupport backdrop_blur_support() const override {
     Dx12OperationGuard operation(*state_);
     return state_->backdrop_blur->support;

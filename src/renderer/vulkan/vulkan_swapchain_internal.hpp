@@ -17,6 +17,7 @@ struct VulkanSwapchainResources {
   std::vector<VkImage> images;
   std::vector<VkImageView> image_views;
   VkRenderPass render_pass = VK_NULL_HANDLE;
+  VkRenderPass damage_pass = VK_NULL_HANDLE;
   VulkanImagePipelineResources image_pipeline;
   VulkanTextPipelineResources text_pipeline;
   VulkanRoundedRectPipelineResources rounded_rect_pipeline;

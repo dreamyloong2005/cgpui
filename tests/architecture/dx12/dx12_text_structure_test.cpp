@@ -44,7 +44,8 @@ int main() {
             "split text runs must retain one original command identity and distinct resource offsets");
     const auto draws = read("src/renderer/dx12/dx12_text_draws.cpp");
     require(has(draws, "build_textured_glyph_quads(") && has(draws, "build_text_vertices(") &&
-                has(draws, "apply_composed_opacity(") && has(draws, "resolve_effective_clip_rect("),
+                has(draws, "resolve_composed_opacity(") && has(draws, "quad.color.a *= opacity") &&
+                !has(draws, "device_text.color") && has(draws, "resolve_effective_clip_rect("),
             "DX12 text must consume the shared geometry, clipping and opacity owners");
     const auto atlas = read("src/renderer/dx12/dx12_text_atlas.cpp");
     require(has(atlas, "processed_uploads") && has(atlas, "page.dirty") &&

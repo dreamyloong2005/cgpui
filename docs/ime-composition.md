@@ -28,9 +28,38 @@ caret at the composition caret, and IME candidate windows follow that caret.
 
 `TextModel` gains `composition()` and `set_composition(TextComposition)`;
 `set_composition_text` keeps working (caret at the end, one input clause).
+
+An IME replacement can arrive as a surrounding deletion followed by a
+commit, with or without an earlier preedit. `delete_surrounding_text`
+therefore keeps the byte seam even if the temporary result joins two
+graphemes. For example, replacing `X` in CR + `X` + LF must insert the new
+text **between** CR and LF. The completed insertion, or cancellation of
+a preedit with a pending deletion, moves a collapsed caret to the next
+valid stop if necessary. The [model regression](../tests/ui/text_composition_seam_test.cpp)
+checks both deletion directions, grouped and ungrouped undo, redo, CRLF,
+flag pairs and attached Syriac and Adlam marks. This is a callback-order
+test, not a physical IME session.
+
 `TextElement` gains `display_text()` and `composition_start_rect(DpiScale)`;
 while composing, `caret_rect` returns the composition caret.
 `ImeCandidateRect` gains `std::optional<Rect> composition_rect`.
+
+## Composition layout snapshot
+
+[`TextCompositionLayout`](../include/cgpui/ui/text_composition_layout.hpp)
+captures a model with an active composition, a font, font size, DPI and
+optional wrap width. It measures and wraps the replacement once. Reuse
+`start_rect(origin)`, `caret_rect(origin)` and `paint(list, bounds, color)`
+after panning; a change of origin does not reflow the text. Rebuild the
+snapshot for a new draft, width, font or DPI. The snapshot owns its local
+layout and clause offsets, not references to the model or caller's buffers.
+
+For a horizontally clipped paragraph, the optional prefix and suffix
+are the **unselected** bytes beyond the local model. They provide
+[directional context](renderer-planning.md#horizontal-bidi-windows), not
+additional paint or surrounding text. Nonpositive wrap width disables
+soft breaks. [Layout tests](../tests/ui/text_composition_layout_test.cpp)
+cover repeated painting, hidden carets, reverse selection and wrapped clauses.
 
 ## Platforms
 
@@ -80,6 +109,13 @@ composition window anchor, `CFS_POINT`) and `candidate_rect` the composition
 caret. Windows passes `candidate_rect` to `ImmSetCandidateWindow` with
 `CFS_EXCLUDE`; Wayland sends it as `set_cursor_rectangle`. Placement is
 re-applied after each event when either rect changes.
+
+With a [dynamic text input](native-text.md#visual-arrows-in-text-inputs),
+placement is scoped to its window, focused model and layout scale. Moving
+between two visual sides of one UTF-8 offset updates the candidate even
+though the surrounding text and byte selection are unchanged. A binding to
+a different model cannot use the field's geometry. The preedit caret takes
+precedence over the ordinary selection head.
 
 ## Tests
 

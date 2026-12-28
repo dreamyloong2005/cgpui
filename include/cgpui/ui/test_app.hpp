@@ -72,6 +72,7 @@ class TestAppWindow {
 
  private:
   friend class TestApp;
+  friend class FrameObserver;
 
   TestAppWindow(
       std::shared_ptr<detail::TestAppState> state,
@@ -114,6 +115,7 @@ class TestApp {
   [[nodiscard]] TestPlatformServiceSnapshot platform_service_snapshot() const;
 
  private:
+  friend class FrameObserver;
   std::shared_ptr<detail::TestAppState> state_;
 };
 

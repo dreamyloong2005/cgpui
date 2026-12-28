@@ -45,6 +45,8 @@ int main() {
       read_source("src/ui/runtime_task_group.cpp");
   const std::string propagation_source =
       read_source("src/ui/runtime_task_group_propagation.cpp");
+  const std::string history = read_source("src/ui/runtime_task_group_history.cpp");
+  const std::string retirement = read_source("src/ui/runtime_task_group_retirement.cpp");
   const std::string handle_source = read_source("src/ui/task_group.cpp");
   const std::string context_source =
       read_source("src/ui/runtime_context_task_group.cpp");
@@ -129,6 +131,8 @@ int main() {
   const char* source_paths[]{
       "src/ui/runtime_task_group_internal.hpp",
       "src/ui/runtime_task_group.cpp",
+      "src/ui/runtime_task_group_history.cpp",
+      "src/ui/runtime_task_group_retirement.cpp",
       "src/ui/runtime_task_group_propagation.cpp",
       "src/ui/task_group.cpp",
       "src/ui/runtime_context_task_group.cpp",
@@ -137,6 +141,8 @@ int main() {
     if (!contains(ui_structure, path)) return 11;
   }
   if (!contains(manifests, "\"runtime_task_group_test.cpp\"") ||
+      !contains(manifests, "\"runtime_task_group_history_test.cpp\"") ||
+      !contains(manifests, "\"runtime_task_group_retirement_test.cpp\"") ||
       !contains(manifests,
                 "\"phase_g_runtime_task_group_structure_test.cpp\"")) {
     return 12;
@@ -149,6 +155,18 @@ int main() {
       line_count(runtime_internal) > 260 || line_count(task_types) > 40 || line_count(behavior) > 200) {
     return 13;
   }
+  if (line_count(history) > 60 ||
+      !contains(public_header, "std::size_t forget_completed_tasks();") ||
+      !contains(history, "TaskGroup::forget_completed_tasks()") ||
+      !contains(history, "attached_runtime()") ||
+      !contains(history, "RuntimeTaskGroupStore::forget_completed_tasks(") ||
+      !contains(history, "tasks_mutex_") ||
+      contains(tasks_source, "forget_completed_tasks(")) return 14;
+  if (line_count(retirement) > 65 || !contains(public_header, "bool retire();") ||
+      !contains(retirement, "TaskGroup::retire()") || !contains(retirement, "attached_runtime()") ||
+      !contains(retirement, "RuntimeTaskGroupStore::retire(") || !contains(retirement, "tasks_mutex_") ||
+      !contains(retirement, "records_.erase(") || !contains(retirement, "std::exchange(task.callback, {})") ||
+      contains(retirement, "cgpui/resources/") || contains(handle_source, "TaskGroup::retire()")) return 16;
 
   if (!contains(vocabulary, "`TaskGroup`") ||
       contains(vocabulary, "does not add structured task groups") ||

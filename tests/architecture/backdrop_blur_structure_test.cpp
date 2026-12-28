@@ -46,6 +46,14 @@ int main() {
     limit("src/renderer/planning/backdrop_blur_parameters.cpp", 30);
     limit("src/renderer/vulkan/vulkan_backdrop_blur_resources_internal.hpp", 95);
     limit("src/renderer/vulkan/vulkan_backdrop_blur_targets.cpp", 200);
+    limit("src/renderer/vulkan/vulkan_ui_color_dependency_internal.hpp", 35);
+    const auto dependency = read("src/renderer/vulkan/vulkan_ui_color_dependency_internal.hpp");
+    require(has(dependency, "VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT"),
+            "resuming the backdrop with LOAD requires attachment read access after the layout transition");
+    for (const auto* file : {"src/renderer/vulkan/vulkan_backdrop_blur_targets.cpp",
+                             "src/renderer/vulkan/vulkan_swapchain_render_pass.cpp"})
+      require(has(read(file), ".pDependencies = &vulkan_ui_color_dependency"),
+              "swapchain and backdrop UI render passes must share the external dependency");
     limit("src/renderer/vulkan/vulkan_backdrop_blur_descriptors.cpp", 100);
     limit("src/renderer/vulkan/vulkan_backdrop_blur_lifecycle.cpp", 90);
     limit("src/renderer/vulkan/vulkan_backdrop_blur_pipelines.cpp", 175);

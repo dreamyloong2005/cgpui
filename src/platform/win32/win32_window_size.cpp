@@ -13,7 +13,11 @@ void Win32Window::update_size_for_dpi(float dpi) {
   const auto width = static_cast<float>(rect.right - rect.left);
   const auto height = static_cast<float>(rect.bottom - rect.top);
   state_.framebuffer_size = Size{width, height};
+  const auto previous_scale = state_.scale.value;
   state_.scale = DpiScale{dpi / 96.0F};
+  // The runtime deduplicates logical placements. IMM32 still needs new
+  // physical coordinates even when layout hasn't moved the caret.
+  if (state_.scale.value != previous_scale) apply_ime_text_input_placement();
   callback_(WindowResized{.size = state_.framebuffer_size, .scale = state_.scale});
 }
 

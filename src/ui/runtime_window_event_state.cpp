@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/dispatch_internal.hpp"
 
 namespace cgpui {
 
@@ -23,8 +24,12 @@ void WindowRuntime::finish_event_dispatch_for_record(
       .route = *record.event_route,
       .result = record.last_event_result};
   if (state_->core.after_event_callback_) {
-    state_->core.after_event_callback_(context_for_record(record), *record.last_event_dispatch);
+    const auto cx = context_for_record(record);
+    const detail::DispatchReport report(state_->diagnostics.dispatch_, cx);
+    state_->core.after_event_callback_(cx, *cx.last_event_dispatch);
   }
+  if (record.active) apply_record_ime_placement(record);
+  if (state_->input.dispatching_view_event_) return;
   drain_deferred_callbacks();
   flush_deferred_redraw_request();
 }

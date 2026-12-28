@@ -17,10 +17,47 @@ bool point_equal(cgpui::Point lhs, cgpui::Point rhs) {
   return nearly_equal(lhs.x, rhs.x) && nearly_equal(lhs.y, rhs.y);
 }
 
+bool keyboard_shortcuts() {
+  using cgpui::macos_translate_key_event;
+  // AppKit's charactersIgnoringModifiers is nonempty for real function keys.
+  struct Mapping {
+    std::uint16_t scan;
+    unichar character;
+    std::uint32_t logical;
+  };
+  constexpr Mapping mappings[] = {
+      {123, NSLeftArrowFunctionKey, 37}, {124, NSRightArrowFunctionKey, 39},
+      {125, NSDownArrowFunctionKey, 40}, {126, NSUpArrowFunctionKey, 38},
+      {115, NSHomeFunctionKey, 36}, {119, NSEndFunctionKey, 35},
+      {116, NSPageUpFunctionKey, 33}, {121, NSPageDownFunctionKey, 34},
+      {117, NSDeleteFunctionKey, 46}, {120, NSF2FunctionKey, 113},
+      {118, NSF4FunctionKey, 115}, {109, NSF10FunctionKey, 121},
+      {48, NSBackTabCharacter, 9}, {76, NSEnterCharacter, 13},
+  };
+  const auto flags = NSEventModifierFlagControl | NSEventModifierFlagShift;
+  for (const auto& [scan, character, logical] : mappings) {
+    NSString* text = [NSString stringWithCharacters:&character length:1];
+    const auto key = macos_translate_key_event(scan, [text UTF8String], flags, true, false);
+    const auto up = macos_translate_key_event(scan, "", 0, false, false);
+    if (key.key_code != logical || key.scan_code != scan || up.key_code != logical ||
+        !key.modifiers.control || !key.modifiers.shift ||
+        up.action != cgpui::KeyAction::released) return false;
+  }
+  const auto one = macos_translate_key_event(18, "!", flags, true, false);
+  const auto two = macos_translate_key_event(19, "@", flags, true, false);
+  if (one.key_code != '1' || two.key_code != '2' ||
+      !one.modifiers.control || !two.modifiers.shift) return false;
+  // Non-ASCII keyboard layouts and non-shifted punctuation are still text.
+  return macos_translate_key_event(19, "\xC3\xA9", flags, true, false).key_code == 0xE9 &&
+      macos_translate_key_event(18, "!", 0, true, false).key_code == '!' &&
+      macos_translate_key_event(14, "\xF0\x9F\x8C\x85", 0, true, false).key_code == 0x1F305;
+}
+
 }  // namespace
 
 int main() {
   @autoreleasepool {
+    if (!keyboard_shortcuts()) return 19;
     const auto position =
         cgpui::macos_event_position_in_framebuffer(10.0, 20.0, 100.0, 2.0F);
     if (!point_equal(position, {10.0F, 80.0F})) return 1;

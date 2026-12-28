@@ -17,8 +17,8 @@ AnimationElement::AnimationElement(
   if (child_ != nullptr) {
     set_enabled(child_->enabled());
     set_focus_metadata(child_->focus_metadata());
-    set_flex_grow(child_->flex_grow());
-    set_flex_shrink(child_->flex_shrink());
+    copy_flex_item(*child_);
+    set_grid_placement(child_->grid_placement());
     set_position(child_->position());
     set_inset(child_->inset());
   }
@@ -38,8 +38,8 @@ AnimationElement::AnimationElement(
   if (child_ != nullptr) {
     set_enabled(child_->enabled());
     set_focus_metadata(child_->focus_metadata());
-    set_flex_grow(child_->flex_grow());
-    set_flex_shrink(child_->flex_shrink());
+    copy_flex_item(*child_);
+    set_grid_placement(child_->grid_placement());
     set_position(child_->position());
     set_inset(child_->inset());
   }

@@ -1,0 +1,22 @@
+   Workspace building 22 members: cgpui.app, cgpui.compute, cgpui.core, cgpui.example-workbench, cgpui.external-vulkan, cgpui.image-filter, cgpui.mesh-pass, cgpui.native-pass, cgpui.native-vulkan, cgpui.platform, cgpui.platform-linux-atspi, cgpui.platform-linux-wayland, cgpui.platform-linux-x11, cgpui.render-graph, cgpui.renderer, cgpui.renderer-vulkan, cgpui.scene-gltf, cgpui.scene-pass, cgpui.scene3d, cgpui.ui, vendor.lunasvg, vendor.plutovg
+     Runtime SubOS 'default' does not describe itself: subos '/root/.mcpp/registry/subos/default' does not describe itself (no `subos_info` block), so programs run from here get no environment it declares — a GL application will not find its drivers. Run `XLINGS_HOME=/root/.mcpp/registry xlings self doctor --fix` from inside this SubOS to have it described (xlings 2026.8.17.1 or newer records what the SubOS actually runs; older ones record the built-in default, which may not be what is installed here). The home is named because an xlings run without it uses the system's own home on a machine that has one, and repairs that one instead (mcpp#881)
+       Runtime facts (identity, loader, declared environment) are unavailable: runtime rules report `inconclusive` rather than a verdict, and a program launched from here gets no environment this SubOS declares.
+       Where the C runtime comes from a payload, there is now no declared runtime to bind to — mcpp declines to guess a version, so the link falls back to the host and the hermeticity check will say so. Run `XLINGS_HOME=/root/.mcpp/registry xlings self doctor --fix` from inside this SubOS to have it described (openxlings/xlings#547); without the home, an xlings run uses the system's own home where there is one (mcpp#881).
+       Using toolchain gcc 16.2.1 ← /root/studio-opt-8wFS505R/m4/source/tools/linux-gcc  [custom · mcpp.toml:98]
+       Using sysroot glibc 2.44 ← glibc@system  [host · mcpp.toml:98]
+      Target x86_64-pc-linux-gnu → x86_64-unknown-linux-gnu
+             c-abi             glibc          (glibc@system, prebuilt)
+  build.mcpp cgpui.platform                ran 0.02s
+  build.mcpp cgpui.platform-linux-atspi    ran 0.01s
+  build.mcpp cgpui.platform-linux-x11      ran 0.01s
+  build.mcpp cgpui.platform-linux-wayland  ran 0.01s
+  build.mcpp cgpui.renderer                ran 0.01s
+  build.mcpp cgpui.renderer-vulkan         ran 0.01s
+   Compiling renderer-vulkan v0.1.0 (../../packages/renderer-vulkan)
+   Compiling renderer v0.1.0 (../../packages/renderer)
+   Compiling native-vulkan v0.1.0 (../../packages/native-vulkan)
+   Compiling native-pass v0.1.0 (../../packages/native-pass)
+   Compiling external-vulkan v0.1.0 (../../packages/external-vulkan)
+   Compiling example-workbench v0.1.0 (../../examples/workbench)
+
+    Finished release [optimized] in 14.48s · custom: toolchain; host: sysroot

@@ -1,0 +1,15 @@
+# Optional locator and TestApp input driver. Never a dependency of ui/app.
+[package]
+namespace = "cgpui"
+name = "ui-testing"
+version = "0.1.0"
+
+[targets.cgpui_ui_testing]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/testing/*.cpp"]

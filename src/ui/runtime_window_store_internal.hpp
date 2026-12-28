@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cgpui/ui/window_runtime.hpp"
+#include "paint_reservation_internal.hpp"
 
 #include <list>
 
@@ -17,6 +18,7 @@ class WindowRuntime::RuntimeWindowStore {
   const std::list<WindowRuntimeRecord>& records() const;
   std::span<const WindowRuntimeRecord> snapshot() const;
   std::size_t size() const;
+  RuntimePaintReservation paint_reservation;
 
  private:
   std::list<WindowRuntimeRecord> records_;

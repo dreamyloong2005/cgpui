@@ -1,0 +1,19 @@
+# Optional G1 producer. UI rendering and native devices only consume
+# already-created immutable passes; they never link the shader pack.
+[package]
+namespace = "cgpui"
+name = "scene-pass"
+version = "0.1.0"
+
+[targets.cgpui_scene_pass]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/scene/*.cpp"]
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }

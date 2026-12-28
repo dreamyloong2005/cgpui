@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "observation/render_internal.hpp"
 
 namespace cgpui {
 
@@ -62,6 +63,13 @@ Result<void> render_view(
   return render_view(
       renderer, view, viewport_size, scale, text_measurement_cache,
       clear_color, window_control_regions, nullptr, statistics);
+}
+
+Result<void> render_view(Renderer& renderer, View& view, Size viewport, DpiScale scale,
+                         TextMeasurementCache* text, Color clear,
+                         std::vector<WindowControlRegion>* controls, const ElementTree* tree,
+                         FrameStatistics* statistics) {
+  return render_view(renderer, view, viewport, scale, text, clear, controls, tree, statistics, nullptr);
 }
 
 } // namespace cgpui

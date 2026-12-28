@@ -62,6 +62,11 @@ int main() {
   if (!contains(source, "STBI_ONLY_PNG") ||
       !contains(source, "STBI_ONLY_JPEG") ||
       !contains(source, "STBI_NO_STDIO") ||
+      !contains(source, "#define STBI_NO_FAILURE_STRINGS") ||
+      !contains(source, "#define STB_IMAGE_IMPLEMENTATION") ||
+      source.find("#define STBI_NO_FAILURE_STRINGS") >
+          source.find("#define STB_IMAGE_IMPLEMENTATION") ||
+      contains(source, "stbi_failure_reason(") ||
       !contains(source, "stbi_info_from_memory(") ||
       !contains(source, "exceeds_decode_limits(") ||
       !contains(source, "stbi_load_from_memory(") ||
@@ -71,6 +76,8 @@ int main() {
   if (!contains(behavior, "test_decodes_png_to_rgba8") ||
       !contains(behavior, "test_decodes_jpeg_to_rgba8") ||
       !contains(behavior, "test_rejects_invalid_and_oversized_inputs") ||
+      !contains(behavior, "ImageDecodeStatus::decode_failed") ||
+      !contains(behavior, "failed.bitmap.pixels.empty()") ||
       !contains(behavior, "max_decoded_bytes = 7") ||
       !contains(cleanliness, "ImageDecodeStatus::empty_input")) return 4;
   if (!contains(vendor, "28d546d5eb77d4585506a20480f4de2e706dff4c") ||

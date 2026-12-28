@@ -80,12 +80,8 @@ void wayland_window_wakeup_requested(WaylandWindow& window) {
   window.wakeup_requested();
 }
 
-void wayland_window_keyboard_key(
-    WaylandWindow& window,
-    std::uint32_t key,
-    KeyAction action,
-    KeyboardModifiers modifiers) {
-  window.keyboard_key(key, action, modifiers);
+void wayland_window_keyboard_key(WaylandWindow& window, KeyboardKey key) {
+  window.keyboard_key(key);
 }
 
 void wayland_window_text_input(

@@ -1,6 +1,12 @@
 #pragma once
 
 #include "cgpui/renderer/renderer.hpp"
+#include "metal_compute_internal.hpp"
+#include "metal_custom_effect_internal.hpp"
+#include "metal_filter_internal.hpp"
+#include "metal_mesh_internal.hpp"
+#include "metal_native_internal.hpp"
+#include "metal_scene_internal.hpp"
 
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -14,6 +20,8 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -91,6 +99,7 @@ struct MetalGlyphPageResource {
 
 struct MetalFrameCommands {
   std::vector<SolidRect> solid_rects;
+  std::vector<MetalEffectDraw> effects;
   std::vector<RoundedRectDraw> rounded_rects;
   std::vector<TextDraw> text_draws;
   std::vector<TextSelectionDraw> selections;
@@ -98,6 +107,12 @@ struct MetalFrameCommands {
   std::vector<ImageAsset> image_uploads;
   std::vector<ImageAssetId> image_invalidations;
   std::vector<ImageDraw> image_draws;
+  MetalSceneTargets scene_targets;
+  MetalFilterTargets filter_targets;
+  MetalMeshTargets mesh_targets;
+  MetalComputeTargets compute_targets;
+  MetalNativeTargets native_targets;
+  bool has_passes = false;
   std::vector<BoxShadowDraw> box_shadows;
   std::vector<BackdropBlurDraw> backdrops;
   std::vector<MetalFrameDrawOrderEntry> draw_order;
@@ -118,9 +133,15 @@ struct MetalRendererState {
   std::atomic<std::uint64_t> next_frame_id{1};
   MetalFramePacingState pacing;
   MetalPipelineLibrary pipelines;
+  std::vector<MetalEffectPipeline> effect_pipelines;
   GlyphCache glyph_cache;
   std::vector<MetalGlyphPageResource> glyph_pages;
   std::unordered_map<std::uint64_t, MetalImageTextureResource> images;
+  MetalSceneCache scenes;
+  MetalFilterCache filters;
+  MetalMeshCache meshes;
+  MetalComputeCache computes;
+  MetalNativeCache native;
   // Offscreen scene and blur target, allocated by the first frame with a
   // backdrop and reused while the drawable size stays the same.
   __strong id<MTLTexture> backdrop_scene = nil;
@@ -136,7 +157,7 @@ struct MetalRendererState {
   void record_frame(
       RendererFrameTimings timings,
       const MetalFrameCommands& commands,
-      std::size_t batch_count,
+      std::span<const RendererCommandBatch> batches,
       std::size_t glyph_upload_byte_count,
       std::size_t image_upload_byte_count);
   void store_pixels(
@@ -161,6 +182,12 @@ Result<RendererSurfaceComposition> metal_set_transparent_surface(
 Result<std::shared_ptr<MetalRendererState>> create_metal_renderer_state(
     const RenderSurfaceDescriptor& descriptor);
 Result<void> initialize_metal_pipeline_library(MetalRendererState& state);
+Result<id<MTLFunction>> metal_make_function(MetalRendererState& state, std::string_view name);
+Result<id<MTLFunction>> metal_compile_function(
+    MetalRendererState& state, const char* name, std::string_view source);
+Result<id<MTLRenderPipelineState>> metal_make_color_pipeline(
+    MetalRendererState& state, id<MTLFunction> vertex, id<MTLFunction> fragment, bool blending,
+    MTLPixelFormat format = MTLPixelFormatBGRA8Unorm);
 std::unique_ptr<Renderer> make_metal_renderer(
     std::shared_ptr<MetalRendererState> state);
 Result<std::unique_ptr<RenderFrame>> make_metal_frame(
@@ -200,6 +227,7 @@ Result<void> metal_encode_box_shadow(
 Result<void> metal_encode_image(
     id<MTLRenderCommandEncoder> encoder,
     MetalRendererState& state,
+    const MetalFrameCommands& commands,
     const ImageDraw& image);
 id<MTLBuffer> metal_encode_pixel_capture(
     MetalRendererState& state,

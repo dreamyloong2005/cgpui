@@ -1,5 +1,7 @@
 // Declaration fragment included inside WindowRuntime. No runtime state.
 friend class AnimationHandle;
+friend class FrameObserver;
+friend class KeyedWidgetTree;
 friend class AsyncContextCapability;
 friend class AsyncIoHook;
 friend class TaskGroup;
@@ -18,6 +20,7 @@ struct RuntimeTask;
 struct RuntimeTaskCompletion;
 struct TextPointerSelectionDrag;
 friend struct RuntimePopups;
+friend struct RuntimePaintReservation;
 class RuntimeFrameReadiness;
 class RuntimeWindowStore;
 class RuntimeWindowLifetime;

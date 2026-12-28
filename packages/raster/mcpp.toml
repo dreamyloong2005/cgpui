@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "raster"
+version = "0.1.0"
+
+[targets.cgpui_raster]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/raster/*.cpp"]

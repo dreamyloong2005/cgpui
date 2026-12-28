@@ -1,0 +1,79 @@
+[package]
+namespace = "cgpui"
+name = "tests-media-player"
+version = "0.1.0"
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }
+
+[dependencies]
+cgpui.media = { path = "../../packages/media" }
+cgpui.media-player = { path = "../../packages/media-player" }
+cgpui.example-media = { path = "../../examples/media" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.media-win32 = { path = "../../packages/media-win32" }
+cgpui.media-xaudio = { path = "../../packages/media-xaudio" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-sndfile = { path = "../../packages/media-sndfile" }
+cgpui.media-pulse = { path = "../../packages/media-pulse" }
+cgpui.media-pulse-devices = { path = "../../packages/media-pulse-devices" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.media-avi = { path = "../../packages/media-avi" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-audiofile = { path = "../../packages/media-audiofile" }
+cgpui.media-coreaudio = { path = "../../packages/media-coreaudio" }
+cgpui.media-coreaudio-devices = { path = "../../packages/media-coreaudio-devices" }
+
+[target.'cfg(os = "macos")'.build]
+sources = ["../support/native_probe_loop_macos.mm", "caption_surface_macos.mm"]
+
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../../tools/mcpp/empty_library.cpp"]
+
+[targets.cgpui_media_probe_support]
+kind = "lib"
+
+[targets.lab_media_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_media_long]
+kind = "bin"
+main = "long_session.cpp"
+
+[targets.lab_media_captions]
+kind = "bin"
+main = "native_captions.cpp"
+
+[targets.lab_media_allocations]
+kind = "bin"
+main = "allocation_probe.cpp"
+
+[targets.lab_media_route]
+kind = "bin"
+main = "virtual_route.cpp"
+
+[targets.lab_media_watch]
+kind = "bin"
+main = "virtual_watch.cpp"
+
+[targets.lab_media_picker]
+kind = "bin"
+main = "virtual_picker.cpp"
+
+[test]
+discover = [
+    "xaudio_test.cpp", "output_session_test.cpp", "player_test.cpp", "output_cycles_test.cpp",
+    "output_rate_test.cpp", "player_captions_test.cpp", "immersive_test.cpp", "pulse_test.cpp",
+    "pulse_session_test.cpp", "mjpeg_probe_test.cpp", "player_output_test.cpp", "output_reopen_test.cpp",
+    "pulse_offline_test.cpp", "paused_gain_test.cpp", "audio_caption_poll_test.cpp", "output_device_test.cpp",
+    "output_picker_test.cpp", "output_watch_test.cpp", "output_refresh_test.cpp", "long_pacing_test.cpp",
+    "coreaudio_test.cpp", "coreaudio_devices_test.cpp", "coreaudio_session_test.cpp",
+    "caption_transitions_test.cpp", "scene_suspend_test.cpp", "output_suspend_test.cpp",
+]

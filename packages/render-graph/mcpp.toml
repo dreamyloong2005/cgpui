@@ -1,0 +1,16 @@
+# S5 recorder. Consumers opt in to the S2/S4 producers they actually use.
+[package]
+namespace = "cgpui"
+name = "render-graph"
+version = "0.1.0"
+
+[targets.cgpui_render_graph]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+cgpui.mesh-pass = { path = "../mesh-pass" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/graph/*.cpp"]

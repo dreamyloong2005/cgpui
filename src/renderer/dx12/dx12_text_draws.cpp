@@ -3,7 +3,7 @@
 #include "dx12_text_cache_internal.hpp"
 #include "cgpui/renderer/planning/clip_scissor.hpp"
 #include "cgpui/renderer/planning/composition_opacity.hpp"
-#include "cgpui/renderer/planning/glyph_geometry.hpp"
+#include "../planning/glyph_lookup_internal.hpp"
 #include "cgpui/renderer/planning/text_geometry.hpp"
 
 #include <cmath>
@@ -30,14 +30,13 @@ Result<std::vector<Dx12TexturedDraw>> dx12_build_text_draws(
   auto& cache = *state.text_cache;
   Dx12GlyphLineageSweep sweep(cache.lineage);
   cache.glyphs.clear_rasterization_error();
-  auto quads = build_textured_glyph_quads(device_text, cache.glyphs);
+  auto quads = build_textured_glyph_quads(device_text, cache.glyphs, GlyphLookupHistory::skip);
   if (cache.glyphs.rasterization_error())
     return std::unexpected(*cache.glyphs.rasterization_error());
   if (auto updated = dx12_update_glyph_pages(state, cache); !updated)
     return std::unexpected(updated.error());
   const auto clip = resolve_effective_clip_rect(device_text.clip_rect, device_text.clip_stack);
-  const auto color = apply_composed_opacity(
-      device_text.color, device_text.metadata, device_text.composition_stack);
+  const auto opacity = resolve_composed_opacity(device_text.metadata, device_text.composition_stack);
   std::vector<Dx12TexturedDraw> draws;
   for (auto& quad : quads) {
     if (quad.page_index >= cache.pages.size() || !cache.pages[quad.page_index].texture)
@@ -48,7 +47,7 @@ Result<std::vector<Dx12TexturedDraw>> dx12_build_text_draws(
       draws.push_back({.texture = texture, .clip_rect = clip,
                        .sampling = ImageSamplingMode::linear, .glyph = true});
     }
-    quad.color = color; // The neutral vertex builder applies transforms, not opacity.
+    quad.color.a *= opacity; // The neutral vertex builder applies transforms, not opacity.
     const auto vertices = build_text_vertices(std::span{&quad, 1});
     for (const auto& vertex : vertices) {
       draws.back().vertices.push_back({.position = vertex.position,

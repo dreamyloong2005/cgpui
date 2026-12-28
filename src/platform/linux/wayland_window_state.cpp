@@ -98,6 +98,17 @@ std::string cursor_name_for_shape(CursorShape shape) {
   return "left_ptr";
 }
 
+std::optional<Size> WaylandXdgConfigureState::commit_size(Size current) {
+  const bool was_windowed = !current_toplevel_state.maximized && !current_toplevel_state.fullscreen;
+  const bool windowed = !pending_toplevel_state.maximized && !pending_toplevel_state.fullscreen;
+  // Only committed transitions count. Keep the normal logical size through
+  // maximized -> fullscreen, and prefer an explicit compositor size on exit.
+  if (was_windowed && !windowed) windowed_size = current;
+  if (pending_size) return Size{static_cast<float>(pending_width), static_cast<float>(pending_height)};
+  if (windowed && !was_windowed) return windowed_size;
+  return std::nullopt;
+}
+
 WaylandXdgToplevelState parse_xdg_toplevel_states(const wl_array* states) {
   WaylandXdgToplevelState result;
   if (states == nullptr || states->data == nullptr) {

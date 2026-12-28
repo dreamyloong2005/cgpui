@@ -1,5 +1,5 @@
 // macOS: embed the Metal shaders that scripts/dev/compile_shaders.py
-// generates from src/renderer/metal/shaders/cgpui_metal.slang, one source per
+// generates from src/renderer/metal/shaders/, one source per
 // entry point in src/renderer/metal/generated/, as raw strings in
 // metal_shaders_source.hpp; compile each with xcrun as a check that it
 // builds (the .air files are not shipped). See metal_shaders in

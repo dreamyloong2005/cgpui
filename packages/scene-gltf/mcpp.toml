@@ -1,0 +1,17 @@
+[package]
+namespace = "cgpui"
+name = "scene-gltf"
+version = "0.1.0"
+
+[targets.cgpui_scene_gltf]
+kind = "lib"
+
+[dependencies]
+cgpui.scene3d = { path = "../scene3d" }
+cgpui.core = { path = "../core" }
+cgpui.renderer = { path = "../renderer" }
+cgpui.scene-pass = { path = "../scene-pass" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/scene_gltf/*.cpp"]

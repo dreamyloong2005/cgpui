@@ -1,0 +1,40 @@
+[package]
+namespace = "cgpui"
+name = "tests-ui-testing"
+version = "0.1.0"
+
+[dependencies]
+cgpui.ui-testing = { path = "../../packages/ui-testing" }
+cgpui.component-lab = { path = "../../examples/component_lab" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.cgpui_observation_probe_support]
+kind = "lib"
+[build]
+sources = []
+[target.'cfg(os = "macos")'.build]
+sources = ["../support/native_probe_loop_macos.mm"]
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../support/native_probe_loop.cpp"]
+
+# Manual native smoke run. No desktop required for test discovery.
+[targets.lab_observation_probe]
+kind = "bin"
+main = "native.cpp"
+[targets.lab_capture_probe]
+kind = "bin"
+main = "capture.cpp"
+
+# Paired, headless timing diagnostic. Wall-clock percentiles are not a CI gate.
+[targets.lab_observation_cost]
+kind = "bin"
+main = "observation_cost.cpp"
+[targets.lab_dispatch_cost]
+kind = "bin"
+main = "dispatch_cost.cpp"
+
+[test]
+discover = [
+    "driver_progress_test.cpp", "driver_locator_test.cpp", "workbench_locator_test.cpp", "native_probe_test.cpp",
+    "driver_scroll_tree_test.cpp", "driver_scroll_safety_test.cpp",
+]

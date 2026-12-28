@@ -1,4 +1,5 @@
 #include "x11_keyboard_internal.hpp"
+#include "../linux_key_code_internal.hpp"
 
 #include <xkbcommon/xkbcommon-x11.h>
 
@@ -74,7 +75,7 @@ X11KeyTranslation x11_translate_key(
       pressed ? XKB_KEY_DOWN : XKB_KEY_UP);
   X11KeyTranslation translated{
       .key = KeyboardKey{
-          .key_code = keycode >= 8 ? static_cast<std::uint32_t>(keycode - 8) : keycode,
+          .key_code = linux_key_code(keyboard.state, keycode),
           .action = pressed ? KeyAction::pressed : KeyAction::released,
           .modifiers = modifiers_for(keyboard.state),
           .scan_code = keycode,

@@ -16,4 +16,5 @@ SubscriptionId append_entity_observer(std::type_index type, std::uint64_t id,
 SubscriptionId append_window_observer(WindowObservationCallback callback, bool tracked);
 SubscriptionId append_view_observer(ViewId view, ViewObservationCallback callback, bool tracked);
 ElementTree* mutable_element_tree();
+ElementTree* mutable_element_tree(WindowRuntimeId window);
 std::shared_ptr<detail::CrossThreadEntityQueueState> cross_thread_entity_queue() const;

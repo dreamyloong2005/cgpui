@@ -10,6 +10,8 @@
 
 namespace cgpui {
 
+namespace flex_detail { struct ImageBox; }
+
 enum class ImageElementKind {
   image,
   icon,
@@ -29,6 +31,10 @@ class ImageElement : public Element {
 
   [[nodiscard]] ImageElementKind kind() const;
   [[nodiscard]] const ImageSource& source() const;
+  // Retain identity, placement and presentation (including the source crop).
+  // As at construction, the caller owns asset upload/invalidation. Use a new
+  // id for a new allocation and re-layout the parent before painting.
+  void set_source(ImageSource source);
   [[nodiscard]] const ImageAssetDescriptor& asset() const;
   [[nodiscard]] const StyleState& style_state() const;
   [[nodiscard]] const std::optional<Rect>& source_rect() const;
@@ -43,6 +49,7 @@ class ImageElement : public Element {
   [[nodiscard]] int layer() const override;
 
  private:
+  friend struct flex_detail::ImageBox;
   [[nodiscard]] Size intrinsic_size() const;
   [[nodiscard]] Rect content_rect() const;
 
@@ -53,6 +60,7 @@ class ImageElement : public Element {
   std::optional<Color> tint_;
   std::string alt_;
   ImageSamplingMode sampling_ = ImageSamplingMode::linear;
+  mutable std::optional<EdgeSizes> flex_padding_;
 };
 
 } // namespace cgpui

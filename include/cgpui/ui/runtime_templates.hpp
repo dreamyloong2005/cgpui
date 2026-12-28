@@ -175,25 +175,24 @@ bool WindowRuntimeContext::update_global(Update&& update) const {
 
 template <typename T>
 T* WindowRuntimeContext::element_state(ElementId element_id) const {
-  return runtime.element_state<T>(element_id);
+  auto* tree = runtime.mutable_element_tree(window_runtime_id);
+  return tree ? tree->state<T>(element_id) : nullptr;
 }
 
 template <typename T, typename... Args>
 T* WindowRuntimeContext::emplace_element_state(
     ElementId element_id,
     Args&&... args) const {
-  return runtime.emplace_element_state<T>(
-      element_id,
-      std::forward<Args>(args)...);
+  auto* tree = runtime.mutable_element_tree(window_runtime_id);
+  return tree ? tree->emplace_state<T>(element_id, std::forward<Args>(args)...) : nullptr;
 }
 
 template <typename T, typename... Args>
 T* WindowRuntimeContext::element_state_or_init(
     ElementId element_id,
     Args&&... args) const {
-  return runtime.element_state_or_init<T>(
-      element_id,
-      std::forward<Args>(args)...);
+  auto* tree = runtime.mutable_element_tree(window_runtime_id);
+  return tree ? tree->state_or_init<T>(element_id, std::forward<Args>(args)...) : nullptr;
 }
 
 template <typename T>

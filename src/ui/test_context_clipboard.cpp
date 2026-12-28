@@ -19,15 +19,15 @@ std::optional<std::string> TestContextCapability::read_from_clipboard() const {
 }
 
 bool TestContextCapability::paste_clipboard_text() const {
-  return context_->runtime.paste_clipboard_text();
+  return context_->paste_clipboard_text();
 }
 
 bool TestContextCapability::copy_selection_to_clipboard() const {
-  return context_->runtime.copy_selection_to_clipboard();
+  return context_->copy_selection_to_clipboard();
 }
 
 bool TestContextCapability::cut_selection_to_clipboard() const {
-  return context_->runtime.cut_selection_to_clipboard();
+  return context_->cut_selection_to_clipboard();
 }
 
 } // namespace cgpui

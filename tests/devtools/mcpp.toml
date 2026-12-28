@@ -1,0 +1,60 @@
+[package]
+namespace = "cgpui"
+name = "tests-devtools"
+version = "0.1.0"
+
+[dependencies]
+cgpui.devtools = { path = "../../packages/devtools" }
+cgpui.inspector = { path = "../../examples/inspector" }
+cgpui.example-inspection = { path = "../../examples/inspection" }
+cgpui.component-lab = { path = "../../examples/component_lab" }
+cgpui.app = { path = "../../packages/app" }
+
+# Desktop only; the regular tests do not require a GPU or a display.
+[build]
+sources = ["shader_arguments.cpp", "shader_rejection.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = [
+    "../support/win32_desktop_test_support.cpp",
+]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["../support/native_probe_loop_macos.mm"]
+
+[target.'cfg(not(os = "macos"))'.build]
+sources = ["../support/native_probe_loop.cpp"]
+
+[targets.cgpui_devtools_probe_support]
+kind = "lib"
+[targets.lab_live_probe]
+kind = "bin"
+main = "native_live.cpp"
+[targets.lab_effect_probe]
+kind = "bin"
+main = "native_effect.cpp"
+[targets.lab_shader_probe]
+kind = "bin"
+main = "native_shader.cpp"
+[targets.lab_inspection_probe]
+kind = "bin"
+main = "native_inspection.cpp"
+[targets.lab_edits_probe]
+kind = "bin"
+main = "native_edits.cpp"
+
+[test]
+discover = [
+    "progress_edits_test.cpp", "panel_edits_test.cpp", "panel_grid_test.cpp",
+    "panel_flex_test.cpp", "panel_paint_outline_test.cpp", "live_controls_test.cpp",
+    "inspection_session_test.cpp", "inspection_generation_test.cpp",
+    "inspection_panel_test.cpp", "live_progress_controls_test.cpp",
+    "timeline_input_test.cpp", "timeline_dispatch_test.cpp", "timeline_attempt_test.cpp", "timeline_async_test.cpp",
+    "timeline_cpu_test.cpp", "panel_cpu_test.cpp", "panel_cpu_toggle_test.cpp",
+    "preview_protocol_test.cpp", "preview_snapshot_test.cpp", "preview_resize_test.cpp", "preview_ready_test.cpp",
+    "preview_restore_test.cpp", "preview_first_present_test.cpp", "preview_handoff_test.cpp",
+    "preview_test.cpp", "preview_rollback_test.cpp", "selection_test.cpp", "live_pick_test.cpp",
+    "live_config_test.cpp", "reload_buffer_test.cpp", "live_file_test.cpp",
+    "live_layout_test.cpp", "live_progress_layout_test.cpp", "live_progress_test.cpp", "effect_feed_test.cpp",
+    "shader_arguments_test.cpp", "shader_rejection_test.cpp", "paint_trace_test.cpp", "timeline_test.cpp",
+]

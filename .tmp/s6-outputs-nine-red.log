@@ -1,0 +1,29 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.renderer-vulkan  ran 0.07s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling vulkan_device_recovery_create_outputs_test (test)
+     Running bin/vulkan_device_recovery_create_outputs_test
+VULKAN_CREATE_OUTPUT site=command_pool oom=1 invalid_destroy=0 terminal=1
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: image_layout exit=10
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: image_pool exit=10
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: glyph_layout exit=10
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: glyph_pool exit=10
+VULKAN_CREATE_OUTPUT site=render_pass oom=1 invalid_destroy=0 resize_restored=1
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: text_pipeline exit=10
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: image_pipeline exit=10
+Vulkan simulated recovery: destroyed a failed create output
+Failed create check: rounded_pipeline exit=10
+vulkan_device_recovery_create_outputs_test ... FAIL (exit 10, 4.27s)
+
+error: test result: FAILED. 0 passed; 1 failed; finished in 16.87s (plan 7.37s · build 5.22s · run 4.28s)
+
+failures:
+    vulkan_device_recovery_create_outputs_test

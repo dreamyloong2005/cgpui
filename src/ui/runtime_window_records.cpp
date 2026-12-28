@@ -46,6 +46,7 @@ void WindowRuntime::cleanup_closed_additional_window(
   const RuntimeWindowCallbackScope cleanup_scope(*this);
   const ViewId root_view_id = record.root_view_id;
   record.active = false;
+  if (auto sink = state_->diagnostics.observation_.lock()) sink->close(record.runtime_id);
   state_->windows.surface_resizes_.clear(record.runtime_id);
   state_->scheduling.frame_readiness_.clear(*this, record.runtime_id);
   cancel_window_timers(record.runtime_id);

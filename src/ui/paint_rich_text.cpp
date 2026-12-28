@@ -1,4 +1,8 @@
 #include "ui_internal.hpp"
+#include "paint_text_decorations_internal.hpp"
+#include "paint_text_layout_internal.hpp"
+
+#include <algorithm>
 
 namespace cgpui {
 
@@ -10,42 +14,26 @@ void PaintList::fill_rich_text(
     std::span<const RichTextInlineImageRun> inline_images,
     FontDescriptor font,
     float font_size) {
-  const TextMeasurement measurement =
-      text_measurement_cache_ != nullptr
-      ? text_measurement_cache_->measure(text, font, font_size, scale_)
-            .measurement
-      : measure_text(text, font, font_size, scale_);
-  const TextShapeRun& shape_run = measurement.shape_run;
-  const TextWrapLayout wrap_layout =
-      wrap_text_measurement(measurement, bounds.size.width);
-  Rect text_bounds = bounds;
-  text_bounds.size.height =
-      std::max(text_bounds.size.height, wrap_layout.logical_size.height);
+  // The plain measurement cache is keyed by a single font. Mixed runs use
+  // the native shape cache per effective font, not a stale plain layout.
+  const bool styled = std::ranges::any_of(rich_text_runs, [](const RichTextRun& run) {
+    return run.attributes.font_weight || run.attributes.font_style;
+  });
+  std::vector<std::size_t> order;
+  const bool strokes = std::ranges::any_of(rich_text_runs, [](const RichTextRun& run) {
+    return run.attributes.decorations != RichTextDecoration::none;
+  });
+  auto paint = styled
+      ? detail::layout_text_paint(bounds, color,
+            measure_rich_text(text, rich_text_runs, std::move(font), font_size, scale_), strokes ? &order : nullptr)
+      : detail::layout_text_paint(bounds, color, text, std::move(font),
+                                  font_size, scale_, text_measurement_cache_, strokes ? &order : nullptr);
+  paint.rich_text_runs.assign(rich_text_runs.begin(), rich_text_runs.end());
+  paint.rich_text_inline_images.assign(inline_images.begin(), inline_images.end());
+  if (strokes) detail::paint_text_decorations(*this, paint, order);
   commands_.push_back(PaintCommand{
       .kind = PaintCommandKind::text,
-      .text =
-          TextPaint{
-              .bounds = text_bounds,
-              .color = color,
-              .font = shape_run.font,
-              .content = std::string(text),
-              .byte_length = text.size(),
-              .font_size = font_size,
-              .scale = scale_,
-              .device_font_size = shape_run.device_font_size,
-              .glyphs = text_glyph_paint_metadata(
-                  shape_run,
-                  wrap_layout.lines,
-                  bounds.origin),
-              .lines = wrap_layout.lines,
-              .rich_text_runs = std::vector<RichTextRun>(
-                  rich_text_runs.begin(),
-                  rich_text_runs.end()),
-              .rich_text_inline_images =
-                  std::vector<RichTextInlineImageRun>(
-                      inline_images.begin(),
-                      inline_images.end()),
-          },
+      .text = std::move(paint),
       .clip_rect = current_clip_rect_for(clip_stack_),
       .clip_stack = clip_stack_record_for(clip_stack_),
       .composition_stack = composition_stack_record_for(metadata_stack_),

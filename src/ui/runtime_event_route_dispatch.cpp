@@ -1,5 +1,7 @@
 #include "ui_internal.hpp"
 #include "runtime_gesture_synthesis.hpp"
+#include "element_tree_owned_dispatch_internal.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 namespace cgpui {
 
@@ -21,14 +23,15 @@ ScrollState* WindowRuntime::scroll_state_for_route(const EventRoute& route) {
           ? std::span<const ElementId>(&*route.target_element_id, 1)
           : ancestry;
   for (ElementId element_id : route_ids) {
-    auto* scroll = dynamic_cast<ScrollElement*>(routed_element(element_id));
-    if (scroll != nullptr && scroll->enabled()) {
-      return scroll->state();
-    }
-    auto* list = dynamic_cast<ScrollableListElement*>(routed_element(element_id));
-    if (list != nullptr && list->enabled()) {
-      return list->state();
-    }
+    auto* node = routed_element(element_id);
+    if (!node || !node->enabled()) continue;
+    ScrollState* state;
+    if (auto* scroll = dynamic_cast<ScrollElement*>(node)) state = scroll->state();
+    else if (auto* list = dynamic_cast<ScrollableListElement*>(node)) state = list->state();
+    else continue;
+    if (auto* trace = state_->diagnostics.dispatch_; state && trace)
+      trace->append({DispatchStage::scroll, element_id, {}, {}, EventResult::consumed_event()});
+    return state;
   }
 
   return nullptr;
@@ -41,6 +44,8 @@ EventResult WindowRuntime::dispatch_routed_element_event(
     return EventResult::unhandled();
   }
 
+  const flex_detail::OwnedRouteDispatch scope(
+      state_->elements.owned_element_tree_.get(), *route.target_element_id);
   const ElementEventContext context{
       .target_element_id = *route.target_element_id,
       .dispatch_action =
@@ -55,13 +60,15 @@ EventResult WindowRuntime::dispatch_routed_element_event(
       ancestry.empty()
           ? std::span<const ElementId>(&*route.target_element_id, 1)
           : ancestry;
+  if (auto* trace = state_->diagnostics.dispatch_) trace->expect_elements(route_ids.size());
   for (ElementId element_id : route_ids) {
     Element* element = routed_element(element_id);
     if (element == nullptr || !element->enabled()) {
       continue;
     }
 
-    const EventResult result = element->handle_event(event, context);
+    const EventResult result = detail::DispatchCall::element(state_->diagnostics.dispatch_, element_id,
+        context, [&] { return element->handle_event(event, context); });
     if (result.consumed || result.cancelled) {
       return result;
     }
@@ -70,9 +77,7 @@ EventResult WindowRuntime::dispatch_routed_element_event(
   if (should_dispatch_synthesized_click_event(state_->input.input_, event, route) ||
       should_dispatch_synthesized_keyboard_activation_event(event, route)) {
     return dispatch_synthesized_click_event(
-        event,
-        route,
-        context,
+        event, route, context, state_->diagnostics.dispatch_,
         [this](ElementId element_id) {
           return routed_element(element_id);
         });

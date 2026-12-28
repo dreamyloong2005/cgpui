@@ -1,0 +1,21 @@
+# Makepad 体积优化：哪些能迁移到 CGPUI
+
+2026-12-18，源码口径：Makepad `15cf31c3`、CGPUI `f98762ff`。未构建或实测大小。应分开比较应用代码、配套资源和压缩后交付物。
+
+## 原生应用
+
+- **优化预设不是默认值。** [release](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/Cargo.toml#L583-L591) 开增量、关 LTO；[small](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/Cargo.toml#L617-L625) 才使用 `opt-level='z'`、LTO、单代码生成单元、非增量、panic abort 和 strip。[desktop bundle](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/desktop_bundle.rs#L108-L135) 默认 release；[打包入口的非增量覆盖](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/main.rs#L320-L328) 匹配 Android、Apple、Wasm 和 desktop build，不含 desktop bundle，且尊重已有环境变量。[桌面目标配置](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/.cargo/config.toml#L39-L55) 还使用 `target-cpu=native`，对比时须固定目标指令集。
+- **功能拆分到可选依赖和注册入口。** [组件清单](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/widgets/Cargo.toml#L11-L50) 以核心库加组件族组成，多个族默认开启；[注册表](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/widgets/src/lib.rs#L173-L221) 有对应条件编译。[Hello World](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/examples/hello_world/Cargo.toml#L7-L15) 关闭组件库默认特性，但应用默认启用 tweaker 并引入 data、dock、fab；只传 release 不等于去掉设计器。
+- **字体按文件选择。** [实际入口宏](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/platform/src/app_main.rs#L734-L747) 默认桌面和 Android 为 International，iOS/tvOS 为 System，Wasm 为 Latin。[System](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/platform/src/font_policy.rs#L12-L22) 借用系统 CJK 和 emoji 字体；注释中的约 50 MB 与约 3 MB 仅是随附字体估计，不是 EXE 或应用包测量值。
+- **打包时验证清单。** [桌面打包](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/desktop_bundle.rs#L349-L379) 仍遍历依赖资源；[从 ELF、Mach-O 或 PE 读取清单并统计字节](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/font_assets.rs#L108-L158)，[跳过未声明字体、拒绝重复或缺失路径、复制整个文件](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/font_assets.rs#L247-L297)。不是自动按使用情况裁剪所有资源。[Android APK](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/android/compile.rs#L1846-L1882) 按 ABI 加入应用库及相关 NDK 依赖，比较时要固定 ABI 集合。
+
+## Web 专用机制
+
+- [可选 wasm --pack](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/wasm/pack.rs#L1-L20) 用一次原生采集决定 Web 着色器、字体和 JS；film 或严格 app 模式可省着色器编译器。[字形裁剪](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/wasm/pack.rs#L228-L258) 对声明开放文本、未观察且无声明或裁剪失败的字体保留整份。不要把这套 Web 导出能力当成原生桌面默认行为。
+- [--production](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/wasm/mod.rs#L7-L17) 打开 strip、体积优化、Brotli 和 wasm-opt 选项；[只在线程开启并选择 LTO 时切 small](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/wasm/mod.rs#L110-L136)。[体积报告](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/wasm/size_report.rs#L125-L174) 的压缩合计只加已有的主 Wasm、数据文件和次级 Wasm 的 Brotli 文件，不含 JS、字体等资源。
+
+## CGPUI 建议（非已实现）
+
+1. 以 [hello_window 的平台依赖图](https://github.com/dreamyloong2005/cgpui/blob/f98762ff9edbfa3467f02fb89f9311d709811357/examples/hello_window/mcpp.toml#L9-L25) 为最小消费者，另设工作台。对相同后端、架构、运行库和功能分别测常规发布与尺寸优化；用链接映射确认未启用组件和开发工具不进入产物。对照 [Makepad 注册表](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/widgets/src/lib.rs#L173-L221) 检查隐式全量注册。
+2. [SDK 包含头文件、静态库和多个示例](https://github.com/dreamyloong2005/cgpui/blob/f98762ff9edbfa3467f02fb89f9311d709811357/docs/sdk-packaging.md#L85-L95)，不能代表一个用户应用。单列最终可执行文件、运行依赖、资源、符号、解压和压缩体积；SDK 独立记录。
+3. [CGPUI 已有系统字体回退](https://github.com/dreamyloong2005/cgpui/blob/f98762ff9edbfa3467f02fb89f9311d709811357/docs/native-text.md#L18-L22)，不应照搬 Makepad 字体节省值。优先为额外字体、图标及示例资源建立[清单校验和分项体积统计](https://github.com/makepad/makepad/blob/15cf31c3a0f67f762acf7c382b8322554b6415d3/tools/cargo_makepad/src/font_assets.rs#L140-L158)，动态中文输入、emoji 和缺字回退列为验收条件。

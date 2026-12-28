@@ -35,11 +35,6 @@ struct DWriteUtf16Text {
 
 [[nodiscard]] std::wstring dwrite_wide(std::string_view text);
 
-[[nodiscard]] ComPtr<IDWriteFont> dwrite_find_font(
-    std::string_view family,
-    std::uint16_t weight,
-    FontStyle style);
-
 struct DWriteFace {
   ComPtr<IDWriteFontFace> face;
   NativeShapedFace info;
@@ -65,11 +60,12 @@ struct DWriteItem {
   std::uint8_t bidi_level = 0;
 };
 
-// Script (AnalyzeScript) and bidi (AnalyzeBidi) itemization.
+// Keep the mapping back to original bytes when intersecting paragraph
+// directions with the UTF-16 analysis spans.
 [[nodiscard]] std::vector<DWriteItem> dwrite_itemize(
-    const std::wstring& text,
+    const DWriteUtf16Text& text,
     const std::wstring& locale,
-    bool right_to_left);
+    const TextShapingRequest& request);
 
 struct DWriteFallbackSegment {
   std::uint32_t start = 0;
@@ -84,6 +80,7 @@ struct DWriteFallbackSegment {
     const std::wstring& text,
     const std::wstring& locale,
     const DWriteItem& item,
+    IDWriteFontCollection& collection,
     const std::wstring& family,
     IDWriteFont* base_font);
 

@@ -15,6 +15,8 @@ VulkanFramePipelineKind pipeline_kind_for_resource(
       return VulkanFramePipelineKind::image;
     case VulkanFrameDrawResourceKind::box_shadow:
       return VulkanFramePipelineKind::box_shadow;
+    case VulkanFrameDrawResourceKind::effect:
+      return VulkanFramePipelineKind::effect;
   }
   return VulkanFramePipelineKind::rounded_rect;
 }

@@ -1,6 +1,7 @@
 #include "vulkan_backdrop_blur_resources_internal.hpp"
 
 #include "vulkan_device_internal.hpp"
+#include "vulkan_ui_color_dependency_internal.hpp"
 
 namespace cgpui {
 namespace {
@@ -33,26 +34,14 @@ Result<VkRenderPass> create_pass(
       .colorAttachmentCount = 1,
       .pColorAttachments = &reference,
   };
-  // Identical to vulkan_swapchain_render_pass.cpp. Color output waits on
-  // earlier color output, which also orders earlier fragment shader reads.
-  const std::array dependencies{
-      VkSubpassDependency{
-          .srcSubpass = VK_SUBPASS_EXTERNAL,
-          .dstSubpass = 0,
-          .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-          .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-          .srcAccessMask = 0,
-          .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-      },
-  };
   const VkRenderPassCreateInfo info{
       .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
       .attachmentCount = 1,
       .pAttachments = &attachment,
       .subpassCount = 1,
       .pSubpasses = &subpass,
-      .dependencyCount = static_cast<std::uint32_t>(dependencies.size()),
-      .pDependencies = dependencies.data(),
+      .dependencyCount = 1,
+      .pDependencies = &vulkan_ui_color_dependency,
   };
   VkRenderPass pass = VK_NULL_HANDLE;
   if (auto result = require_vk_success(
@@ -109,7 +98,12 @@ Result<void> create_target(
       !result) {
     return result;
   }
-  vkBindImageMemory(device, target.image, target.memory, 0);
+  if (auto result = require_vk_success(
+          vkBindImageMemory(device, target.image, target.memory, 0),
+          "vkBindImageMemory for backdrop blur target failed");
+      !result) {
+    return result;
+  }
   const VkImageViewCreateInfo view_info{
       .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
       .image = target.image,

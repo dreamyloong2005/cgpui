@@ -52,10 +52,13 @@ vulkan_find_image_texture_resource(
     const VulkanImageTextureResources& resources,
     ImageAssetId asset_id);
 
+// All textures are sampled. The producer determines the only write usage.
+enum class VulkanImageProducer { upload, color_attachment };
 Result<VulkanImageTextureResource> vulkan_create_image_texture_resource(
     VkPhysicalDevice physical_device,
     VkDevice device,
-    const ImageAssetDescriptor& descriptor);
+    const ImageAssetDescriptor& descriptor,
+    VulkanImageProducer producer = VulkanImageProducer::upload);
 void vulkan_destroy_image_texture_resource(
     VkDevice device,
     VulkanImageTextureResource& resource);

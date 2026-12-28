@@ -9,12 +9,19 @@
 #include "cgpui/renderer/text/text_rich_text_inline_image.hpp"
 
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace cgpui {
+
+class ScenePass;
+class ImageFilter;
+class MeshPass;
+class ComputePass;
+class NativePass;
 
 struct SolidRect {
   Rect rect;
@@ -89,6 +96,11 @@ struct ImageDraw {
   RendererClipStackRecord clip_stack;
   RendererCompositionStackRecord composition_stack;
   PaintMetadata metadata;
+  std::shared_ptr<const ScenePass> scene;
+  std::shared_ptr<const ImageFilter> filter;
+  std::shared_ptr<const MeshPass> mesh;
+  std::shared_ptr<const ComputePass> compute;
+  std::shared_ptr<const NativePass> native_pass;
 };
 
 enum class RendererPrimitiveKind {
@@ -100,6 +112,7 @@ enum class RendererPrimitiveKind {
   image,
   box_shadow,
   backdrop_blur,
+  effect,
 };
 
 [[nodiscard]] constexpr std::string_view renderer_primitive_kind_name(
@@ -121,6 +134,8 @@ enum class RendererPrimitiveKind {
       return "box_shadow";
     case RendererPrimitiveKind::backdrop_blur:
       return "backdrop_blur";
+    case RendererPrimitiveKind::effect:
+      return "effect";
   }
 
   return "unknown";

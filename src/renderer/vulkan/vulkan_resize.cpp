@@ -18,13 +18,13 @@ Result<void> VulkanRendererState::resize(
   const RenderSurfaceDescriptor previous_descriptor = descriptor_;
   descriptor_.framebuffer_size = framebuffer_size;
   descriptor_.scale = scale;
-  const VkResult idle = vkDeviceWaitIdle(device_);
-  if (idle != VK_SUCCESS) {
+  const auto idle = wait_for_surface_idle();
+  if (idle.status != VK_SUCCESS) {
     const auto generation = device_generation_;
     // Resize has no acquired frame to retry. Rebuild against the requested
     // descriptor, and report success only after that complete device is live.
-    auto recovered = recover_after_device_loss(idle, "vkDeviceWaitIdle before resize failed");
-    if (idle == VK_ERROR_DEVICE_LOST && device_generation_ != generation &&
+    auto recovered = recover_after_device_loss(idle.status, "Vulkan wait before resize failed", idle.site);
+    if (idle.status == VK_ERROR_DEVICE_LOST && device_generation_ != generation &&
         !recovered && recovered.error().code == ErrorCode::frame_retry_required) return {};
     descriptor_ = previous_descriptor;
     return recovered;
@@ -41,10 +41,14 @@ Result<void> VulkanRendererState::resize(
     return std::unexpected(resources.error());
   }
 
+  // A failed submit can leave a reset fence with no future signal and
+  // a signalled acquire semaphore when its repair wait also failed.
+  // Non-null handles alone do not prove this pair can be reused.
+  const bool repair_sync = presentation_blocked_;
   presentation_blocked_ = true;
   destroy_swapchain();
   install_swapchain(std::move(*resources));
-  const auto synchronized = image_available_ == VK_NULL_HANDLE || in_flight_ == VK_NULL_HANDLE
+  const auto synchronized = repair_sync || image_available_ == VK_NULL_HANDLE || in_flight_ == VK_NULL_HANDLE
       ? create_sync_objects() : create_render_finished_semaphores();
   if (!synchronized) {
     presentation_blocked_ = true;

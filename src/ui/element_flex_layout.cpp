@@ -1,6 +1,9 @@
 #include "cgpui/ui/element_layout_nodes.hpp"
 
-#include "element_stack_box_internal.hpp"
+#include "element_flex_stretch_internal.hpp"
+#include "element_flex_cross_internal.hpp"
+#include "element_flex_css_internal.hpp"
+#include "element_grid_flex_box_internal.hpp"
 #include "text_style_inheritance.hpp"
 
 #include <algorithm>
@@ -16,6 +19,13 @@ namespace {
 } // namespace
 
 LayoutOutput FlexElement::layout(LayoutInput input) const {
+  if (css_) {
+    const auto margin = grid_detail::FlexBox::begin(*this, input);
+    const auto result = flex_detail::layout_css(*this, input, inherited_text_style_, block_baselines_, fragment_slots_);
+    return grid_detail::FlexBox::finish(*this, result, margin);
+  }
+  const bool row = direction_ == FlexDirection::row;
+  const bool stretch = align_items_ == AlignItems::stretch;
   const Style child_text_style =
       merge_inherited_text_style(inherited_text_style_, box_style_);
   std::vector<Size> child_sizes;
@@ -32,6 +42,8 @@ LayoutOutput FlexElement::layout(LayoutInput input) const {
     child->inherit_text_style(child_text_style);
     LayoutInput child_input = input;
     child_input.constraints = {};
+    if (stretch)
+      child_input.constraints = flex_stretch_constraints(*child, row, box_style_, input.constraints);
     const LayoutOutput child_output = child->layout(child_input);
     child_sizes.push_back(child_output.size);
     if (is_positioned_out_of_flow(child->position())) {
@@ -60,21 +72,10 @@ LayoutOutput FlexElement::layout(LayoutInput input) const {
     relative_child_index += 1;
   }
 
-  const StackBox box =
-      resolve_stack_box(content_size, box_style_, input.constraints);
-  const LayoutOutput output{
-      .size = box.outer,
-  };
-  set_layout_bounds(Rect{
-      .origin = output.origin,
-      .size = output.size,
-  });
-
-  const bool row = direction_ == FlexDirection::row;
-  const float output_main = row ? box.content.width : box.content.height;
-  const float output_cross = row ? box.content.height : box.content.width;
+  const auto basis = resolve_stack_box(content_size, box_style_, input.constraints);
+  const float output_main = row ? basis.content.width : basis.content.height;
   const float content_main = row ? content_size.width : content_size.height;
-  const std::vector<Size> measured_sizes = child_sizes;
+  std::vector<Size> measured_sizes = child_sizes;
   const float positive_free_space = std::max(0.0F, output_main - content_main);
   const float overflow_space = std::max(0.0F, content_main - output_main);
   for (std::size_t index = 0; index < child_sizes.size(); ++index) {
@@ -94,12 +95,13 @@ LayoutOutput FlexElement::layout(LayoutInput input) const {
            total_flex_shrink);
       child_main = std::max(0.0F, child_main);
     }
-    if (row) {
-      child_size.width = child_main;
-    } else {
-      child_size.height = child_main;
-    }
+    (row ? child_size.width : child_size.height) = child_main;
   }
+
+  const auto box = resolve_flex_cross(*this, input, content_size, relative_indices, measured_sizes, child_sizes);
+  const float output_cross = row ? box.content.height : box.content.width;
+  const LayoutOutput output{.size = box.outer};
+  set_layout_bounds({.origin = output.origin, .size = output.size});
 
   float laid_out_main = 0.0F;
   for (std::size_t relative_index = 0; relative_index < relative_indices.size();
@@ -135,8 +137,7 @@ LayoutOutput FlexElement::layout(LayoutInput input) const {
       cross_offset = std::max(0.0F, output_cross - child_cross);
     }
 
-    // A child resized by grow / shrink is laid out again at its final size
-    // so its descendants follow the new box.
+    // Stretch can change the hypothetical size after the cross-axis probe.
     const Size measured = measured_sizes[index];
     if (child_size.width != measured.width ||
         child_size.height != measured.height) {

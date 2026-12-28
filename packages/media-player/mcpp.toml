@@ -1,0 +1,15 @@
+[package]
+namespace = "cgpui"
+name = "media-player"
+version = "0.1.0"
+
+[targets.cgpui_media_player]
+kind = "lib"
+
+[dependencies]
+cgpui.media = { path = "../media" }
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/media/player/*.cpp"]

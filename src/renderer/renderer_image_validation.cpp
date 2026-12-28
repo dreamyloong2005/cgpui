@@ -1,4 +1,8 @@
 #include "renderer_image_validation_internal.hpp"
+#include "cgpui/renderer/compute_pass.hpp"
+#include "cgpui/renderer/image_filter.hpp"
+#include "cgpui/renderer/mesh_pass.hpp"
+#include "cgpui/renderer/native_pass.hpp"
 #include "cgpui/renderer/planning/clip_scissor.hpp"
 #include <algorithm>
 #include <cmath>
@@ -31,6 +35,29 @@ bool renderer_same_image_allocation(const ImageAssetDescriptor& lhs,
       lhs.pixel_height == rhs.pixel_height && lhs.format == rhs.format;
 }
 Result<RendererValidatedImageDraw> renderer_validate_image_draw(const ImageDraw& draw) {
+  if (draw.native_pass && draw.native_pass.use_count() == 0)
+    return std::unexpected(invalid("native image draw requires an owned pass"));
+  if (draw.native_pass && (draw.scene || draw.filter || draw.mesh || draw.compute ||
+                           draw.asset.pixel_width != draw.native_pass->width ||
+                           draw.asset.pixel_height != draw.native_pass->height ||
+                           draw.asset.stride || draw.asset.byte_size))
+    return std::unexpected(invalid("native pass requires its own extent and no other image source"));
+  if (draw.compute && (draw.scene || draw.filter || draw.mesh ||
+                       draw.asset.pixel_width != draw.compute->width ||
+                       draw.asset.pixel_height != draw.compute->height ||
+                       draw.asset.stride || draw.asset.byte_size))
+    return std::unexpected(invalid("compute image requires its own extent and no other image source"));
+  if (draw.mesh && (draw.scene || draw.filter || draw.asset.pixel_width != draw.mesh->width ||
+                    draw.asset.pixel_height != draw.mesh->height ||
+                    draw.asset.stride || draw.asset.byte_size))
+    return std::unexpected(invalid("mesh target requires its own extent and no scene, filter or bitmap storage"));
+  if (draw.filter && (draw.scene || draw.asset.pixel_width != draw.filter->width ||
+                      draw.asset.pixel_height != draw.filter->height ||
+                      draw.asset.stride || draw.asset.byte_size))
+    return std::unexpected(invalid("filter target requires its own extent and no scene or bitmap storage"));
+  if (draw.scene && (draw.asset.pixel_width > 4096 || draw.asset.pixel_height > 4096 ||
+                     draw.asset.stride || draw.asset.byte_size))
+    return std::unexpected(invalid("scene target must fit G1 limits and have no bitmap storage"));
   if (!draw.asset.id.value || !draw.asset.pixel_width || !draw.asset.pixel_height ||
       draw.asset.format != ImageFormat::rgba8_unorm ||
       (draw.sampling != ImageSamplingMode::nearest && draw.sampling != ImageSamplingMode::linear))

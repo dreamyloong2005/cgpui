@@ -1,0 +1,77 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		B10000000000000000000001 = {
+			isa = PBXProject;
+			buildConfigurationList = B10000000000000000000009;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = B10000000000000000000002;
+			productRefGroup = B10000000000000000000003;
+			projectDirPath = "";
+			targets = (B10000000000000000000004);
+		};
+		B10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (B10000000000000000000005, B10000000000000000000006, B10000000000000000000003);
+			sourceTree = "<group>";
+		};
+		B10000000000000000000003 = {
+			isa = PBXGroup;
+			name = Products;
+			children = (B10000000000000000000007);
+			sourceTree = "<group>";
+		};
+		B10000000000000000000004 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000000A;
+			buildPhases = (B10000000000000000000008, B1000000000000000000000E);
+			buildRules = ();
+			dependencies = ();
+			name = CGPUICoreProbe;
+			productName = CGPUICoreProbe;
+			productReference = B10000000000000000000007;
+			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		B10000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Probe.xcconfig; sourceTree = "<group>"; };
+		B10000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CGPUICoreProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000008 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B1000000000000000000000D);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000009 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B1000000000000000000000B);
+			defaultConfigurationName = Debug;
+			defaultConfigurationIsVisible = 0;
+		};
+		B1000000000000000000000A = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B1000000000000000000000C);
+			defaultConfigurationName = Debug;
+			defaultConfigurationIsVisible = 0;
+		};
+		B1000000000000000000000B = {isa = XCBuildConfiguration; buildSettings = {}; name = Debug; };
+		B1000000000000000000000C = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10000000000000000000006;
+			buildSettings = {};
+			name = Debug;
+		};
+		B1000000000000000000000D = {isa = PBXBuildFile; fileRef = B10000000000000000000005; };
+		B1000000000000000000000E = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+	};
+	rootObject = B10000000000000000000001;
+}

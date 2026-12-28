@@ -1,4 +1,5 @@
 #include "ui_internal.hpp"
+#include "runtime_focus_order_internal.hpp"
 
 #include <algorithm>
 
@@ -18,34 +19,23 @@ bool has_positive_tab_index(const FocusOrderEntry& entry) {
 } // namespace
 
 std::vector<ElementId> WindowRuntime::ordered_focusable_element_ids() const {
-  std::vector<FocusOrderEntry> entries;
+  if (state_->elements.owned_element_tree_ != nullptr)
+    return focus_detail::ordered_ids(*state_->elements.owned_element_tree_);
+  std::vector<ElementId> ids;
   if (static_element_tree_installed()) {
-    std::size_t tree_order = 0;
     state_->elements.static_element_tree_.for_each_preorder(
         [&](const StaticElementNode& node) {
-          if (!node.enabled || !node.focusable) {
-            return;
-          }
-          entries.push_back(FocusOrderEntry{
-              .element_id = node.id,
-              .tree_order = tree_order,
-          });
-          tree_order += 1;
+          if (node.enabled && node.focusable) ids.push_back(node.id);
         });
   }
+  return ids;
+}
 
-  if (state_->elements.owned_element_tree_ == nullptr) {
-    std::vector<ElementId> focusable_ids;
-    focusable_ids.reserve(entries.size());
-    for (const FocusOrderEntry& entry : entries) {
-      focusable_ids.push_back(entry.element_id);
-    }
-    return focusable_ids;
-  }
-
+std::vector<ElementId> focus_detail::ordered_ids(const ElementTree& tree) {
+  std::vector<FocusOrderEntry> entries;
   std::size_t tree_order = 0;
-  for (ElementId element_id : state_->elements.owned_element_tree_->enabled_preorder_ids()) {
-    const Element* element = routed_element(element_id);
+  for (ElementId element_id : tree.enabled_preorder_ids()) {
+    const Element* element = tree.get(element_id);
     if (element == nullptr || !element->focusable()) {
       continue;
     }
@@ -85,6 +75,15 @@ std::vector<ElementId> WindowRuntime::ordered_focusable_element_ids() const {
     focusable_ids.push_back(entry.element_id);
   }
   return focusable_ids;
+}
+
+std::optional<ElementId> focus_detail::next(std::span<const ElementId> ids,
+                                             std::optional<ElementId> current, bool reverse) {
+  if (ids.empty()) return {};
+  auto it = current ? std::ranges::find(ids, *current) : ids.end();
+  if (it == ids.end()) return reverse ? ids.back() : ids.front();
+  if (reverse) return it == ids.begin() ? ids.back() : *std::prev(it);
+  return ++it == ids.end() ? ids.front() : *it;
 }
 
 } // namespace cgpui

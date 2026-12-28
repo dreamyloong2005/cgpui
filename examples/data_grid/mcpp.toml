@@ -1,0 +1,41 @@
+[package]
+namespace = "cgpui"
+name = "example-data-grid"
+version = "0.1.0"
+
+[dependencies]
+cgpui.data-grid = { path = "../../packages/data_grid" }
+cgpui.core = { path = "../../packages/core" }
+cgpui.platform = { path = "../../packages/platform" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+cgpui.app = { path = "../../packages/app" }
+
+[target.'cfg(os = "windows")'.dependencies]
+cgpui.platform-win32 = { path = "../../packages/platform-win32" }
+cgpui.renderer-windows = { path = "../../packages/renderer-windows" }
+
+[target.'cfg(os = "linux")'.dependencies]
+cgpui.platform-linux-wayland = { path = "../../packages/platform-linux-wayland" }
+cgpui.renderer-vulkan = { path = "../../packages/renderer-vulkan" }
+
+[target.'cfg(os = "macos")'.dependencies]
+cgpui.platform-macos = { path = "../../packages/platform-macos" }
+cgpui.renderer-metal = { path = "../../packages/renderer-metal" }
+
+[build]
+sources = [
+    "generated.cpp", "scene.cpp", "ledger.cpp", "ledger_source.cpp", "ledger_scene.cpp",
+    "ledger_input.cpp", "ledger_tasks.cpp", "ledger_clipboard.cpp",
+]
+
+[targets.cgpui_grid_scene]
+kind = "lib"
+
+[targets.lab_data_grid]
+kind = "bin"
+main = "main.cpp"
+
+[targets.lab_grid_ledger]
+kind = "bin"
+main = "ledger_main.cpp"

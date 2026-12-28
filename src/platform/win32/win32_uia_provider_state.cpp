@@ -36,7 +36,11 @@ HRESULT STDMETHODCALLTYPE Win32UiaProvider::get_HostRawElementProvider(
     IRawElementProviderSimple** provider) {
   if (provider == nullptr) return E_POINTER;
   *provider = nullptr;
-  if (!snapshot().has_value()) return UIA_E_ELEMENTNOTAVAILABLE;
+  const auto state = snapshot();
+  if (!state) return UIA_E_ELEMENTNOTAVAILABLE;
+  // Only the fragment root represents the HWND. Hosting a virtual child on
+  // that HWND makes UIA splice the whole fragment back underneath the child.
+  if (!state->is_root) return S_OK;
   const HWND hwnd = win32_uia_provider_tree_hwnd(tree_);
   return hwnd == nullptr ? S_OK : UiaHostProviderFromHwnd(hwnd, provider);
 }

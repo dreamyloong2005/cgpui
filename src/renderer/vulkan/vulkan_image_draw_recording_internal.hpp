@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vulkan_image_frame_sources_internal.hpp"
 #include "vulkan_image_pipeline_resources_internal.hpp"
 #include "vulkan_image_texture_descriptors_internal.hpp"
 #include "vulkan_image_texture_uploads_internal.hpp"
@@ -22,7 +23,9 @@ vulkan_plan_image_draw_commands(
     const VulkanImageTextureResources& texture_resources,
     const VulkanImagePipelineResources& pipeline_resources,
     const VulkanImageVertexBufferResources& vertex_buffer,
-    const VulkanImageTextureUploadResources* upload_resources = nullptr);
+    const VulkanImageTextureUploadResources* upload_resources = nullptr,
+    VulkanOffscreenImages offscreen = {},
+    VkExtent2D surface = {});
 void vulkan_bind_image_draw_state(
     VkCommandBuffer command_buffer,
     VkExtent2D extent,

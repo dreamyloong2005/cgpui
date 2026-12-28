@@ -90,7 +90,9 @@ int main() {
   }
   if (!contains(queue_source, "std::lock_guard lock(mutex_)") ||
       !contains(queue_source, "operations_.push_back") ||
-      !contains(queue_source, "runtime_->request_platform_wakeup()") ||
+      !contains(queue_source, "runtime_->state_->core.application_.request_wakeup()") ||
+      contains(queue_source, "request_platform_wakeup(") ||
+      contains(queue_source, "windows.window_") || contains(queue_source, "should_quit_") ||
       !contains(queue_source, "runtime_ = nullptr") ||
       !contains(queue_source, "queue.lock()")) return 5;
   if (!contains(drain_source, "drain_cross_thread_entity_operations()") ||

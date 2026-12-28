@@ -19,7 +19,7 @@ WindowState TestPlatformWindow::state() const {
   return WindowState{
       .framebuffer_size = framebuffer_size_,
       .scale = scale_,
-      .close_requested = false};
+      .ime_text_input_placement = ime_placement_};
 }
 
 void TestPlatformWindow::request_redraw() {
@@ -37,7 +37,9 @@ void TestPlatformWindow::set_title(std::string_view title) {
 void TestPlatformWindow::set_cursor(CursorShape) {}
 
 void TestPlatformWindow::set_ime_text_input_placement(
-    std::optional<ImeTextInputPlacement>) {}
+    std::optional<ImeTextInputPlacement> placement) {
+  ime_placement_ = std::move(placement);
+}
 
 void TestPlatformWindow::dispatch_event(const PlatformEvent& event) {
   if (const auto* resized = std::get_if<WindowResized>(&event)) {

@@ -5,6 +5,7 @@
 namespace cgpui {
 
 void WindowRuntime::deactivate_native_additional_windows() {
+  state_->scheduling.child_redraws_.clear();
   {
     const RuntimeWindowCallbackScope shutdown_scope(*this);
     for (WindowRuntimeRecord& record : state_->windows.window_runtime_records_->records()) {

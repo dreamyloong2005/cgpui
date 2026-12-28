@@ -3,6 +3,7 @@
 // render-finished semaphores (VUID-vkQueueSubmit-pSignalSemaphores-00067).
 #include "cgpui/platform/platform.hpp"
 #include "cgpui/renderer/renderer.hpp"
+#include "../support/frame_wait_test_support.hpp"
 
 #include <vulkan/vulkan.h>
 #if defined(_WIN32)
@@ -138,7 +139,7 @@ int main() {
         return 7;
       }
     }
-    auto frame = (*renderer)->begin_frame();
+    auto frame = cgpui_test::wait_for_test_frame(**renderer);
     if (!frame) {
       std::cerr << frame.error().message << '\n';
       return 5;

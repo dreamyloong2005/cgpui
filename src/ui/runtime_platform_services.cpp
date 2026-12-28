@@ -55,11 +55,15 @@ void WindowRuntime::apply_cursor_shape(CursorShape cursor_shape) {
 }
 
 void WindowRuntime::apply_focused_text_ime_placement() {
+  publish_ime_placement(state_->windows.window_, state_->text.applied_ime_text_input_placement_,
+                        focused_text_model(), focused_text_ime_rect());
+}
+
+void WindowRuntime::publish_ime_placement(
+    PlatformWindow* window, std::optional<ImeTextInputPlacement>& applied,
+    const TextModel* model, std::optional<ImeCandidateRect> candidate) {
   std::optional<ImeTextInputPlacement> placement;
-  const TextModel* model = focused_text_model();
-  if (const std::optional<ImeCandidateRect> candidate =
-          focused_text_ime_rect();
-      candidate.has_value() && model != nullptr) {
+  if (candidate && model) {
     // The composition window anchors at the composition start; candidates
     // (CFS_EXCLUDE, text-input v3 cursor rectangle) follow its caret.
     placement = ImeTextInputPlacement{
@@ -71,14 +75,12 @@ void WindowRuntime::apply_focused_text_ime_placement() {
     };
   }
 
-  if (ime_text_input_placement_equal(
-          state_->text.applied_ime_text_input_placement_,
-          placement)) {
+  if (ime_text_input_placement_equal(applied, placement)) {
     return;
   }
 
-  state_->text.applied_ime_text_input_placement_ = placement;
-  if (state_->windows.window_ != nullptr) {
+  applied = placement;
+  if (window != nullptr) {
     record_platform_diagnostic(PlatformDiagnosticEvent{
         .kind = PlatformDiagnosticKind::ime,
         .backend = "runtime",
@@ -88,7 +90,7 @@ void WindowRuntime::apply_focused_text_ime_placement() {
         .succeeded = true,
         .value_count = placement.has_value() ? placement->byte_offset : 0U,
     });
-    state_->windows.window_->set_ime_text_input_placement(placement);
+    window->set_ime_text_input_placement(placement);
   }
 }
 

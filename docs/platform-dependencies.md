@@ -14,6 +14,14 @@
 mcpp builds and runs tests in parallel. It must not download a toolchain:
 the workspace uses the installed one (`[workspace.toolchain]`).
 
+The optional [HTTP tile provider](maps.md#授权-http-瓦片) is a separate
+`cgpui.maps-http` member. Windows uses the Windows SDK and system WinHTTP.
+For Linux/macOS, building this member (including a whole-workspace build)
+needs libcurl headers and library ≥ 7.85 with thread-safe global initialization
+and asynchronous DNS (`libcurl4-openssl-dev` on recent Ubuntu). Use a TLS-enabled
+build with a working trust store for HTTPS. Local PNG, ZIP and MVT sources and
+Studio do not depend on this provider.
+
 ## Windows: Win32 + DX12 / Vulkan
 
 - Windows 10 or later; ordinary-window DX12 alpha has the narrower
@@ -63,7 +71,7 @@ the native kernel headers after mcpp's glibc headers and statically links the
 compiler runtimes. This does not change the system compiler or `PATH`.
 Each library's `build.mcpp` asks pkg-config for the modules it uses
 (`wayland-client`, `wayland-cursor`, `wayland-server` (tests), `dbus-1`,
-`xkbcommon`, `xkbcommon-x11`, `xcb`, `xcb-xkb`, `xcb-cursor`, `harfbuzz`,
+`xkbcommon`, `xkbcommon-x11`, `xcb`, `xcb-xkb`, `xcb-cursor`, `xcb-randr` (Dock example), `harfbuzz`,
 `freetype2`, `fontconfig`, `vulkan`); `scripts/ci/linux-dependencies.sh`
 checks they are all present. xkbcommon is now the system library (xmake
 built it from source).
@@ -84,7 +92,7 @@ Vulkan driver, fonts, and headless Weston. To install both sets:
 sudo apt-get install -y g++ binutils libdbus-1-dev libfontconfig1-dev libfreetype-dev \
   libharfbuzz-dev libvulkan-dev fonts-dejavu-core fonts-wqy-zenhei \
   libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev \
-  libxcb-xkb-dev libxcb-cursor-dev pkg-config mesa-vulkan-drivers \
+  libxcb-xkb-dev libxcb-cursor-dev libxcb-randr0-dev pkg-config mesa-vulkan-drivers \
   meson ninja-build python3-venv weston
 ```
 

@@ -1,11 +1,8 @@
 #include "text_shaping_internal.hpp"
 
+#include "text_coretext_items_internal.hpp"
 #include "text_coretext_macos_internal.hpp"
-#include "text_shaping_native_internal.hpp"
 
-#include <algorithm>
-#include <map>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,34 +26,29 @@ TextShapeRun core_text_failure(TextShapingRequest request,
   return shape_text_with_deterministic_fallback(std::move(request));
 }
 
-// UTF-16 units of the text and the UTF-8 byte offset of every unit
-// (offsets[units.size()] is the text size).
-struct Utf16Text {
-  std::vector<UniChar> units;
-  std::vector<std::size_t> offsets;
-};
+CTLineRef create_line(const detail::CoreTextItem& item, CFDictionaryRef attributes) {
+  Cf<CFStringRef> string(CFStringCreateWithCharactersNoCopy(
+      nullptr, item.units.data(), static_cast<CFIndex>(item.units.size()), kCFAllocatorNull));
+  if (!string.get()) return nullptr;
+  Cf<CFAttributedStringRef> attributed(
+      CFAttributedStringCreate(nullptr, string.get(), attributes));
+  if (!attributed.get()) return nullptr;
+  if (!item.direction) return CTLineCreateWithAttributedString(attributed.get());
 
-Utf16Text to_utf16(std::string_view text) {
-  Utf16Text result;
-  std::size_t offset = 0;
-  while (offset < text.size()) {
-    std::size_t length = 0;
-    char32_t codepoint = text_shaping_decode_utf8(text, offset, &length);
-    if (length == 0) length = 1;
-    if (codepoint > 0x10FFFFU) codepoint = 0xFFFDU;
-    if (codepoint >= 0x10000U) {
-      codepoint -= 0x10000U;
-      result.units.push_back(static_cast<UniChar>(0xD800U + (codepoint >> 10U)));
-      result.offsets.push_back(offset);
-      result.units.push_back(static_cast<UniChar>(0xDC00U + (codepoint & 0x3FFU)));
-    } else {
-      result.units.push_back(static_cast<UniChar>(codepoint));
-    }
-    result.offsets.push_back(offset);
-    offset += length;
-  }
-  result.offsets.push_back(text.size());
-  return result;
+  // A paragraph base direction alone would let Core Text resolve neutral
+  // punctuation again. Force the already resolved parity of the entire item.
+  const int level = *item.direction == TextShapingDirection::right_to_left ? 1 : 0;
+  Cf<CFNumberRef> number(CFNumberCreate(nullptr, kCFNumberIntType, &level));
+  if (!number.get()) return nullptr;
+  const void* keys[]{kCTTypesetterOptionForcedEmbeddingLevel};
+  const void* values[]{number.get()};
+  Cf<CFDictionaryRef> options(CFDictionaryCreate(
+      nullptr, keys, values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks));
+  if (!options.get()) return nullptr;
+  Cf<CTTypesetterRef> typesetter(
+      CTTypesetterCreateWithAttributedStringAndOptions(attributed.get(), options.get()));
+  if (!typesetter.get()) return nullptr;
+  return CTTypesetterCreateLine(typesetter.get(), CFRangeMake(0, 0));
 }
 
 NativeShapedFace shaped_face(CTFontRef font, const FontDescriptor& requested) {
@@ -73,9 +65,41 @@ NativeShapedFace shaped_face(CTFontRef font, const FontDescriptor& requested) {
   return face;
 }
 
-struct PendingGlyph {
-  std::size_t slot = 0;
-  NativeShapedGlyph glyph;
+// Reuse run buffers across font changes and directional boundaries.
+struct RunBuffer {
+  std::vector<CGGlyph> ids;
+  std::vector<CGPoint> positions;
+  std::vector<CGSize> advances;
+  std::vector<CFIndex> indices;
+  std::vector<detail::CoreTextGlyph> glyphs;
+
+  bool collect(CTRunRef run, std::size_t slot, const detail::CoreTextItem& item) {
+    const auto count = static_cast<std::size_t>(CTRunGetGlyphCount(run));
+    if (!count) return true;
+    ids.resize(count);
+    positions.resize(count);
+    advances.resize(count);
+    indices.resize(count);
+    const CFRange all = CFRangeMake(0, 0);
+    CTRunGetGlyphs(run, all, ids.data());
+    CTRunGetPositions(run, all, positions.data());
+    CTRunGetAdvances(run, all, advances.data());
+    CTRunGetStringIndices(run, all, indices.data());
+    double pen = positions.front().x;
+    for (std::size_t index = 0; index < count; ++index) {
+      const auto unit = static_cast<std::size_t>(indices[index]);
+      if (unit >= item.units.size()) return false;
+      glyphs.push_back({
+          .slot = slot,
+          .glyph = {.glyph_id = ids[index],
+                    .cluster_start = item.offsets[unit],
+                    .advance = static_cast<float>(advances[index].width),
+                    .offset = {.x = static_cast<float>(positions[index].x - pen),
+                               .y = -static_cast<float>(positions[index].y)}}});
+      pen += advances[index].width;
+    }
+    return true;
+  }
 };
 
 }  // namespace
@@ -87,86 +111,51 @@ TextShapeRun shape_text_with_core_text(TextShapingRequest request) {
                              TextShapingFallbackReason::backend_unavailable);
   }
   NativeShapeBuilder builder(request, TextShapingBackend::core_text);
-  std::map<std::uint32_t, std::size_t> slots;
-  const auto slot_for = [&](CTFontRef font) {
-    NativeShapedFace face = shaped_face(font, request.font);
-    const std::uint32_t index = face.face.face_index;
-    if (const auto found = slots.find(index); found != slots.end()) return found->second;
-    const std::size_t slot = builder.add_face(std::move(face));
-    slots.emplace(index, slot);
-    return slot;
-  };
-  (void)slot_for(primary.get());
+  const auto first = builder.add_face(shaped_face(primary.get(), request.font));
   if (request.text.empty()) return builder.finish();
+  const auto fail = [&] {
+    return core_text_failure(std::move(request), TextShapingFallbackReason::shaping_failed);
+  };
 
-  const Utf16Text text = to_utf16(request.text);
-  Cf<CFStringRef> string(CFStringCreateWithCharactersNoCopy(
-      nullptr, text.units.data(), static_cast<CFIndex>(text.units.size()), kCFAllocatorNull));
   Cf<CFStringRef> language(request.language.empty()
       ? nullptr
       : CFStringCreateWithBytes(nullptr,
                                 reinterpret_cast<const UInt8*>(request.language.data()),
                                 static_cast<CFIndex>(request.language.size()),
                                 kCFStringEncodingUTF8, false));
+  if (!request.language.empty() && !language.get()) return fail();
   const void* keys[]{kCTFontAttributeName, kCTLanguageAttributeName};
   const void* values[]{primary.get(), language.get()};
   Cf<CFDictionaryRef> attributes(CFDictionaryCreate(
       nullptr, keys, values, language.get() == nullptr ? 1 : 2,
       &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks));
-  Cf<CFAttributedStringRef> attributed(
-      CFAttributedStringCreate(nullptr, string.get(), attributes.get()));
-  Cf<CTLineRef> line(CTLineCreateWithAttributedString(attributed.get()));
-  if (string.get() == nullptr || line.get() == nullptr) {
-    return core_text_failure(std::move(request), TextShapingFallbackReason::shaping_failed);
-  }
+  if (!attributes.get()) return fail();
 
-  // Core Text resolves fallback fonts and bidi itself. Its runs are in
-  // visual order; glyphs are collected and put back in logical order.
-  std::vector<PendingGlyph> glyphs;
-  CFArrayRef runs = CTLineGetGlyphRuns(line.get());
-  for (CFIndex run_index = 0; run_index < CFArrayGetCount(runs); ++run_index) {
-    auto run = static_cast<CTRunRef>(CFArrayGetValueAtIndex(runs, run_index));
-    const CFIndex count = CTRunGetGlyphCount(run);
-    if (count <= 0) continue;
-    auto font = static_cast<CTFontRef>(
-        CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName));
-    const std::size_t slot = slot_for(font != nullptr ? font : primary.get());
-    std::vector<CGGlyph> ids(static_cast<std::size_t>(count));
-    std::vector<CGPoint> positions(ids.size());
-    std::vector<CGSize> advances(ids.size());
-    std::vector<CFIndex> indices(ids.size());
-    const CFRange all = CFRangeMake(0, 0);
-    CTRunGetGlyphs(run, all, ids.data());
-    CTRunGetPositions(run, all, positions.data());
-    CTRunGetAdvances(run, all, advances.data());
-    CTRunGetStringIndices(run, all, indices.data());
-    double pen = positions.front().x;
-    for (std::size_t index = 0; index < ids.size(); ++index) {
-      const auto unit = static_cast<std::size_t>(
-          std::clamp<CFIndex>(indices[index], 0, static_cast<CFIndex>(text.units.size())));
-      glyphs.push_back(PendingGlyph{
-          .slot = slot,
-          .glyph = {.glyph_id = ids[index],
-                    .cluster_start = text.offsets[unit],
-                    .advance = static_cast<float>(advances[index].width),
-                    .offset = {.x = static_cast<float>(positions[index].x - pen),
-                               .y = -static_cast<float>(positions[index].y)}}});
-      pen += advances[index].width;
+  detail::CoreTextItems items(request);
+  detail::CoreTextItem item;
+  RunBuffer buffer;
+  while (items.next(item)) {
+    if (item.control) {
+      builder.add_glyph(first, {.cluster_start = item.offsets.front(),
+                                .cluster_end = item.offsets.back()});
+      continue;
     }
-  }
-  std::ranges::stable_sort(glyphs, {}, [](const PendingGlyph& pending) {
-    return pending.glyph.cluster_start;
-  });
-  for (std::size_t index = 0; index < glyphs.size(); ++index) {
-    std::size_t end = request.text.size();
-    for (std::size_t next = index + 1; next < glyphs.size(); ++next) {
-      if (glyphs[next].glyph.cluster_start > glyphs[index].glyph.cluster_start) {
-        end = glyphs[next].glyph.cluster_start;
-        break;
-      }
+    // Release the line before reusing its no-copy UTF-16 backing store.
+    Cf<CTLineRef> line(create_line(item, attributes.get()));
+    if (!line.get()) return fail();
+    const auto runs = CTLineGetGlyphRuns(line.get());
+    if (!runs) return fail();
+    buffer.glyphs.clear();
+    for (CFIndex i = 0; i < CFArrayGetCount(runs); ++i) {
+      auto run = static_cast<CTRunRef>(CFArrayGetValueAtIndex(runs, i));
+      const auto attrs = CTRunGetAttributes(run);
+      auto font = attrs ? static_cast<CTFontRef>(CFDictionaryGetValue(attrs, kCTFontAttributeName))
+                        : nullptr;
+      const auto slot = !font || font == primary.get() ? first
+          : builder.add_face(shaped_face(font, request.font));
+      if (!buffer.collect(run, slot, item)) return fail();
     }
-    glyphs[index].glyph.cluster_end = end;
-    builder.add_glyph(glyphs[index].slot, glyphs[index].glyph);
+    detail::append_core_text_clusters(builder, buffer.glyphs, item.offsets.back());
   }
   return builder.finish();
 }

@@ -8,6 +8,9 @@
 #define STBI_NO_STDIO
 #define STBI_NO_HDR
 #define STBI_NO_LINEAR
+// Public decoders report typed statuses. Do not embed the private messages
+// or write stb's shared diagnostic buffer for unknown critical PNG chunks.
+#define STBI_NO_FAILURE_STRINGS
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 

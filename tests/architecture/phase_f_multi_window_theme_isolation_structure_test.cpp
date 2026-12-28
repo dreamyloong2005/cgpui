@@ -41,7 +41,8 @@ int main() {
       !contains(scheduling, "WindowRuntime::request_all_theme_renders(") ||
       !contains(scheduling, "request_render_for_window(runtime_id)") ||
       !contains(window_scheduling, "WindowRuntime::request_render_for_window(") ||
-      !contains(window_scheduling, "request_paint_for_window(runtime_id)") ||
+      !contains(window_scheduling, "schedule_child_redraw(*this, runtime_id, DispatchInvalidation::render)") ||
+      !contains(window_scheduling, "schedule_child_redraw(*this, runtime_id, DispatchInvalidation::paint)") ||
       !contains(window_scheduling, "find_window_runtime_record(runtime_id)") ||
       !contains(window_scheduling, "record->redraw_scheduled = true") ||
       !contains(window_scheduling, "record->window->request_redraw()")) return 3;

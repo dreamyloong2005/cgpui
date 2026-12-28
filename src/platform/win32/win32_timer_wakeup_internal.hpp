@@ -21,6 +21,7 @@ class Win32TimerWakeup {
   void set_thread_id(DWORD thread_id);
   void request_now();
   void request(std::uint64_t delay_ms);
+  void cancel_delayed();
   void cancel();
 
  private:
@@ -28,12 +29,13 @@ class Win32TimerWakeup {
       PTP_CALLBACK_INSTANCE,
       void* context,
       PTP_TIMER);
-  void post_wakeup();
+  static constexpr unsigned immediate = 1u, delayed = 2u;
+  void post_wakeup(unsigned source = delayed);
 
   PTP_TIMER timer_ = nullptr;
   DWORD creation_error_ = ERROR_SUCCESS;
   std::atomic<DWORD> thread_id_ = 0;
-  std::atomic_bool pending_ = false;
+  std::atomic_uint pending_ = 0;
 };
 
 } // namespace cgpui

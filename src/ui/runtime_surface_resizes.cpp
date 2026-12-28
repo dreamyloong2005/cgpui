@@ -1,8 +1,16 @@
 #include "runtime_surface_resizes_internal.hpp"
+#include "runtime_surface_extent_internal.hpp"
+#include <cmath>
 #include <limits>
 #include <utility>
 
 namespace cgpui {
+bool runtime_surface_suspended(Size size, DpiScale scale) {
+  if (size.width != 0 && size.height != 0) return false;
+  return size.width >= 0 && size.height >= 0 && std::isfinite(size.width) &&
+         std::isfinite(size.height) && scale.value > 0 && std::isfinite(scale.value);
+}
+
 struct RuntimeSurfaceResizes::Pending {
   Size size;
   DpiScale scale;
@@ -21,6 +29,12 @@ RuntimeSurfaceResizes::~RuntimeSurfaceResizes() = default;
 
 Result<void> RuntimeSurfaceResizes::request(
     WindowRuntimeId window, Renderer& renderer, Size size, DpiScale scale) {
+  // Keep the platform's actual extent in the window record. Do not resize
+  // to 1x1 or schedule recovery polls for a surface that cannot be drawn.
+  if (runtime_surface_suspended(size, scale)) {
+    clear(window);
+    return {};
+  }
   auto& slot = pending_[window.value];
   if (!slot) slot = std::make_shared<Pending>();
   auto pending = slot;

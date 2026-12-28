@@ -8,9 +8,12 @@
 #include "cgpui/ui/runtime_input_state.hpp"
 #include "cgpui/ui/runtime_window_options.hpp"
 
+#include <functional>
+
 namespace cgpui {
 
 class WindowRuntime;
+struct WindowRuntimeContext;
 
 class Window {
  public:
@@ -44,6 +47,9 @@ class Window {
   void request_render() const;
   void request_layout() const;
   void request_paint() const;
+  // Run synchronously on the UI thread, with this window's live input and
+  // platform context. A retired window never redirects to the root.
+  void with_context(const std::function<void(const WindowRuntimeContext&)>& callback) const;
 
  private:
   [[nodiscard]] const WindowRuntimeRecord* record() const;

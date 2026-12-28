@@ -1,0 +1,16 @@
+   Workspace building member 'cgpui.tests-renderer'
+    Resolved msvc@system → msvc 19.44.35230 (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe)
+      Target x86_64-pc-windows-msvc
+  build.mcpp cgpui.platform         ran 0.03s
+  build.mcpp cgpui.renderer         ran 0.19s
+  build.mcpp cgpui.renderer-vulkan  ran 0.04s
+  build.mcpp cgpui.scene-pass       ran 0.04s
+note: trim_paths is on, and cl.exe has no documented switch that maps source paths: the artifact keeps the absolute paths it was built from (clang on `*-windows-msvc` trims them)
+   Compiling renderer-vulkan v0.1.0 (packages/renderer-vulkan)
+   Compiling vulkan_device_recovery_acquire_sync_test (test)
+     Running bin/vulkan_device_recovery_acquire_sync_test
+VULKAN_SUBMIT_SYNC simulated_oom=1 idle_oom=1 blocked_null_fence_waits=0 resize_restored=1 generation=1
+VULKAN_ACQUIRE_SYNC simulated_oom=1 real_idle=success semaphore_oom=1 blocked_null_fence_waits=0 resize_restored=1 generation=1
+vulkan_device_recovery_acquire_sync_test ... ok (3.43s)
+
+ test result ok. 1 passed; 0 failed; finished in 16.55s (plan 7.65s · build 5.47s · run 3.43s)

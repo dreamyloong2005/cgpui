@@ -4,7 +4,8 @@
 
 using namespace cgpui;
 using namespace cgpui_test;
-int main() {
+int check(SyncFailure failure) {
+  const bool submit = failure == SyncFailure::retirement;
   VulkanRecoveryDeadline deadline;
   VulkanRecoveryHooks hooks;
   RendererPixelTestWindow window(L"CGPUIVulkanAcquireSync", L"Vulkan failed acquire sync repair");
@@ -16,18 +17,21 @@ int main() {
   const auto baseline = recovery_scene_capture(**renderer, &image);
   if (!baseline || !recovery_scene_pixels(*baseline)) return 3;
   const auto before = (*renderer)->backend_info();
-  VulkanAcquireSyncFailureHook sync;
+  VulkanAcquireSyncFailureHook sync(failure);
   if (!sync.installed()) return 4;
   auto failed_frame = recovery_scene_frame(**renderer);
   if (!failed_frame) return 5;
-  hooks.arm(VulkanLossSite::acquire, VK_ERROR_OUT_OF_HOST_MEMORY);
+  hooks.arm(submit ? VulkanLossSite::submit : VulkanLossSite::acquire, VK_ERROR_OUT_OF_HOST_MEMORY);
   const auto failed = (*failed_frame)->present();
   const auto fault = sync.observation();
-  if (failed || failed.error().code != ErrorCode::renderer_initialization_failed ||
-      !fault.injected || fault.semaphore_attempts != 1 || !fault.semaphore_destroys || !fault.fence_destroys ||
-      !fault.idle_successes || fault.teardown_before_idle || fault.create_before_idle ||
-      fault.null_fence_waits || !recovery_same_pixels((*renderer)->last_frame_pixels(), *baseline))
-    return recovery_fail(6, "failed acquire did not retire sync before its one-shot semaphore failure");
+  if (failed || failed.error().code != ErrorCode::renderer_initialization_failed || !fault.injected ||
+      fault.teardown_before_idle || fault.create_before_idle || fault.null_fence_waits ||
+      !recovery_same_pixels((*renderer)->last_frame_pixels(), *baseline))
+    return recovery_fail(6, "unexpected sync recovery or teardown before confirmed idle");
+  if (submit ? fault.semaphore_attempts || fault.fence_destroys || fault.idle_successes
+             : fault.semaphore_attempts != 1 || !fault.semaphore_destroys || !fault.fence_destroys ||
+               !fault.idle_successes || fault.invalid_destroy)
+    return recovery_fail(11, "retired live sync or destroyed a failed create output");
   failed_frame->reset();
   auto blocked_frame = recovery_scene_frame(**renderer);
   if (!blocked_frame) return 7;
@@ -40,6 +44,10 @@ int main() {
   blocked_frame->reset();
   if (!(*renderer)->resize(window.framebuffer_size(), {1}))
     return recovery_fail(9, "resize did not rebuild missing image semaphore and fence");
+  // A failed submit reset the fence but will never signal it. Check its
+  // retirement BEFORE capturing again, rather than hanging in pacing.
+  if (submit && (!sync.observation().fence_destroys || !sync.observation().idle_successes))
+    return recovery_fail(12, "resize reused the reset fence after failed submission and idle failure");
   const auto restored = recovery_scene_capture(**renderer);
   const auto native = hooks.observation();
   const auto repaired = sync.observation();
@@ -49,7 +57,14 @@ int main() {
       native.device_attempts != 1 || native.devices_created != 1 || native.devices_destroyed ||
       native.live_devices != 1 || (*renderer)->backend_info().device_generation != before.device_generation)
     return recovery_fail(10, "resize failed to restore capture without rebuilding the healthy device");
-  std::cout << "VULKAN_ACQUIRE_SYNC simulated_oom=1 real_idle=success semaphore_oom=1"
+  std::cout << (submit ? "VULKAN_SUBMIT_SYNC simulated_oom=1 idle_oom=1"
+                       : "VULKAN_ACQUIRE_SYNC simulated_oom=1 real_idle=success semaphore_oom=1")
             << " blocked_null_fence_waits=0 resize_restored=1 generation=" << before.device_generation << '\n';
   return 0;
+}
+
+int main() {
+  const auto a = check(SyncFailure::retirement);
+  const auto b = check(SyncFailure::semaphore);
+  return a ? a : b;
 }

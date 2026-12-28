@@ -37,6 +37,15 @@ class PublicRichTextExamplesView final : public cgpui::View {
     snapshot_ = prepare_rich_text_snapshot();
   }
 
+  // Exercise the same measurement and release hit in the non-window smoke run.
+  [[nodiscard]] bool link_matches_paint() const {
+    const auto& s = snapshot_;
+    return s.activation && s.activation->link_id.value == 42 &&
+           s.point_run_hit && s.point_run_hit->run_hit.attributes.font_style == cgpui::FontStyle::italic &&
+           s.byte_link_hit && s.activation->run_index == s.byte_link_hit->run_index &&
+           s.painted_run_count == s.runs.size() && s.paint_command_count > 1;
+  }
+
   void paint(cgpui::PaintList&, cgpui::Size) override {}
 
   cgpui::IntoElement render(
@@ -74,7 +83,9 @@ class PublicRichTextExamplesView final : public cgpui::View {
     cgpui::RichTextSyntaxTheme theme;
     theme.text.foreground = cgpui::rgb(226, 232, 238);
     theme.keyword.foreground = cgpui::rgb(116, 190, 255);
+    theme.keyword.font_weight = cgpui::font_weight_bold;
     theme.function_name.foreground = cgpui::rgb(135, 221, 170);
+    theme.function_name.font_style = cgpui::FontStyle::italic;
     theme.operator_token.foreground = cgpui::rgb(240, 198, 116);
     theme.variable.foreground = cgpui::rgb(229, 216, 146);
     return theme;
@@ -151,11 +162,7 @@ class PublicRichTextExamplesView final : public cgpui::View {
         cgpui::build_rich_text_inline_image_runs(kRichTextSource, images);
 
     const cgpui::FontDescriptor font{.family = "Inter"};
-    snapshot.measurement =
-        cgpui::measure_text(kRichTextSource,
-                            font,
-                            16.0F,
-                            cgpui::DpiScale{.value = 1.0F});
+    snapshot.measurement = cgpui::measure_rich_text(kRichTextSource, snapshot.runs, font, 16.0F);
     snapshot.byte_run_hit =
         cgpui::rich_text_run_at_byte_offset(snapshot.runs, find_token("link"));
     snapshot.byte_link_hit =
@@ -165,11 +172,18 @@ class PublicRichTextExamplesView final : public cgpui::View {
         .origin = {.x = 0.0F, .y = 0.0F},
         .size = {.width = 360.0F, .height = 44.0F},
     };
+    // Use the same shaped advances as the paint command, including the
+    // bold prefix. Aim just inside the second character of the link.
+    float link_x = bounds.origin.x;
+    for (const auto& column : snapshot.measurement.grapheme_columns) {
+      if (column.byte_start > find_token("link")) break;
+      link_x += column.advance;
+    }
     const cgpui::PointerButton release{
         .button = cgpui::MouseButton::left,
         .pressed = false,
         .click_count = 1,
-        .position = {.x = 30.0F, .y = 8.0F},
+        .position = {.x = link_x, .y = 8.0F},
     };
     snapshot.pointer_can_activate =
         cgpui::rich_text_pointer_button_can_activate_link(release);
@@ -193,11 +207,12 @@ class PublicRichTextExamplesView final : public cgpui::View {
                               font,
                               16.0F);
     snapshot.paint_command_count = paint_list.commands().size();
-    if (!paint_list.commands().empty()) {
-      const cgpui::PaintCommand& command = paint_list.commands().front();
+    for (const auto& command : paint_list.commands()) {
+      if (command.kind != cgpui::PaintCommandKind::text) continue;
       snapshot.painted_run_count = command.text.rich_text_runs.size();
       snapshot.painted_inline_image_count =
           command.text.rich_text_inline_images.size();
+      break;
     }
     return snapshot;
   }
@@ -281,7 +296,7 @@ int main() {
                        .to_descriptor();
 
   if (std::getenv("CGPUI_RUN_PUBLIC_RICH_TEXT_EXAMPLES") == nullptr) {
-    return 0;
+    return PublicRichTextExamplesView{}.link_matches_paint() ? 0 : 1;
   }
 
   auto app = cgpui::Application::create();

@@ -1,0 +1,19 @@
+surface=win32 requested=dx12 actual=3 adapter=Intel(R) Graphics software=0 fallback=
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.rejected reason=queue-alias
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=2 pixels=3216 max_linear_byte_error=0
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.queue blocked_frames=3 resize=1 watchdog=0
+external.reference frame=173 visible=1 scale=2 pixels=3216 max_linear_byte_error=0
+external.reference frame=0 visible=0 scale=1 pixels=912 max_linear_byte_error=0
+external.queue created=1 retired=1 recorded=1 errors=0
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=73 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.rejected reason=expired
+external.reference frame=0 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=95 visible=1 scale=1 pixels=912 max_linear_byte_error=0
+external.reference frame=0 visible=0 scale=1 pixels=912 max_linear_byte_error=0
+external.queue.dx12.recovery generation=1->2 sentinel=1 expired=1 retired=2
+scene3d.external: independent queue passed
+S6 external DX12 check: passed

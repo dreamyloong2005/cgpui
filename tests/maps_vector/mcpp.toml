@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "tests-maps-vector"
+version = "0.1.0"
+
+[dependencies]
+cgpui.maps-vector = { path = "../../packages/maps-vector" }
+cgpui.example-maps-vector = { path = "../../examples/maps_vector" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_maps_vector_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["vector_tile_test.cpp", "vector_source_test.cpp", "vector_invalid_test.cpp"]

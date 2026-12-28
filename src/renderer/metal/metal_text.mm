@@ -1,6 +1,8 @@
 #include "metal_renderer_internal.hpp"
 
 #include "../renderer_text_glyph_placement_internal.hpp"
+#include "../planning/glyph_foreground_internal.hpp"
+#include "../planning/glyph_lookup_internal.hpp"
 #include "cgpui/renderer/text/text_glyph_rasterizer.hpp"
 
 #include <algorithm>
@@ -72,6 +74,7 @@ Result<std::size_t> metal_encode_text(
   [encoder setVertexBytes:&viewport length:sizeof(viewport) atIndex:1];
 
   std::size_t uploaded_bytes = 0;
+  GlyphForeground foreground(text);
   for (const TextGlyphPaint& glyph : text.glyphs) {
     // As build_textured_glyph_quads in renderer/planning: native glyphs by glyph id with
     // the pen and baseline snapped, deterministic glyphs by cluster text.
@@ -81,12 +84,12 @@ Result<std::size_t> metal_encode_text(
         ? native_glyph_placement(glyph)
         : cell_glyph_placement(glyph, text.content);
     const TextGlyphPaint& raster_glyph = placement.raster;
-    GlyphCacheLookup lookup = state.glyph_cache.lookup(raster_glyph.key);
+    const auto* cached = find_cached_glyph(state.glyph_cache, raster_glyph.key);
     GlyphAtlasEntry entry;
     RasterizedGlyph rasterized;
     bool created = false;
-    if (lookup.hit && lookup.entry) {
-      entry = *lookup.entry;
+    if (cached) {
+      entry = *cached;
     } else {
       auto raster = rasterize_text_glyph(raster_glyph, raster_glyph.key.text);
       if (!raster) {
@@ -130,7 +133,7 @@ Result<std::size_t> metal_encode_text(
         .size = entry.atlas_bounds.size};
     const auto vertices = metal_rect_vertices(
         bounds,
-        text.color,
+        foreground.at(glyph.key.byte_offset),
         text.metadata,
         text.composition_stack,
         normalized_bounds(entry.atlas_bounds, (*page)->texture));

@@ -52,7 +52,8 @@ void register_win32_uia_fragment(
     IRawElementProviderFragment* provider) {
   if (!tree) return;
   const std::lock_guard lock(tree->mutex);
-  tree->providers[element_id] = provider;
+  // Match the first node used by node_indices and the adapter's ID lookup.
+  tree->providers.try_emplace(element_id, provider);
 }
 
 void unregister_win32_uia_fragment(

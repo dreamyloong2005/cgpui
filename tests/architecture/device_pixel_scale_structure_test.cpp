@@ -45,6 +45,11 @@ int main() {
             "every recorded Vulkan and Metal draw must be converted to device pixels");
     require(has(ime, "state_.scale.value"),
             "IME placement must convert logical rects to physical pixels");
+    require(has(ime, "GetFocus()") &&
+            has(read("src/platform/win32/win32_window_size.cpp"), "apply_ime_text_input_placement()") &&
+            has(read("src/platform/win32/win32_window_events.cpp"), "apply_ime_text_input_placement()") &&
+            has(read("tests/platform/win32_ime_placement_scale_test.cpp"), "ImmGetCandidateWindow("),
+            "only the focused HWND may refresh both IME forms after a scale or focus change");
     require(has(module, "\"renderer_scale_pixel_test.cpp\"") &&
             has(module, "\"vulkan_device_pixels_test.cpp\"") &&
             has(module, "\"win32_ime_placement_scale_test.cpp\"") &&

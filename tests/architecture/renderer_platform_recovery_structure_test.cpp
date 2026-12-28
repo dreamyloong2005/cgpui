@@ -24,6 +24,12 @@ int main() {
   if (!bounded(registry, 60) || !has(application, "windows_.visit(") ||
       has(application, "std::vector<Win32Window*> windows_") ||
       !bounded(read("src/platform/win32/win32_window_registry_internal.hpp"), 45)) return 1;
+  if (!has(application, "message.message == WM_PAINT") ||
+      application.find("DispatchMessageW(&message)") >= application.find("windows_.paint_pending_peer(") ||
+      !has(registry, "Win32WindowRegistry::paint_pending_peer(") || !has(registry, "GetUpdateRect(") ||
+      !has(registry, "IsIconic(") || !has(registry, "IsWindowVisible(") || !has(registry, "UpdateWindow(") ||
+      has(application, "UpdateWindow(") || has(registry, "InvalidateRect(") ||
+      !has(read("tests/platform/mcpp.toml"), "win32_paint_fairness_test.cpp")) return 8;
   const auto dispatch = read("src/platform/win32/win32_window_dispatch_lifetime.cpp");
   if (!bounded(dispatch, 30) || !has(dispatch, "registration_->window = nullptr") ||
       !bounded(read("src/platform/win32/win32_window_dispatch_lifetime_internal.hpp"), 40) ||

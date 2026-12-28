@@ -41,6 +41,8 @@ int main() {
       "src/platform/win32/win32_uia_updates.cpp");
   const std::string behavior = read_source(
       "tests/platform/win32_uia_provider_lifetime_test.cpp");
+  const auto duplicate = read_source("tests/platform/win32_uia_duplicate_lifetime_test.cpp");
+  const auto navigation = read_source("src/platform/win32/win32_uia_navigation.cpp");
   const std::string source_guard = read_source(
       "tests/architecture/win32_window_source_test.cpp");
   const std::string manifests = read_source("tests/platform/mcpp.toml") +
@@ -79,6 +81,15 @@ int main() {
       line_count(provider_object) > 90 || line_count(provider_state) > 80 ||
       line_count(tree_state_header) > 70 || line_count(tree_state) > 70 ||
       line_count(updates) > 80 || line_count(behavior) > 140) return 7;
+
+  if (!contains(lifetime, "extra.push_back(") ||
+      !contains(lifetime, "for (auto* provider : extra) release(provider)") ||
+      lifetime.find("for (auto* provider : extra) retire_win32_uia_provider(") >
+          lifetime.find("create_win32_uia_provider(") ||
+      !contains(navigation, "tree->providers.try_emplace(") ||
+      !contains(manifests, "\"win32_uia_duplicate_lifetime_test.cpp\"") ||
+      !contains(duplicate, "UIA_E_ELEMENTNOTAVAILABLE") || !contains(duplicate, "extra->Release()") ||
+      !contains(duplicate, "NavigateDirection_FirstChild") || line_count(duplicate) > 95) return 8;
 
   return 0;
 }

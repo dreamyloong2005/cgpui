@@ -1,9 +1,15 @@
 #include "dx12_frame_internal.hpp"
+#include "dx12_scene_internal.hpp"
+#include "dx12_filter_internal.hpp"
+#include "dx12_mesh_internal.hpp"
+#include "dx12_compute_internal.hpp"
+#include "dx12_offscreen_frame_internal.hpp"
 #include "dx12_frame_submission_internal.hpp"
 #include "dx12_frame_draw_body_internal.hpp"
 #include "dx12_frame_command_reuse_internal.hpp"
 #include "dx12_command_observation_internal.hpp"
 #include "dx12_texture_renderer_internal.hpp"
+#include "../native_submission_internal.hpp"
 #include "dx12_backdrop_blur_internal.hpp"
 #include "dx12_composition_internal.hpp"
 #include "dx12_surface_internal.hpp"
@@ -24,7 +30,8 @@ Result<void> dx12_submit_frame(Dx12State& state, Color clear,
   Dx12GlyphRecordingScope recording(state);
   if (!recording.entered()) return std::unexpected(Error{.code = ErrorCode::invalid_argument,
       .message = "DX12 nested native recording is not permitted"});
-  if (auto resolved = dx12_require_resolved_images(draws); !resolved) return resolved;
+  const auto usage = dx12_require_resolved_images(draws);
+  if (!usage) return std::unexpected(usage.error());
   Dx12FrameDiagnostics diagnostics(state, draws, command_count, admission_call_ns);
   if (auto idle = dx12_wait_idle(state); !idle) return idle;
   if (state.texture_renderer->glyph_native->stats().executed_unknown)
@@ -41,6 +48,7 @@ Result<void> dx12_submit_frame(Dx12State& state, Color clear,
   const UINT index = state.swapchain->GetCurrentBackBufferIndex();
   diagnostics.finish_stage(RendererFrameTimingStage::image_acquisition);
   if (auto prepared = recording.reset_and_begin(); !prepared) return prepared;
+  if (auto ok = dx12_record_offscreen_passes(state, draws, *usage); !ok) return ok;
   auto& target = *state.targets[index].Get();
   dx12_transition(*state.commands.Get(), target, D3D12_RESOURCE_STATE_PRESENT,
                    D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -69,6 +77,10 @@ Result<void> dx12_submit_frame(Dx12State& state, Color clear,
   if (FAILED(result)) return std::unexpected(dx12_error(result, "command list close"));
   diagnostics.finish_stage(RendererFrameTimingStage::command_recording);
   if (auto executed = dx12_execute_frame(state, recording, target); !executed) return executed;
+  if (auto& device = state.texture_renderer->native_device) device->commit();
+  dx12_publish_filter_passes(state); // Submission, not proof of physical presentation.
+  dx12_publish_mesh_passes(state);
+  dx12_publish_compute_passes(state);
   diagnostics.finish_stage(RendererFrameTimingStage::queue_submission);
   const HRESULT presented = state.swapchain->Present(1, 0);
   state.frame_pacing->presentation_attempted();
@@ -87,6 +99,7 @@ Result<void> dx12_submit_frame(Dx12State& state, Color clear,
   if (auto committed = dx12_commit_composition(state); !committed) return committed;
   diagnostics.finish_stage(RendererFrameTimingStage::presentation);
   diagnostics.complete_successful_frame();
+  dx12_publish_scene_passes(state);
   if (candidate_pixels) state.pixels = std::move(candidate_pixels);
   state.command_reuse->publish_success(state); // Last, noexcept; every original public success gate already passed.
   // DXGI_STATUS_OCCLUDED is a valid hidden-window presentation. The render

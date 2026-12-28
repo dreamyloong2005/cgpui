@@ -6,6 +6,7 @@
 #include <optional>
 
 namespace cgpui {
+namespace detail { class DispatchScope; }
 
 using RuntimeGestureElementResolver = std::function<Element*(ElementId)>;
 
@@ -27,6 +28,7 @@ void synthesize_pointer_gesture_state(
     const PlatformEvent& event,
     const EventRoute& route,
     ElementEventContext context,
+    detail::DispatchScope* trace,
     const RuntimeGestureElementResolver& resolve_element);
 
 } // namespace cgpui

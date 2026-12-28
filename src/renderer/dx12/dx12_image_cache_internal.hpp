@@ -8,7 +8,7 @@
 namespace cgpui {
 class Dx12ImageCache {
  public:
-  Result<void> upload(Dx12State& state, const ImageAsset& image);
+  Result<void> upload(Dx12State& state, ImageAsset image);
   void invalidate(ImageAssetId id);
   Result<std::optional<Dx12TextureHandle>> lookup(const ImageAssetDescriptor& descriptor);
   Result<Dx12TextureHandle> find(const ImageAssetDescriptor& descriptor);

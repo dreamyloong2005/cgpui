@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <unordered_map>
 
 namespace cgpui {
 namespace {
@@ -105,52 +104,10 @@ inline PlatformAccessibilityTreeUpdate platform_accessibility_update_from(
   return update;
 }
 
-inline void append_platform_accessibility_live_updates(
-    PlatformAccessibilityTreeUpdate& update,
-    const PlatformAccessibilityTreeUpdate& previous) {
-  std::unordered_map<std::uint64_t, const PlatformAccessibilityNodeUpdate*>
-      previous_nodes;
-  previous_nodes.reserve(previous.nodes.size());
-  for (const PlatformAccessibilityNodeUpdate& node : previous.nodes) {
-    previous_nodes.emplace(node.element_id, &node);
-  }
-
-  for (const PlatformAccessibilityNodeUpdate& node : update.nodes) {
-    const auto previous_node = previous_nodes.find(node.element_id);
-    if (previous_node == previous_nodes.end()) {
-      continue;
-    }
-    const PlatformAccessibilityNodeUpdate& before = *previous_node->second;
-    if (before.value != node.value) {
-      update.live_updates.push_back(PlatformAccessibilityLiveUpdate{
-          .kind = PlatformAccessibilityLiveUpdateKind::value_changed,
-          .element_id = node.element_id,
-          .value = node.value,
-          .text = node.text,
-          .focused = node.focused,
-      });
-    }
-    if (before.text != node.text) {
-      update.live_updates.push_back(PlatformAccessibilityLiveUpdate{
-          .kind = PlatformAccessibilityLiveUpdateKind::text_changed,
-          .element_id = node.element_id,
-          .value = node.value,
-          .text = node.text,
-          .focused = node.focused,
-      });
-    }
-    if (before.focused != node.focused) {
-      update.live_updates.push_back(PlatformAccessibilityLiveUpdate{
-          .kind = PlatformAccessibilityLiveUpdateKind::focus_changed,
-          .element_id = node.element_id,
-          .value = node.value,
-          .text = node.text,
-          .focused = node.focused,
-      });
-    }
-  }
-}
-
 } // namespace
+
+void append_platform_accessibility_live_updates(
+    PlatformAccessibilityTreeUpdate& update,
+    const PlatformAccessibilityTreeUpdate& previous);
 
 } // namespace cgpui

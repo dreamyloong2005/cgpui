@@ -1,0 +1,19 @@
+[package]
+namespace = "cgpui"
+name = "example-maps-vector"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-maps-scene = { path = "../maps_scene" }
+cgpui.maps-vector = { path = "../../packages/maps-vector" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["survey.cpp", "../maps_scene/runner.cpp"]
+
+[targets.cgpui_maps_survey]
+kind = "lib"
+
+[targets.lab_maps_vector]
+kind = "bin"
+main = "main.cpp"

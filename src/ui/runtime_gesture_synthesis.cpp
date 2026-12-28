@@ -1,4 +1,5 @@
 #include "runtime_gesture_synthesis.hpp"
+#include "observation/dispatch_call_internal.hpp"
 
 #include <cstdint>
 #include <span>
@@ -80,6 +81,7 @@ EventResult dispatch_synthesized_click_event(
     const PlatformEvent& event,
     const EventRoute& route,
     ElementEventContext context,
+    detail::DispatchScope* trace,
     const RuntimeGestureElementResolver& resolve_element) {
   if (!route.target_element_id.has_value()) {
     return EventResult::unhandled();
@@ -97,7 +99,8 @@ EventResult dispatch_synthesized_click_event(
       continue;
     }
 
-    const EventResult result = element->handle_event(event, context);
+    const EventResult result = detail::DispatchCall::element(
+        trace, element_id, context, [&] { return element->handle_event(event, context); });
     if (result.consumed || result.cancelled) {
       return result;
     }

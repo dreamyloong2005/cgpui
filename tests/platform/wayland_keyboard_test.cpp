@@ -10,7 +10,7 @@
 
 namespace {
 
-constexpr std::uint32_t expected_key = 30;
+constexpr std::uint32_t evdev_a = 30;
 
 bool wait_for_run_finished(const std::atomic_bool& run_finished) {
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
@@ -69,7 +69,7 @@ int main() {
           blurred = blurred || !focus->focused;
         }
         if (const auto* key = std::get_if<cgpui::KeyboardKey>(&event);
-            key != nullptr && key->key_code == expected_key) {
+            key != nullptr && key->key_code == 'A' && key->scan_code == evdev_a) {
           pressed = pressed || key->action == cgpui::KeyAction::pressed;
           released = released || key->action == cgpui::KeyAction::released;
           if (key->action == cgpui::KeyAction::pressed) {
@@ -208,8 +208,8 @@ int main() {
   });
 
   compositor.request_keyboard_modifiers(true, false, false, false);
-  compositor.request_keyboard_key(expected_key, true);
-  compositor.request_keyboard_key(expected_key, false);
+  compositor.request_keyboard_key(evdev_a, true);
+  compositor.request_keyboard_key(evdev_a, false);
   compositor.request_text_input_enter();
   compositor.request_text_input_preedit_with_serial("draft", 1, 3, 5);
   if (!compositor.wait_for_text_input_preedit_sent()) {

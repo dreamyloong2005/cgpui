@@ -72,7 +72,7 @@ int main() {
     // Exact field sets prevent adding owning containers or copying resource objects.
     constexpr std::array borrowed_groups{
         "structVulkanFrameRecordingTarget{VkCommandBuffercommand_buffer;"
-        "VkRenderPassrender_pass;VkFramebufferframebuffer;VkExtent2Dextent;Colorclear_color;};",
+        "VkRenderPassrender_pass;VkFramebufferframebuffer;VkExtent2Dextent;Colorclear_color;VkRect2Ddamage{};};",
         "structVulkanFrameGeometryResources{constVulkanRoundedRectPipelineResources&pipeline;"
         "constVulkanRoundedRectBufferResources&solid_rect_buffers;"
         "constVulkanRoundedRectBufferResources&rounded_rect_buffers;};",
@@ -92,6 +92,35 @@ int main() {
       require(declarations.find(group) != declarations.npos, "recording inputs must remain borrowed resource groups");
     grouped_entry(compact(header));
     grouped_entry(compact(recording));
+    const auto commands = compact(recording);
+    require(commands.contains("partial=target.damage.extent.width!=0;") &&
+        commands.contains("vulkan_plan_frame_command_reuse(") &&
+        commands.find("if(partial)") < commands.find("vulkan_plan_frame_command_reuse(") &&
+        commands.contains("single_use=partial||") && commands.contains(".renderArea=partial?target.damage:") &&
+        commands.contains("target.command_buffer,target.extent,geometry.pipeline") &&
+        commands.contains("effects.custom,target.damage)"),
+        "validate damage before reuse and restrict rendering without resizing the viewport");
+    const auto draws = compact(read("src/renderer/vulkan/vulkan_frame_draw_recording.cpp"));
+    require(draws.contains("record_geometry(rounded_rect_pipeline_resources,solid_rect_buffers)") &&
+        draws.contains("record_geometry(rounded_rect_pipeline_resources,rounded_rect_buffers)") &&
+        draws.contains("record_geometry(*box_shadow.pipeline,box_shadow_buffers)") &&
+        draws.contains("draw=buffers.draws[resolved->resource_index]"),
+        "all three geometry streams must use their own resolved range");
+    const auto resolve = draws.find("scissor=vulkan_rounded_rect_draw_scissor(extent,draw,damage)");
+    const auto skip = draws.find("if(damage.extent.width&&!scissor.extent.width)return;");
+    const auto plan = draws.find("vulkan_plan_frame_pipeline_switch(");
+    const auto bind = draws.find("vulkan_bind_rounded_rect_draw_state(");
+    const auto emit = draws.find("vulkan_record_rounded_rect_draw(command_buffer,draw,scissor)");
+    require(resolve < skip && skip < plan && plan < bind && bind < emit && emit != draws.npos,
+        "skip empty partial draws before mutating pipeline state and reuse the resolved scissor");
+    const auto geometry = compact(read("src/renderer/vulkan/vulkan_rounded_rect_draw_recording.cpp"));
+    const auto intersection = geometry.find("vulkan_intersect_damage(clip.scissor,damage)");
+    require(geometry.find("vulkan_resolve_clip_stack_scissor(") < intersection &&
+        intersection < geometry.find("vkCmdSetScissor(") &&
+        geometry.contains("vkCmdSetScissor(command_buffer,0,1,&scissor)"),
+        "intersect damage with the resolved pixel scissor before drawing");
+    require(read("tests/renderer/mcpp.toml").contains("vulkan_frame_damage_recording_test.cpp"),
+        "register the partial draw command sequence regression");
     for (const auto* source : {&input, &header, &recording}) {
       const auto code = compact(*source);
       require(code.find("#include\"vulkan_internal.hpp\"") == code.npos &&
@@ -100,6 +129,19 @@ int main() {
           "recording must not depend on the broad renderer state");
     }
     const auto caller = compact(presentation);
+    const auto solids = read("src/renderer/vulkan/vulkan_frame_solids.cpp");
+    const auto solid_view = read("src/renderer/vulkan/vulkan_frame_solids_internal.hpp");
+    require(solids.contains("VulkanFrameSolids::VulkanFrameSolids(") &&
+        solids.contains("text_selection") && solids.contains("text_caret") &&
+        !solids.contains("VulkanRendererState") && !solids.contains("vkCmd") &&
+        !solid_view.contains("vulkan_internal.hpp"), "isolate solid lowering from frame recording");
+    require(caller.contains("prepare_solid_rect_frame(solids.rects)") &&
+        caller.contains(".draw_order=solids.order") && caller.contains("vulkan_build_frame_batches(draw_order"),
+        "submit physical solids without losing authored batch keys");
+    require(read("tests/renderer/mcpp.toml").contains("vulkan_frame_solids_test.cpp"),
+        "register the selection and caret ordering regression");
+    cap(solids, 80);
+    cap(solid_view, 50);
     for (const auto* group : {".target={", ".geometry={", ".text={", ".images={"})
       require(caller.find(group) != caller.npos, "presentation assembles named recording groups");
     cap(input, 70);

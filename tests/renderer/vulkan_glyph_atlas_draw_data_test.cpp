@@ -84,6 +84,8 @@ int test_draw_data_preserves_contiguous_page_runs() {
   cgpui::GlyphCache cache;
   const cgpui::TextDraw warmup = three_page_text_draw();
   (void)cgpui::vulkan_build_textured_glyph_quads(warmup, cache);
+  const auto history = cache.lookup_count();
+  if (history != warmup.glyphs.size()) return 14;
 
   cgpui::TextDraw alternating;
   alternating.glyphs = {
@@ -94,6 +96,7 @@ int test_draw_data_preserves_contiguous_page_runs() {
   const std::vector<cgpui::TextDraw> draws{alternating};
   cgpui::VulkanGlyphAtlasDrawData draw_data =
       cgpui::vulkan_plan_glyph_atlas_draw_data(draws, cache);
+  if (cache.lookup_count() != history) return 15;
   if (draw_data.quads.size() != 3 || draw_data.page_usages.size() != 3 ||
       draw_data.quads[0].page_index != 2 ||
       draw_data.quads[1].page_index != 0 ||
@@ -133,6 +136,7 @@ int test_invalid_quad_range_or_page_is_rejected() {
   const std::vector<cgpui::TextDraw> draws{three_page_text_draw()};
   cgpui::VulkanGlyphAtlasDrawData draw_data =
       cgpui::vulkan_plan_glyph_atlas_draw_data(draws, cache);
+  if (!cache.lookups().empty() || cache.upload_records().size() != draws[0].glyphs.size()) return 23;
   const cgpui::VulkanGlyphAtlasResources resources = three_page_resources();
   auto bindings = cgpui::vulkan_resolve_glyph_atlas_draw_bindings(
       draw_data.page_usages,
@@ -181,7 +185,8 @@ int test_draw_data_module_structure() {
   if (!contains(internal, "struct VulkanGlyphAtlasDrawData") ||
       !contains(internal, "first_quad_index") ||
       !contains(draw_data, "vulkan_plan_glyph_atlas_draw_data(") ||
-      !contains(draw_data, "cgpui/renderer/planning/glyph_geometry.hpp") ||
+      !contains(draw_data, "../planning/glyph_lookup_internal.hpp") ||
+      !contains(draw_data, "GlyphLookupHistory::skip") ||
       !contains(draw_data, "build_textured_glyph_quads(") ||
       contains(draw_data, "vulkan_build_textured_glyph_quads(") ||
       !contains(bindings, "first_quad_index = usage.first_quad_index") ||

@@ -12,6 +12,94 @@ Use the current [dependencies](platform-dependencies.md),
 Test registration belongs to `tests/*/mcpp.toml`, not a retired build-system
 inventory.
 
+## S1 rectangle effects (native results pending)
+
+The [macOS smoke script](../scripts/ci/macos-example-smoke.sh) now includes
+[metal_effect_pixel_test](../tests/renderer/metal/metal_effect_pixel_test.mm).
+This uses two trusted, hand-authored MSL stages, not a mock renderer or an
+external compiler. It tests both ends of the parameter block, DPI 2, time,
+clipping, translation, alpha and submission counts. A deliberately ill-formed
+candidate must fail Metal pipeline preparation without displacing a good one.
+The test runs only on macOS through the existing renderer test glob.
+
+Separately run [Slang packaging and target rejection](custom-effects.md#固定后端与-metal),
+[the five Cocoa probes](frame-inspector.md#progress-原生回归) and
+[live recompilation](live-effects.md#macos-预览与双窗回归). The smoke test alone
+does not verify the Slang-to-MSL translation, a physical screen or input.
+
+## S3 and S4 independent shader ABI tests (native results pending)
+
+The macOS-only tests in the mesh and compute suites use hand-written Metal
+sources and the normal package loaders. They need a Cocoa session and the
+native Metal compiler, not an installation of Slang. Run both through the
+smoke matrix above or individually:
+
+~~~bash
+bash scripts/dev/test.sh --profile release -p tests/meshes metal_mesh_pixel_test
+bash scripts/dev/test.sh --profile release -p tests/compute metal_compute_pixel_test
+~~~
+
+- [S3](../tests/meshes/metal_mesh_pixel_test.mm) compares a pair of indexed
+  meshes with different depth and blending settings. It exercises a padded
+  layout, draw range ordering, parameter endpoints, slot reversal and recovery
+  from a deliberately invalid fragment shader.
+- [S4](../tests/compute/metal_compute_pixel_test.mm) launches three kernels
+  at 32, 64 and 128 threads. Each dispatch has one input in its final group.
+  It checks wraparound, a zero bucket, all 32 bits of each sum, repeated draws,
+  reorder without reupload, a rejected kernel and selective replacement.
+  The expected total staged input is 908 bytes initially, then 1,168 bytes
+  after a 65-element change, with three allocations in each of three roles.
+
+Both tests require three successful 64×64 captures, a failed compilation
+that preserves the last capture and counters, and no software fallback.
+They do not sign off the Slang transport. Run the separate
+[S3](mesh-passes.md#metal-候选路径) and [S4](compute-passes.md#metal-候选路径)
+external-package probes and retain their device logs and exit codes.
+
+## S5 independent graph test (native results pending)
+
+Run `bash scripts/dev/test.sh --profile release -p tests/render_graph metal_graph_pixel_test`
+on a native Mac. The [MSL test](../tests/render_graph/metal_graph_pixel_test.mm)
+exports all four meshes from a filter → mesh → mesh branch and a standalone
+mesh → sampled mesh branch. It compares each 64×64 capture against an analytic
+reference in three draw orders, with a rejected shader in between. A final
+fully clipped frame must submit the clear but none of the four images.
+Only the standalone mesh may reuse its previous color. A CPU test of the same planner
+checks all 24 draw orders for each of two graphs; it is not a GPU result.
+The [external-package probe](render-graph.md#metal-候选路径) additionally
+requires an S4 producer, three separate wrong-target runs, asynchronous
+completion checks, and six native Mach-O controls.
+
+## S6 inline callbacks (native results pending)
+
+The smoke script runs the portable Metal adapter and native-pass tests and
+launches the [inline probe](../tests/native_pass/probe_metal.mm) with
+`MTL_DEBUG_LAYER=1`. Also run the [ordered evidence check](native-passes.md#metal-候选路径)
+in an interactive Apple Silicon session. Save the machine and OS details
+separately: matching nonzero Metal device registry IDs across two renderers
+check adapter affinity, not whether the host is physical.
+
+Require 61,440 pixel comparisons, 18 completed batches covering 66 callbacks
+(13 batches and 49 callbacks without readback), rejection of foreign and
+expired handles, no orphan callback, and nine retired attachments. This is
+not an external-image provider, a device-removal test or physical display
+validation. The [seven Mach-O controls](native-passes.md#按需链接)
+check shader payloads; retain Darwin link inputs separately.
+
+## S6 provider-owned images (native results pending)
+
+The [external-image probe](external-images.md#metal-候选路径) is a separate
+consumer. Run it twice: ordinary publication, then `--queue` with a distinct
+producer command queue. Verify the ordered logs, pixel comparisons and
+GPU completion callbacks for each process. In queue mode, the UI must
+keep presenting transparent placeholders while the producer is gated,
+including a resize. A watchdog release fails the test.
+
+Use `--external` for the eighth Mach-O payload control. This probe uses
+blits and must not inherit the inline probe's MSL. Inspect the two native
+adapters' actual linker inputs separately; neither the synthetic fixtures
+nor the Windows/Linux link audits establish Darwin object ownership.
+
 ## Native validation (2026-11-25)
 
 Apple M4, macOS 27.2.1 (26B131), Xcode 27.2 (27B52), Apple clang 21.0.0,

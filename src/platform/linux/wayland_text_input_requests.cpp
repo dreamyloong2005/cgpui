@@ -1,19 +1,16 @@
 #include "wayland_text_input_internal.hpp"
+#include "wayland_surrounding_internal.hpp"
 
 namespace cgpui {
 
 void WaylandTextInput::apply_placement(WaylandWindow& window) {
-  const auto placement = wayland_window_state(window).ime_text_input_placement;
+  const auto& placement = wayland_window_state(window).ime_text_input_placement;
+  WaylandSurrounding context;
   if (placement.has_value()) {
-    const std::int32_t cursor =
-        static_cast<std::int32_t>(placement->byte_offset);
-    const std::int32_t anchor =
-        static_cast<std::int32_t>(placement->selection_anchor);
+    context = wayland_surrounding(
+        placement->surrounding_text, placement->byte_offset, placement->selection_anchor);
     wayland_window_text_input_surrounding_text(
-        window,
-        placement->surrounding_text,
-        cursor,
-        anchor);
+        window, context.text, context.cursor, context.anchor);
     wayland_window_text_input_content_type(
         window,
         placement->content_hint,
@@ -27,16 +24,9 @@ void WaylandTextInput::apply_placement(WaylandWindow& window) {
     const Rect& rect = placement->candidate_rect.has_value()
         ? *placement->candidate_rect
         : placement->rect;
-    const std::int32_t cursor =
-        static_cast<std::int32_t>(placement->byte_offset);
-    const std::int32_t anchor =
-        static_cast<std::int32_t>(placement->selection_anchor);
     zwp_text_input_v3_enable(text_input_);
     zwp_text_input_v3_set_surrounding_text(
-        text_input_,
-        placement->surrounding_text.c_str(),
-        cursor,
-        anchor);
+        text_input_, context.text.c_str(), context.cursor, context.anchor);
     zwp_text_input_v3_set_content_type(
         text_input_,
         placement->content_hint,

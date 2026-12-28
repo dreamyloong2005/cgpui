@@ -45,6 +45,10 @@ enum class TextShapingScript {
   hebrew,
   devanagari,
   emoji,
+  syriac,
+  nko,
+  mandaic,
+  adlam,
 };
 
 struct TextShapingOptions {

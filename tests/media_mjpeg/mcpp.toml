@@ -1,0 +1,12 @@
+[package]
+namespace = "cgpui"
+name = "tests-media-mjpeg"
+version = "0.1.0"
+
+[dependencies]
+cgpui.media = { path = "../../packages/media" }
+cgpui.media-mjpeg = { path = "../../packages/media-mjpeg" }
+cgpui.media-avi = { path = "../../packages/media-avi" }
+
+[test]
+discover = ["mjpeg_test.cpp", "jpeg_packets_test.cpp", "mjpeg_sync_test.cpp", "mjpeg_session_test.cpp"]

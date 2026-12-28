@@ -44,6 +44,22 @@ int main() {
       read_source("include/cgpui/app/app_facade.hpp");
   const std::string window_header = read_source("include/cgpui/app/window.hpp");
   const std::string application_source = read_source("src/app/application.cpp");
+  const auto clipboard = read_source("src/app/text_clipboard.cpp");
+  const auto clipboard_header = read_source("include/cgpui/app/text_clipboard.hpp");
+  if (!contains(clipboard_header, "void enable_text_clipboard(") ||
+      contains(clipboard_header, "window_runtime.hpp") || line_count(clipboard_header) > 30 ||
+      !contains(clipboard, "runtime.set_clipboard(") || line_count(clipboard) > 90 ||
+      contains(application_source, "create_platform_clipboard(") ||
+      contains(app_header, "text_clipboard") || contains(prelude_header, "text_clipboard") ||
+      !contains(read_source("tests/ui/mcpp.toml"), "app_text_clipboard_test.cpp") ||
+      !contains(read_source("tests/header_cleanliness/mcpp.toml"), "app_text_clipboard_header_cleanliness.cpp")) {
+    return 15;
+  }
+  for (const auto* main : {"examples/pdf/main.cpp", "examples/markdown/main.cpp", "examples/studio/main.cpp",
+                           "examples/data_grid/main.cpp", "examples/data_grid/ledger_main.cpp",
+                           "examples/dates/main.cpp", "examples/ledger_workbench/main.cpp"}) {
+    if (!contains(read_source(main), "enable_text_clipboard(options)")) return 16;
+  }
   const std::string app_facade_source =
       read_source("src/app/app_facade.cpp");
   const std::string window_source = read_source("src/ui/window.cpp");

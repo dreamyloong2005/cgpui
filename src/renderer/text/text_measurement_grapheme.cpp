@@ -1,6 +1,11 @@
 #include "text_measurement_internal.hpp"
+#include "text_grapheme_cursor_internal.hpp"
 
 #include "text_shaping_native_internal.hpp"
+#include "../../core/text_breaks_internal.hpp"
+#include "../../core/text_direction_controls_internal.hpp"
+#include "../../core/text_marks_internal.hpp"
+#include "../../core/text_prepend_internal.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,14 +25,6 @@ struct ShapedCluster {
   float advance = 0.0F;
 };
 
-bool is_text_measurement_combining_mark(std::uint32_t value) {
-  return (value >= 0x0300U && value <= 0x036FU) ||
-      (value >= 0x1AB0U && value <= 0x1AFFU) ||
-      (value >= 0x1DC0U && value <= 0x1DFFU) ||
-      (value >= 0x20D0U && value <= 0x20FFU) ||
-      (value >= 0xFE20U && value <= 0xFE2FU);
-}
-
 bool is_text_measurement_variation_selector(std::uint32_t value) {
   return (value >= 0xFE00U && value <= 0xFE0FU) ||
       (value >= 0xE0100U && value <= 0xE01EFU);
@@ -37,9 +34,7 @@ bool is_text_measurement_regional_indicator(std::uint32_t value) {
   return value >= 0x1F1E6U && value <= 0x1F1FFU;
 }
 
-bool is_text_measurement_zero_width_joiner(std::uint32_t value) {
-  return value == 0x200DU;
-}
+constexpr char32_t joiner = 0x200d;
 
 bool text_measurement_is_crlf_pair(char32_t previous, char32_t current) {
   return previous == U'\r' && current == U'\n';
@@ -49,79 +44,87 @@ bool text_grapheme_column_includes_codepoint(
     std::uint32_t codepoint,
     bool follows_zero_width_joiner,
     std::size_t regional_indicator_count) {
-  return is_text_measurement_combining_mark(codepoint) ||
+  return detail::text_combining_mark(codepoint) ||
       is_text_measurement_variation_selector(codepoint) ||
-      is_text_measurement_zero_width_joiner(codepoint) ||
-      follows_zero_width_joiner ||
-      (regional_indicator_count == 1U &&
-       is_text_measurement_regional_indicator(codepoint));
+      codepoint == joiner || follows_zero_width_joiner ||
+      (regional_indicator_count == 1U && is_text_measurement_regional_indicator(codepoint));
 }
 
-// Extended grapheme clusters for the subset CGPUI recognizes: CRLF,
-// combining marks, variation selectors, ZWJ sequences, flag pairs.
-std::vector<TextGraphemeColumn> segment_graphemes(const std::string& text) {
-  std::vector<TextGraphemeColumn> columns;
-  columns.reserve(text.size());
-  std::size_t offset = 0;
-  char32_t previous = U'\0';
-  bool follows_joiner = false;
-  std::size_t regional_count = 0;
+} // namespace
+
+bool detail::GraphemeCursor::starts_column(char32_t codepoint) {
+  const bool hard = detail::text_hard_break(previous) || detail::text_hard_break(codepoint) ||
+                    detail::text_direction_control(previous) || detail::text_direction_control(codepoint);
+  const bool extends = !first && (hard ? text_measurement_is_crlf_pair(previous, codepoint)
+      : (text_prepend(previous) && !stops_prepend(codepoint)) ||
+        text_grapheme_column_includes_codepoint(codepoint, follows_joiner, regional_count));
+  if (!extends || text_prepend(codepoint)) regional_count = 0;
+  // Consumed joiners do not start a chain or indicators a flag pair.
+  if (!follows_joiner && is_text_measurement_regional_indicator(codepoint)) ++regional_count;
+  follows_joiner = !follows_joiner && codepoint == joiner;
+  previous = codepoint;
+  first = false;
+  return !extends;
+}
+
+namespace {
+template<class Emit>
+void visit_graphemes(std::string_view text, Emit emit) {
+  std::size_t start = 0, offset = 0;
+  detail::GraphemeCursor cursor;
   while (offset < text.size()) {
     std::size_t length = 0;
-    const char32_t codepoint = text_shaping_decode_utf8(text, offset, &length);
-    const bool extends = !columns.empty() &&
-        (text_measurement_is_crlf_pair(previous, codepoint) ||
-         text_grapheme_column_includes_codepoint(
-             codepoint, follows_joiner, regional_count));
-    if (extends) {
-      columns.back().byte_end = offset + length;
-    } else {
-      columns.push_back(TextGraphemeColumn{
-          .column_start = columns.size(),
-          .column_end = columns.size() + 1U,
-          .byte_start = offset,
-          .byte_end = offset + length,
-          .glyph_start = unset_glyph,
-          .glyph_end = unset_glyph,
-      });
-      regional_count = 0;
+    if (cursor.starts_column(text_shaping_decode_utf8(text, offset, &length)) && offset) {
+      emit(start, offset);
+      start = offset;
     }
-    follows_joiner = is_text_measurement_zero_width_joiner(codepoint);
-    if (is_text_measurement_regional_indicator(codepoint)) {
-      regional_count += 1U;
-    }
-    previous = codepoint;
     offset += length;
   }
+  if (offset) emit(start, offset);
+}
+} // namespace
+
+std::vector<std::size_t> text_grapheme_ends(std::string_view text) {
+  std::vector<std::size_t> ends;
+  visit_graphemes(text, [&](std::size_t, std::size_t end) { ends.push_back(end); });
+  return ends;
+}
+
+std::vector<TextGraphemeColumn> segment_text_graphemes(std::string_view text) {
+  std::vector<TextGraphemeColumn> columns;
+  columns.reserve(text.size());
+  visit_graphemes(text, [&](std::size_t start, std::size_t end) {
+    const auto i = columns.size();
+    columns.push_back({i, i + 1, start, end, unset_glyph, unset_glyph});
+  });
   return columns;
 }
 
-std::vector<ShapedCluster> shaped_clusters(const TextShapeRun& run) {
-  std::vector<ShapedCluster> clusters;
-  clusters.reserve(run.glyphs.size());
-  for (std::size_t index = 0; index < run.glyphs.size(); ++index) {
-    const TextGlyphRun& glyph = run.glyphs[index];
-    const std::size_t end =
-        std::min(glyph.byte_offset + glyph.byte_length, run.text.size());
-    if (!clusters.empty() && clusters.back().byte_start == glyph.byte_offset) {
-      clusters.back().glyph_end = index + 1U;
-      clusters.back().byte_end = std::max(clusters.back().byte_end, end);
-      clusters.back().advance += glyph.advance;
-      continue;
-    }
-    clusters.push_back(ShapedCluster{
-        .byte_start = glyph.byte_offset,
-        .byte_end = end,
-        .glyph_start = index,
-        .glyph_end = index + 1U,
-        .advance = glyph.advance,
-    });
+namespace {
+// Glyphs sharing an offset form one cluster. Consume it immediately:
+// no second glyph-sized allocation on every measurement of a cached run.
+ShapedCluster next_cluster(const TextShapeRun& run, std::size_t start) {
+  const auto& first = run.glyphs[start];
+  ShapedCluster cluster{
+      .byte_start = first.byte_offset,
+      .byte_end = std::min(first.byte_offset + first.byte_length, run.text.size()),
+      .glyph_start = start,
+      .glyph_end = start + 1,
+      .advance = first.advance,
+  };
+  while (cluster.glyph_end < run.glyphs.size()) {
+    const auto& glyph = run.glyphs[cluster.glyph_end];
+    if (glyph.byte_offset != cluster.byte_start) break;
+    const auto end = std::min(glyph.byte_offset + glyph.byte_length, run.text.size());
+    cluster.byte_end = std::max(cluster.byte_end, end);
+    cluster.advance += glyph.advance;
+    ++cluster.glyph_end;
   }
-  return clusters;
+  return cluster;
 }
 
 void assign_cluster(
-    std::vector<TextGraphemeColumn>& columns,
+    std::span<TextGraphemeColumn> columns,
     std::size_t first,
     std::size_t last,
     const ShapedCluster& cluster,
@@ -148,15 +151,35 @@ void assign_cluster(
 
 } // namespace
 
-std::vector<TextGraphemeColumn> build_text_grapheme_columns(
-    const TextShapeRun& run) {
-  std::vector<TextGraphemeColumn> columns = segment_graphemes(run.text);
-  if (columns.empty()) {
-    return columns;
-  }
+std::vector<TextGraphemeColumn> build_text_grapheme_columns(const TextShapeRun& run) {
+  auto columns = segment_text_graphemes(run.text);
+  assign_text_grapheme_columns(run, columns);
+  return columns;
+}
+
+void assign_text_grapheme_columns(const TextShapeRun& run, std::span<TextGraphemeColumn> columns) {
+  if (columns.empty()) return;
   const float scale = normalized_scale(run.scale);
-  std::size_t cursor = 0;
-  for (const ShapedCluster& cluster : shaped_clusters(run)) {
+  // Ordinary labels may include multibyte characters but still have one
+  // glyph per grapheme. Require identical byte ranges, not just counts:
+  // a ligature and a split cluster can cancel one another out.
+  if (columns.size() == run.glyphs.size() &&
+      std::ranges::equal(columns, run.glyphs, [](const auto& column, const auto& glyph) {
+        return column.byte_start == glyph.byte_offset &&
+               column.byte_end - column.byte_start == glyph.byte_length;
+      })) {
+    for (std::size_t i = 0; i < columns.size(); ++i) {
+      auto& column = columns[i];
+      column.glyph_start = i;
+      column.glyph_end = i + 1;
+      column.advance = run.glyphs[i].advance;
+      column.device_advance = column.advance * scale;
+    }
+    return;
+  }
+  for (std::size_t glyph = 0, cursor = 0; glyph < run.glyphs.size();) {
+    const auto cluster = next_cluster(run, glyph);
+    glyph = cluster.glyph_end;
     while (cursor < columns.size() &&
            columns[cursor].byte_end <= cluster.byte_start) {
       cursor += 1U;
@@ -181,7 +204,6 @@ std::vector<TextGraphemeColumn> build_text_grapheme_columns(
     }
     previous_end = column.glyph_end;
   }
-  return columns;
 }
 
 } // namespace cgpui

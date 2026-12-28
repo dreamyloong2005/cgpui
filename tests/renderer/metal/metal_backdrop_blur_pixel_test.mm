@@ -29,6 +29,24 @@ bool channel_between(const cgpui::RendererFramePixels& pixels, std::uint32_t x,
   return true;
 }
 
+// Unlike the periodic stripes, a single off-centre patch exposes a shift on
+// either axis. Expanding the backdrop by 3 sigma gives clip origin (17, 11).
+bool offset_backdrop(cgpui::Renderer& renderer) {
+  auto frame = renderer.begin_frame();
+  if (!frame || !(*frame)->request_pixel_capture()) return false;
+  (*frame)->clear(black);
+  (*frame)->draw_rect(cgpui::SolidRect{
+      .rect = {{32, 24}, {16, 10}}, .color = {.r = 1.0F, .a = 1.0F}});
+  (*frame)->draw_backdrop_blur(cgpui::BackdropBlurDraw{
+      .rect = {{23, 17}, {34, 25}}, .blur_radius = 2.0F});
+  if (!(*frame)->present()) return false;
+  const auto* pixels = renderer.last_frame_pixels();
+  // Left edge, top edge, then where an uncorrected offset would put the red patch.
+  return pixels && channel_between(*pixels, 32, 29, 0, 90, 210) &&
+         channel_between(*pixels, 40, 24, 0, 90, 210) &&
+         channel_between(*pixels, 54, 38, 0, 0, 5);
+}
+
 }  // namespace
 
 int main() {
@@ -80,12 +98,11 @@ int main() {
     if (!(*plain)->present()) return 9;
     const auto* plain_snapshot = (*renderer)->last_frame_diagnostic_snapshot();
     const cgpui::RendererFramePixels* plain_pixels = (*renderer)->last_frame_pixels();
-    return plain_snapshot != nullptr &&
-                   plain_snapshot->backdrop_blur.blurred_backdrop_count == 0 &&
-                   plain_snapshot->backdrop_blur.offscreen_pass_count == 0 &&
-                   plain_pixels != nullptr &&
-                   cgpui_test::metal_pixel_near(*plain_pixels, 24, 24, {255, 255, 255, 255}, 0)
-               ? 0
-               : 10;
+    if (!plain_snapshot || plain_snapshot->backdrop_blur.blurred_backdrop_count != 0 ||
+        plain_snapshot->backdrop_blur.offscreen_pass_count != 0 || !plain_pixels ||
+        !cgpui_test::metal_pixel_near(*plain_pixels, 24, 24, {255, 255, 255, 255}, 0))
+      return 10;
+    (*plain).reset();
+    return offset_backdrop(**renderer) ? 0 : 11;
   }
 }

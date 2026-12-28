@@ -24,6 +24,7 @@ enum class VulkanFrameDrawResourceKind {
   text,
   image,
   box_shadow,
+  effect,
 };
 
 struct VulkanResolvedFrameDraw {

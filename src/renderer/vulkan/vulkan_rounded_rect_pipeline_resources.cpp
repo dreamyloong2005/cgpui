@@ -1,4 +1,5 @@
 #include "vulkan_rounded_rect_pipeline_internal.hpp"
+#include "vulkan_create_child_internal.hpp"
 
 namespace cgpui {
 
@@ -33,9 +34,8 @@ Result<void> vulkan_create_rounded_rect_pipeline_resources(
       vulkan_rounded_rect_push_constant_range();
   const VkPipelineLayoutCreateInfo layout_info =
       vulkan_rounded_rect_pipeline_layout_create_info(push_constant_range);
-  if (auto result = require_vk_success(
-          vkCreatePipelineLayout(
-              device, &layout_info, nullptr, &resources.layout),
+  if (auto result = vulkan_create_child(
+          device, vkCreatePipelineLayout, layout_info, resources.layout,
           "vkCreatePipelineLayout for rounded rectangle pipeline failed");
       !result) {
     return result;

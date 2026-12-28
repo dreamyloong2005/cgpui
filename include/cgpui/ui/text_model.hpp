@@ -72,6 +72,8 @@ class TextModel {
   [[nodiscard]] std::size_t cursor() const;
   [[nodiscard]] std::size_t selection_anchor() const;
   [[nodiscard]] std::size_t selection_head() const;
+  // Optional visual side of the head. Logical edits and history do not store it.
+  [[nodiscard]] std::optional<TextCaretAffinity> caret_affinity() const;
   [[nodiscard]] bool has_composition() const;
   [[nodiscard]] std::string_view composition_text() const;
   [[nodiscard]] const TextComposition& composition() const;
@@ -87,6 +89,7 @@ class TextModel {
       std::size_t offset) const;
 
   void set_selection(std::size_t anchor, std::size_t head);
+  void set_selection(std::size_t anchor, std::size_t head, TextCaretAffinity affinity);
   void clear_selection();
   void set_composition_text(std::string_view text);
   void set_composition(TextComposition composition);
@@ -165,7 +168,7 @@ class TextModel {
   [[nodiscard]] std::size_t clamp_offset(std::size_t offset) const;
   void collapse_selection_to_cursor();
   [[nodiscard]] bool move_cursor_to(std::size_t offset);
-  [[nodiscard]] bool extend_selection_to(std::size_t offset);
+  [[nodiscard]] bool extend_selection_to(std::size_t offset, bool vertical = false);
   [[nodiscard]] bool erase_selection_if_needed();
   [[nodiscard]] bool extend_selection_previous();
   [[nodiscard]] bool extend_selection_next();
@@ -181,8 +184,7 @@ class TextModel {
   [[nodiscard]] std::size_t line_column_for_offset(std::size_t offset) const;
   [[nodiscard]] std::size_t previous_line_offset(std::size_t offset) const;
   [[nodiscard]] std::size_t next_line_offset(std::size_t offset) const;
-  [[nodiscard]] std::size_t previous_codepoint_boundary(
-      std::size_t offset) const;
+  [[nodiscard]] std::size_t previous_codepoint_boundary(std::size_t offset) const;
   [[nodiscard]] std::size_t next_codepoint_boundary(std::size_t offset) const;
   [[nodiscard]] DecodedCodepoint codepoint_at(std::size_t offset) const;
   [[nodiscard]] static bool is_combining_mark(std::uint32_t value);
@@ -193,8 +195,7 @@ class TextModel {
   [[nodiscard]] bool grapheme_at_is_word_separator(
       std::size_t offset) const;
   [[nodiscard]] std::size_t next_grapheme_boundary(std::size_t offset) const;
-  [[nodiscard]] std::size_t previous_grapheme_boundary(
-      std::size_t offset) const;
+  [[nodiscard]] std::size_t previous_grapheme_boundary(std::size_t offset) const;
   [[nodiscard]] std::size_t previous_word_boundary(std::size_t offset) const;
   [[nodiscard]] std::size_t next_word_boundary(std::size_t offset) const;
 
@@ -209,6 +210,7 @@ class TextModel {
   bool edit_history_grouping_open_ = false;
   bool composition_history_mutated_ = false;
   bool clean_edit_history_marker_valid_ = true;
+  std::optional<TextCaretAffinity> caret_affinity_;
   std::size_t clean_edit_history_undo_depth_ = 0;
   std::uint64_t edit_history_revision_ = 0;
   TextEditHistoryRedoInvalidation last_redo_invalidation_;

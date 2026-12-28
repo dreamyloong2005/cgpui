@@ -1,5 +1,7 @@
 #include "text_composition_paint.hpp"
 
+#include "cgpui/ui/text_composition_layout.hpp"
+#include "paint_text_layout_internal.hpp"
 #include "text_selection_paint_geometry.hpp"
 
 #include <algorithm>
@@ -59,38 +61,36 @@ void paint_text_composition(
     const TextModel& model,
     const FontDescriptor& font,
     float font_size) {
-  const DpiScale scale = paint_list.scale();
+  const TextCompositionLayout layout(model, font, font_size, paint_list.scale(), bounds.size.width);
+  layout.paint(paint_list, bounds, color);
+}
+
+void TextCompositionLayout::paint(PaintList& paint_list, Rect bounds, Color color) const {
+  const auto& run = measurement_.shape_run;
+  const float font_size = run.font_size;
+  const DpiScale scale = run.scale;
   const float device_scale = scale.value > 0.0F ? scale.value : 1.0F;
-  const TextComposition& composition = model.composition();
-  const TextCompositionDisplay display = text_composition_display(model);
-  const std::size_t start = display.composition_start;
-  if (composition.caret_visible &&
-      composition.caret_begin < composition.caret_end) {
+  if (caret_visible_ && caret_begin_ < caret_end_) {
     paint_text_selection_ranges(
         paint_list, bounds,
         Color{.r = 0.22F, .g = 0.42F, .b = 0.80F, .a = 0.38F},
-        display.text, font, font_size, scale,
-        TextSelectionRange{.start = start + composition.caret_begin,
-                           .end = start + composition.caret_end,
-                           .collapsed = false});
+        measurement_, layout_, TextSelectionRange{caret_begin_, caret_end_, false});
   }
-  if (!display.text.empty()) {
-    paint_list.fill_text(bounds, color, display.text, font, font_size);
+  if (!run.text.empty()) {
+    paint_list.append_text(detail::layout_text_paint(bounds, color, measurement_, layout_));
   }
-  for (const TextCompositionClause& clause : composition.clauses) {
-    const std::size_t clause_start = start + clause.byte_offset;
+  for (const TextCompositionClause& clause : clauses_) {
+    const std::size_t clause_start = start_ + clause.byte_offset;
     for (const TextRangeLineRect& line : text_range_line_rects(
-             bounds, display.text, font, font_size, scale, clause_start,
-             clause_start + clause.byte_length)) {
+             bounds, measurement_, layout_, clause_start, clause_start + clause.byte_length)) {
       paint_list.fill_rect(
           clause_underline(line, selected_clause(clause.style), font_size,
                            device_scale),
           color);
     }
   }
-  if (composition.caret_visible) {
-    paint_text_caret_geometry(paint_list, bounds, color, display.text, font,
-                              font_size, scale, display.caret);
+  if (caret_visible_) {
+    paint_text_caret_geometry(paint_list, bounds, color, measurement_, layout_, caret_end_);
   }
 }
 

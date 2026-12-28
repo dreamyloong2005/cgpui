@@ -51,7 +51,10 @@ int main() {
                     !key->modifiers.alt && !key->modifiers.super
               : key->modifiers.shift && key->modifiers.control &&
                     key->modifiers.alt && !key->modifiers.super;
-          modifiers_match.store(modifiers_match.load() && expected);
+          // Group 2 maps the physical A position to logical Q, also after
+          // keymap reload. Check both pressed and released events.
+          modifiers_match.store(modifiers_match.load() && expected &&
+                                key->key_code == 'Q' && key->scan_code == 30);
           key_count.fetch_add(1);
         } else if (const auto* text = std::get_if<cgpui::TextInput>(&event)) {
           {

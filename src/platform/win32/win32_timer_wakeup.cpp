@@ -25,12 +25,12 @@ Win32TimerWakeup::~Win32TimerWakeup() {
 
 void Win32TimerWakeup::set_thread_id(DWORD thread_id) {
   thread_id_.store(thread_id);
-  if (thread_id != 0 && pending_.exchange(false)) {
+  if (thread_id != 0 && pending_.exchange(0)) {
     PostThreadMessageW(thread_id, cgpui_wakeup_message, 0, 0);
   }
 }
 
-void Win32TimerWakeup::request_now() { post_wakeup(); }
+void Win32TimerWakeup::request_now() { post_wakeup(immediate); }
 
 void Win32TimerWakeup::request(std::uint64_t delay_ms) {
   if (timer_ == nullptr) return; // Failed owners are rejected before application exposure.
@@ -49,7 +49,14 @@ void Win32TimerWakeup::request(std::uint64_t delay_ms) {
 }
 
 void Win32TimerWakeup::cancel() {
-  pending_.store(false);
+  pending_.store(0);
+  cancel_delayed();
+}
+
+void Win32TimerWakeup::cancel_delayed() {
+  // Before run(), a timer and unrelated worker completions can share a
+  // pending wake. Disarming the timer must not consume the worker's post.
+  pending_.fetch_and(~delayed);
   if (timer_ != nullptr) SetThreadpoolTimer(timer_, nullptr, 0, 0);
 }
 
@@ -60,12 +67,12 @@ void CALLBACK Win32TimerWakeup::timer_callback(
   static_cast<Win32TimerWakeup*>(context)->post_wakeup();
 }
 
-void Win32TimerWakeup::post_wakeup() {
+void Win32TimerWakeup::post_wakeup(unsigned source) {
   DWORD thread_id = thread_id_.load();
   if (thread_id == 0) {
-    pending_.store(true);
+    pending_.fetch_or(source);
     thread_id = thread_id_.load();
-    if (thread_id == 0 || !pending_.exchange(false)) return;
+    if (thread_id == 0 || !pending_.exchange(0)) return;
   }
   PostThreadMessageW(thread_id, cgpui_wakeup_message, 0, 0);
 }

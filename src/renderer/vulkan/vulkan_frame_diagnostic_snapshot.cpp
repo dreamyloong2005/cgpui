@@ -19,13 +19,17 @@ std::size_t saturating_add(
 } // namespace
 
 RendererUploadByteCounts vulkan_merge_upload_byte_counts(
-    RendererUploadByteCounts glyph_counts,
+    std::span<const GlyphAtlasProductionUploadCommand> glyph_uploads,
     RendererUploadByteCounts image_counts) {
   RendererUploadByteCounts counts{
-      .glyph_atlas_byte_count = glyph_counts.glyph_atlas_byte_count,
       .image_byte_count = image_counts.image_byte_count,
-      .saturated = glyph_counts.saturated || image_counts.saturated,
+      .saturated = image_counts.saturated,
   };
+  // Only dirty regions are copied. Exclude retained atlas data and staging alignment.
+  for (const auto& command : glyph_uploads) {
+    counts.glyph_atlas_byte_count = saturating_add(
+        counts.glyph_atlas_byte_count, command.byte_size, counts.saturated);
+  }
   counts.total_byte_count = saturating_add(
       counts.glyph_atlas_byte_count,
       counts.image_byte_count,

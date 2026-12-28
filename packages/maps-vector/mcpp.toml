@@ -1,0 +1,17 @@
+[package]
+namespace = "cgpui"
+name = "maps-vector"
+version = "0.1.0"
+
+[targets.cgpui_maps_vector]
+kind = "lib"
+
+[dependencies]
+cgpui.maps = { path = "../maps" }
+cgpui.core = { path = "../core" }
+# Reuse the public PlutoVG export from maps -> ui -> renderer -> LunaSVG.
+# A second direct edge reorders GCC prefix mappings for unrelated UI objects.
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/maps_vector/*.cpp"]

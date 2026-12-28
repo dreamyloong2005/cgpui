@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "tests-ledger-workbench"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-ledger-workbench = { path = "../../examples/ledger_workbench" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_workbench_probe]
+kind = "bin"
+main = "native.cpp"
+
+[test]
+discover = ["period_test.cpp", "filter_test.cpp", "transfer_test.cpp", "routing_test.cpp",
+            "ime_routing_test.cpp"]

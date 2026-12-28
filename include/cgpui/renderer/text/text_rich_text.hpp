@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cgpui/core/geometry.hpp"
+#include "cgpui/renderer/text/text_measurement.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,6 +44,9 @@ struct RichTextAttributes {
   std::optional<Color> background;
   RichTextDecoration decorations = RichTextDecoration::none;
   std::optional<RichTextLinkId> link_id;
+  // Absent values inherit from the paragraph. Explicit normal resets a span.
+  std::optional<std::uint16_t> font_weight;
+  std::optional<FontStyle> font_style;
 };
 
 [[nodiscard]] bool operator==(
@@ -60,6 +64,16 @@ struct RichTextRun {
   std::size_t byte_end = 0;
   RichTextAttributes attributes;
 };
+
+// Sorted, non-overlapping runs as returned by build_rich_text_runs.
+// The first byte of each grapheme determines its font. Colors, links and
+// decorations do not interrupt shaping. Offsets refer to the complete text.
+[[nodiscard]] TextMeasurement measure_rich_text(
+    std::string_view text,
+    std::span<const RichTextRun> runs,
+    FontDescriptor font = {},
+    float font_size = 16.0F,
+    DpiScale scale = {});
 
 struct RichTextRunBuildScratch {
   std::vector<std::size_t> endpoints;

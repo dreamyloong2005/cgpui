@@ -1,4 +1,5 @@
 #include "text_shaping_native_internal.hpp"
+#include "text_cursive_internal.hpp"
 
 namespace cgpui {
 
@@ -69,13 +70,10 @@ TextShapingScript text_shaping_script_for_codepoint(char32_t codepoint) {
   if (0x0590U <= codepoint && codepoint <= 0x05FFU) {
     return TextShapingScript::hebrew;
   }
-  if (0x0600U <= codepoint && codepoint <= 0x06FFU) {
-    return TextShapingScript::arabic;
-  }
   if (0x0900U <= codepoint && codepoint <= 0x097FU) {
     return TextShapingScript::devanagari;
   }
-  return TextShapingScript::common;
+  return detail::cursive_script(codepoint);
 }
 
 } // namespace cgpui

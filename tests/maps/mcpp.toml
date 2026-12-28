@@ -1,0 +1,31 @@
+[package]
+namespace = "cgpui"
+name = "tests-maps"
+version = "0.1.0"
+
+[dependencies]
+cgpui.maps = { path = "../../packages/maps" }
+cgpui.example-maps-scene = { path = "../../examples/maps_scene" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["pressure_run.cpp", "../scene3d/process_sample.cpp"]
+
+[targets.cgpui_maps_probe_support]
+kind = "lib"
+
+[targets.lab_maps_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_maps_revisit]
+kind = "bin"
+main = "revisit.cpp"
+
+[targets.lab_maps_pressure]
+kind = "bin"
+main = "pressure.cpp"
+
+[test]
+discover = ["camera_test.cpp", "overlay_test.cpp", "tiles_test.cpp", "map_test.cpp", "map_owner_test.cpp",
+            "map_keyboard_test.cpp", "map_expiry_test.cpp", "pressure_test.cpp"]

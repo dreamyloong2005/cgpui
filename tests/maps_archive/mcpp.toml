@@ -1,0 +1,16 @@
+[package]
+namespace = "cgpui"
+name = "tests-maps-archive"
+version = "0.1.0"
+
+[dependencies]
+cgpui.maps-archive = { path = "../../packages/maps-archive" }
+cgpui.example-maps-scene = { path = "../../examples/maps_scene" }
+cgpui.app = { path = "../../packages/app" }
+
+[targets.lab_maps_archive_probe]
+kind = "bin"
+main = "archive_native.cpp"
+
+[test]
+discover = ["archive_test.cpp"]

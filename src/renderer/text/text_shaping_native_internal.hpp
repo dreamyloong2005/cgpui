@@ -2,12 +2,19 @@
 
 #include "cgpui/renderer/text/text_measurement.hpp"
 #include "text_shaping_internal.hpp"
+#include "../../core/text_direction_controls_internal.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace cgpui {
+
+// These scalars are placed by NativeShapeBuilder, not the font's ink.
+[[nodiscard]] constexpr bool native_text_control(char32_t cp) {
+  return cp < 0x20U || cp == 0x7FU || detail::text_direction_control(cp);
+}
 
 // One shaped glyph in logical pixels, logical order, y-down offset. The
 // cluster is the UTF-8 byte range of the source text it belongs to.
@@ -36,11 +43,16 @@ class NativeShapeBuilder {
   // Faces are deduplicated by file, index and synthesis. The first face
   // added is the primary face whose metrics describe the run.
   std::size_t add_face(NativeShapedFace face);
+  // Recombining already shaped runs only needs a copy on first use.
+  std::size_t add_resolved_face(const FontFaceDescriptor& face, const TextFontMetrics& metrics);
   void add_glyph(std::size_t face_slot, NativeShapedGlyph glyph);
 
-  [[nodiscard]] TextShapeRun finish();
+  // When recombining native pieces, control glyph IDs were resolved by
+  // each face already. Recompute tab positions from the paragraph origin.
+  [[nodiscard]] TextShapeRun finish(std::optional<float> resolved_tab_stop = {});
 
  private:
+  std::size_t find_face(const FontFaceDescriptor& face) const;
   TextShapingRequest& request_;
   TextShapingBackend used_;
   std::vector<NativeShapedFace> faces_;

@@ -1,0 +1,20 @@
+[package]
+namespace = "cgpui"
+name = "example-ledger-workbench"
+version = "0.1.0"
+
+[dependencies]
+cgpui.example-dock = { path = "../dock" }
+cgpui.example-data-grid = { path = "../data_grid" }
+cgpui.dates = { path = "../../packages/dates" }
+cgpui.app = { path = "../../packages/app" }
+
+[build]
+sources = ["input.cpp", "panels.cpp", "paint.cpp", "period.cpp"]
+
+[targets.cgpui_ledger_workbench_scene]
+kind = "lib"
+
+[targets.lab_ledger_workbench]
+kind = "bin"
+main = "main.cpp"

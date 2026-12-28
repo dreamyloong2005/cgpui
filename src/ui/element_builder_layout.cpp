@@ -5,6 +5,11 @@
 namespace cgpui {
 
 ElementBuilder ElementBuilder::size(Size size) && {
+  if (placement_ || size.width == 0 || size.height == 0) {
+    auto& zeros = ensure_placement().zeros;
+    zeros.width = size.width == 0;
+    zeros.height = size.height == 0;
+  }
   style_state_.base = style_state_.base.with_preferred_size(size);
   if (kind_ == Kind::fixed_size || kind_ == Kind::child_view) {
     size_ = size;
@@ -21,8 +26,11 @@ ElementBuilder ElementBuilder::w(float width) && {
   if (kind_ == Kind::fixed_size || kind_ == Kind::child_view) {
     size = size_;
   }
+  if (placement_ || width == 0) ensure_placement().zeros.width = width == 0;
   size.width = width;
-  return std::move(*this).size(size);
+  if (kind_ == Kind::fixed_size || kind_ == Kind::child_view) size_ = size;
+  style_state_.base = style_state_.base.with_preferred_size(size);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::h(float height) && {
@@ -30,11 +38,19 @@ ElementBuilder ElementBuilder::h(float height) && {
   if (kind_ == Kind::fixed_size || kind_ == Kind::child_view) {
     size = size_;
   }
+  if (placement_ || height == 0) ensure_placement().zeros.height = height == 0;
   size.height = height;
-  return std::move(*this).size(size);
+  if (kind_ == Kind::fixed_size || kind_ == Kind::child_view) size_ = size;
+  style_state_.base = style_state_.base.with_preferred_size(size);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::min_size(Size size) && {
+  if (placement_ || size.width == 0 || size.height == 0) {
+    auto& zeros = ensure_placement().zeros;
+    zeros.min_width = size.width == 0;
+    zeros.min_height = size.height == 0;
+  }
   style_state_.base = style_state_.base.with_min_size(size);
   return std::move(*this);
 }
@@ -47,13 +63,17 @@ ElementBuilder ElementBuilder::max_size(Size size) && {
 ElementBuilder ElementBuilder::min_w(float width) && {
   Size size = style_state_.base.min_size;
   size.width = width;
-  return std::move(*this).min_size(size);
+  if (placement_ || width == 0) ensure_placement().zeros.min_width = width == 0;
+  style_state_.base = style_state_.base.with_min_size(size);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::min_h(float height) && {
   Size size = style_state_.base.min_size;
   size.height = height;
-  return std::move(*this).min_size(size);
+  if (placement_ || height == 0) ensure_placement().zeros.min_height = height == 0;
+  style_state_.base = style_state_.base.with_min_size(size);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::max_w(float width) && {
@@ -71,17 +91,20 @@ ElementBuilder ElementBuilder::max_h(float height) && {
 ElementBuilder ElementBuilder::size_pct(
     float width_percent,
     float height_percent) && {
+  if (placement_) placement_->zeros.width = placement_->zeros.height = false;
   style_state_.base = style_state_.base.with_percentage_size(
       PercentageSize{.width = width_percent, .height = height_percent});
   return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::w_pct(float percent) && {
+  if (placement_) placement_->zeros.width = false;
   style_state_.base = style_state_.base.with_width_percent(percent);
   return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::h_pct(float percent) && {
+  if (placement_) placement_->zeros.height = false;
   style_state_.base = style_state_.base.with_height_percent(percent);
   return std::move(*this);
 }
@@ -190,12 +213,25 @@ ElementBuilder ElementBuilder::border_1() && {
 }
 
 ElementBuilder ElementBuilder::gap(float value) && {
+  if (flex_) {
+    flex_->row_gap = flex_->column_gap = value;
+    flex_->row_gap_percent = flex_->column_gap_percent = 0;
+    flex_->row_gap_calculation = flex_->column_gap_calculation = {};
+  }
   style_state_.base = style_state_.base.with_gap(value);
   return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::align_items(AlignItems value) && {
+  if (flex_) flex_->align_items = value == AlignItems::center ? FlexAlign::center :
+      value == AlignItems::stretch ? FlexAlign::stretch :
+      value == AlignItems::end ? FlexAlign::flex_end : FlexAlign::flex_start;
   style_state_.base = style_state_.base.with_align_items(value);
+  if (grid_) {
+    grid_->align_items = value == AlignItems::stretch ? GridAlign::stretch :
+                         value == AlignItems::center ? GridAlign::center :
+                         value == AlignItems::end ? GridAlign::end : GridAlign::start;
+  }
   return std::move(*this);
 }
 
@@ -212,7 +248,16 @@ ElementBuilder ElementBuilder::items_end() && {
 }
 
 ElementBuilder ElementBuilder::justify_content(JustifyContent value) && {
+  if (flex_) flex_->justify_content = value == JustifyContent::center ? FlexAlign::center :
+      value == JustifyContent::space_between ? FlexAlign::space_between :
+      value == JustifyContent::end ? FlexAlign::flex_end : FlexAlign::flex_start;
   style_state_.base = style_state_.base.with_justify_content(value);
+  if (grid_) {
+    using D = GridDistribution;
+    grid_->justify_content = value == JustifyContent::center ? D::center :
+        value == JustifyContent::end ? D::end :
+        value == JustifyContent::space_between ? D::space_between : D::start;
+  }
   return std::move(*this);
 }
 
@@ -233,11 +278,13 @@ ElementBuilder ElementBuilder::justify_between() && {
 }
 
 ElementBuilder ElementBuilder::flex_grow(float value) && {
+  if (flex_item_) flex_item_->grow = value;
   style_state_.base = style_state_.base.with_flex_grow(value);
   return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::flex_shrink(float value) && {
+  if (flex_item_) flex_item_->shrink = value;
   style_state_.base = style_state_.base.with_flex_shrink(value);
   return std::move(*this);
 }
@@ -252,11 +299,21 @@ ElementBuilder ElementBuilder::layer(int value) && {
 }
 
 ElementBuilder ElementBuilder::z_index(int value) && {
+  if (placement_) placement_->z_index.reset();
+  if (value == 0) {
+    auto& p = ensure_placement();
+    p.stack_level_zero = p.explicit_zero_z_index = true;
+  }
   style_state_.base = style_state_.base.with_z_index(value);
   return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::position(Position value) && {
+  if (value == Position::relative) {
+    auto& p = ensure_placement();
+    p.relative_container = true;
+    p.stack_level_zero = true;
+  }
   style_state_.base = style_state_.base.with_position(value);
   return std::move(*this);
 }
@@ -274,6 +331,7 @@ ElementBuilder ElementBuilder::relative() && {
 }
 
 ElementBuilder ElementBuilder::inset(EdgeSizes edges) && {
+  ensure_placement().explicit_insets = {true, true, true, true};
   style_state_.base = style_state_.base.with_inset(edges);
   return std::move(*this);
 }
@@ -281,25 +339,33 @@ ElementBuilder ElementBuilder::inset(EdgeSizes edges) && {
 ElementBuilder ElementBuilder::top(float value) && {
   EdgeSizes inset = style_state_.base.inset;
   inset.top = value;
-  return std::move(*this).inset(inset);
+  ensure_placement().explicit_insets.top = true;
+  style_state_.base = style_state_.base.with_inset(inset);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::right(float value) && {
   EdgeSizes inset = style_state_.base.inset;
   inset.right = value;
-  return std::move(*this).inset(inset);
+  ensure_placement().explicit_insets.right = true;
+  style_state_.base = style_state_.base.with_inset(inset);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::bottom(float value) && {
   EdgeSizes inset = style_state_.base.inset;
   inset.bottom = value;
-  return std::move(*this).inset(inset);
+  ensure_placement().explicit_insets.bottom = true;
+  style_state_.base = style_state_.base.with_inset(inset);
+  return std::move(*this);
 }
 
 ElementBuilder ElementBuilder::left(float value) && {
   EdgeSizes inset = style_state_.base.inset;
   inset.left = value;
-  return std::move(*this).inset(inset);
+  ensure_placement().explicit_insets.left = true;
+  style_state_.base = style_state_.base.with_inset(inset);
+  return std::move(*this);
 }
 
 } // namespace cgpui

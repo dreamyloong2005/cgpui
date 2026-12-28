@@ -32,6 +32,7 @@ class TestPlatformWindow final : public PlatformWindow {
   WindowDescriptor descriptor_;
   Size framebuffer_size_;
   DpiScale scale_{1.0F};
+  std::optional<ImeTextInputPlacement> ime_placement_;
   PlatformEventCallback callback_;
 };
 

@@ -20,5 +20,8 @@ class Dx12ImageBatch {
   std::vector<ImageAsset> uploads_;
   std::vector<ImageAssetId> invalidations_;
 };
-Result<void> dx12_require_resolved_images(std::span<const Dx12DrawCommand> draws);
+struct Dx12OffscreenUsage {
+  bool scenes = false, filters = false, meshes = false, computes = false, native_passes = false;
+};
+Result<Dx12OffscreenUsage> dx12_require_resolved_images(std::span<const Dx12DrawCommand> draws);
 } // namespace cgpui

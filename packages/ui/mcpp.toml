@@ -16,6 +16,7 @@ cgpui.renderer = { path = "../renderer" }
 include_dirs = ["../../include"]
 sources = [
     "../../src/ui/*.cpp",
+    "../../src/ui/observation/*.cpp",
     "../../src/ui/widgets/*.cpp",
     "../../src/ui/workbench/*.cpp",
 ]

@@ -1,0 +1,63 @@
+[package]
+namespace = "cgpui"
+name = "tests-scene3d"
+version = "0.1.0"
+
+[dependencies]
+cgpui.scene3d = { path = "../../packages/scene3d" }
+cgpui.scene-pass = { path = "../../packages/scene-pass" }
+cgpui.scene-gltf = { path = "../../packages/scene-gltf" }
+cgpui.example-scene3d = { path = "../../examples/scene3d" }
+cgpui.example-scene-gltf = { path = "../../examples/scene_gltf" }
+cgpui.app = { path = "../../packages/app" }
+cgpui.renderer = { path = "../../packages/renderer" }
+cgpui.ui = { path = "../../packages/ui" }
+
+[build]
+sources = ["process_sample.cpp", "video_memory.cpp", "image_audit.cpp", "target_frame.cpp", "atlas_sequence.cpp", "heap_probe.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = ["image_marker_win32.cpp", "../support/native_probe_loop.cpp"]
+ldflags = ["dxgi.lib"]
+
+[target.'cfg(os = "linux")'.build]
+sources = ["../support/native_probe_loop.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["image_marker_macos.mm", "probe_loop_macos.mm", "../support/native_probe_loop_macos.mm"]
+
+[targets.cgpui_scene3d_probe_support]
+kind = "lib"
+
+[targets.lab_scene3d_probe]
+kind = "bin"
+main = "native.cpp"
+
+[targets.lab_scene3d_targets]
+kind = "bin"
+main = "targets.cpp"
+
+[targets.lab_scene3d_pressure]
+kind = "bin"
+main = "pressure.cpp"
+
+[targets.lab_scene3d_cycles]
+kind = "bin"
+main = "cycles.cpp"
+
+[targets.lab_scene3d_children]
+kind = "bin"
+main = "child_frames.cpp"
+
+[targets.lab_gltf_probe]
+kind = "bin"
+main = "model_probe.cpp"
+
+[test]
+discover = [
+    "pass_test.cpp", "view_test.cpp", "keyboard_test.cpp", "lab_test.cpp", "atlas_test.cpp",
+    "gltf_json_test.cpp", "gltf_test.cpp", "gltf_budget_test.cpp", "gltf_viewer_test.cpp",
+    "gltf_texture_test.cpp", "gltf_cancel_test.cpp", "gltf_nodes_test.cpp",
+    "jobs_test.cpp", "jobs_owner_test.cpp", "switch_test.cpp", "image_audit_test.cpp", "target_frame_test.cpp",
+    "heap_probe_test.cpp",
+]

@@ -12,6 +12,9 @@ class VulkanFrame final : public RenderFrame {
  public:
   explicit VulkanFrame(std::shared_ptr<VulkanRendererState> state)
       : state_(std::move(state)), generation_(state_->backend_info().device_generation) {}
+#if defined(__linux__)
+  ~VulkanFrame() override { state_->abandon_wayland_frame(*this); }
+#endif
 
   void clear(Color color) override { if (!finished_) clear_color_ = color; }
   void draw_rect(const SolidRect& rect) override {
@@ -22,6 +25,12 @@ class VulkanFrame final : public RenderFrame {
   }
   void draw_box_shadow(const BoxShadowDraw& shadow) override {
     append_draw(box_shadows_, shadow, RendererPrimitiveKind::box_shadow);
+  }
+  void draw_effect(const EffectDraw& effect) override {
+    if (finished_) return;
+    if (!effect.program) return RenderFrame::draw_effect(effect);
+    draw_order_.push_back({RendererPrimitiveKind::effect, custom_effects_.size()});
+    custom_effects_.push_back(effect); // Preserve logical size as well as device-space bounds.
   }
   void draw_backdrop_blur(const BackdropBlurDraw& backdrop) override {
     if (!state_->backdrop_blur_support().supported) {
@@ -69,6 +78,7 @@ class VulkanFrame final : public RenderFrame {
   std::vector<SolidRect> rects_;
   std::vector<RoundedRectDraw> rounded_rects_;
   std::vector<BoxShadowDraw> box_shadows_;
+  std::vector<EffectDraw> custom_effects_;
   std::vector<BackdropBlurDraw> backdrops_;
   std::vector<TextDraw> text_draws_;
   std::vector<TextSelectionDraw> text_selections_;
@@ -85,6 +95,7 @@ class VulkanRenderer final : public Renderer {
  public:
   explicit VulkanRenderer(std::shared_ptr<VulkanRendererState> state)
       : state_(std::move(state)) {}
+  ~VulkanRenderer() override { if (state_.use_count() > 1) state_->close_native_passes(); }
 
   Result<void> resize(Size framebuffer_size, DpiScale scale) override {
     return state_->resize(framebuffer_size, scale);
@@ -93,12 +104,15 @@ class VulkanRenderer final : public Renderer {
   Result<std::unique_ptr<RenderFrame>> begin_frame() override {
     if (auto result = state_->require_live_device(); !result)
       return std::unexpected(result.error());
-    return std::make_unique<VulkanFrame>(state_);
+    auto frame = std::make_unique<VulkanFrame>(state_);
+#if defined(__linux__)
+    if (auto ready = state_->admit_wayland_frame(*frame); !ready)
+      return std::unexpected(ready.error());
+#endif
+    return frame;
   }
 
-  RendererBackendInfo backend_info() const override {
-    return state_->backend_info();
-  }
+  RendererBackendInfo backend_info() const override { return state_->backend_info(); }
 
   [[nodiscard]] const RendererFrameDiagnosticSnapshot*
   last_frame_diagnostic_snapshot() const override {
@@ -114,11 +128,14 @@ class VulkanRenderer final : public Renderer {
   [[nodiscard]] RendererEffectSupport backdrop_blur_support() const override {
     return state_->backdrop_blur_support();
   }
+  RendererEffectSupport effect_support() const override { return {.supported = true}; }
+  Result<void> prepare_effect(const EffectHandle& program) override {
+    return state_->prepare_effect(program);
+  }
   [[nodiscard]] bool popup_windows_supported() const override {
     return vulkan_popup_windows_supported();
   }
-  Result<RendererSurfaceComposition> set_transparent_surface(
-      bool transparent) override {
+  Result<RendererSurfaceComposition> set_transparent_surface(bool transparent) override {
     return state_->set_transparent_surface(transparent);
   }
 
@@ -182,11 +199,15 @@ Result<void> VulkanFrame::present() {
   if (finished_) return std::unexpected(vulkan_error(ErrorCode::invalid_argument,
       "Vulkan frame has already finished"));
   finished_ = true; // Prepare transfers accepted image bytes into the recovery cache.
+#if defined(__linux__)
+  if (auto claimed = state_->claim_wayland_frame(*this); !claimed) return claimed;
+#endif
   return state_->present_frame(
       clear_color_,
       draw_order_,
       rects_,
       rounded_rects_,
+      custom_effects_,
       box_shadows_,
       backdrops_,
       text_draws_,
@@ -198,8 +219,11 @@ Result<void> VulkanFrame::present() {
       capture_requested_);
 }
 
-Result<std::unique_ptr<Renderer>> create_vulkan_renderer(
-    const RenderSurfaceDescriptor& descriptor) {
+Result<std::unique_ptr<Renderer>> create_vulkan_renderer(const RenderSurfaceDescriptor& descriptor) {
+  return vulkan_window_renderer(descriptor, false);
+}
+
+Result<std::unique_ptr<Renderer>> vulkan_window_renderer(const RenderSurfaceDescriptor& descriptor, bool producer) {
   if (descriptor.framebuffer_size.width <= 0.0F ||
       descriptor.framebuffer_size.height <= 0.0F) {
     return std::unexpected(Error{
@@ -208,11 +232,8 @@ Result<std::unique_ptr<Renderer>> create_vulkan_renderer(
     });
   }
 
-  auto state = VulkanRendererState::create(descriptor);
-  if (!state) {
-    return std::unexpected(state.error());
-  }
-
+  auto state = VulkanRendererState::create(descriptor, producer);
+  if (!state) return std::unexpected(state.error());
   return std::make_unique<VulkanRenderer>(std::move(*state));
 }
 

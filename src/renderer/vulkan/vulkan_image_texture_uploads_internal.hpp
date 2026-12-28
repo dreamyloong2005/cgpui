@@ -33,6 +33,11 @@ struct VulkanImageTextureUploadResources {
     VkImageLayout old_layout,
     VkImageLayout new_layout);
 
+// Allocate and fill a transfer buffer only. The caller supplies its own
+// copy region and lifetime; no image cache or retained asset is involved.
+Result<VulkanImageTextureStagingUpload> vulkan_stage_image_bytes(
+    VkPhysicalDevice physical_device, VkDevice device, std::span<const std::uint8_t> bytes);
+void vulkan_destroy_image_staging(VkDevice device, VulkanImageTextureStagingUpload& upload);
 Result<void> vulkan_stage_image_texture_uploads(
     VkPhysicalDevice physical_device,
     VkDevice device,

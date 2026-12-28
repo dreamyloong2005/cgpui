@@ -1,4 +1,5 @@
 #include "vulkan_internal.hpp"
+#include "vulkan_retirement_internal.hpp"
 
 namespace cgpui {
 
@@ -13,16 +14,28 @@ Result<void> VulkanRendererState::create_device_resources() {
   return create_sync_objects();
 }
 
-void VulkanRendererState::destroy_device_resources(bool wait_idle) {
-  if (device_ == VK_NULL_HANDLE) return;
-  // A confirmed lost device cannot complete more work. Do not wait/retry it.
-  if (wait_idle) (void)vkDeviceWaitIdle(device_);
+void VulkanRendererState::close_native_passes() {
+  native_.close();
+}
+
+VkResult VulkanRendererState::destroy_device_resources(bool wait_idle) {
+  if (device_ == VK_NULL_HANDLE) return VK_SUCCESS;
+  if (wait_idle) {
+    const auto error = vulkan_retirement_error(device_, vkDeviceWaitIdle);
+    if (error != VK_SUCCESS) return error;
+  }
   destroy_swapchain();
+  scenes_.release(device_);
+  filters_.release(device_);
+  meshes_.release(device_);
+  computes_.release(device_);
+  native_.release(device_);
   composition_.reset(); // Imported image/transfer buffers precede the pool/device.
   destroy_sync_objects();
   vulkan_destroy_rounded_rect_buffers(device_, solid_rect_buffers_);
   vulkan_destroy_rounded_rect_buffers(device_, rounded_rect_buffers_);
   vulkan_destroy_rounded_rect_buffers(device_, box_shadow_buffers_);
+  vulkan_destroy_rounded_rect_buffers(device_, custom_effects_.buffers);
   vulkan_destroy_backdrop_blur_resources(device_, backdrop_blur_resources_);
   vulkan_destroy_image_vertex_buffer(device_, image_vertex_buffer_);
   vulkan_destroy_text_vertex_buffer(device_, text_vertex_buffer_);
@@ -45,6 +58,7 @@ void VulkanRendererState::destroy_device_resources(bool wait_idle) {
   glyph_atlas_draw_bindings_.clear();
   backdrop_blur_plan_ = {};
   pending_frame_upload_bytes_ = {};
+  return VK_SUCCESS;
 }
 
 } // namespace cgpui

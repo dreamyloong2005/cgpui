@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "dates"
+version = "0.1.0"
+
+[targets.cgpui_dates]
+kind = "lib"
+
+[dependencies]
+cgpui.ui = { path = "../ui" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/dates/*.cpp"]

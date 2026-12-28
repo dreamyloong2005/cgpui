@@ -1,4 +1,5 @@
 #include "text_selection_paint_geometry.hpp"
+#include "cgpui/renderer/text/text_visual_lines.hpp"
 
 #include <algorithm>
 
@@ -9,99 +10,39 @@ float text_line_x_for_byte_offset(
     const TextMeasurement& measurement,
     const TextWrapLine& line,
     std::size_t byte_offset) {
-  const std::size_t offset =
-      std::clamp(byte_offset, line.byte_start, line.byte_end);
-  float x = line.origin.x;
-  if (!measurement.grapheme_columns.empty()) {
-    for (std::size_t index = line.column_start; index < line.column_end;
-         ++index) {
-      const TextGraphemeColumn& column = measurement.grapheme_columns[index];
-      if (offset <= column.byte_start) {
-        return x;
-      }
-      if (offset < column.byte_end) {
-        return x;
-      }
-      x += column.advance;
-    }
-    return x;
-  }
-
-  const TextShapeRun& run = measurement.shape_run;
-  const std::size_t glyph_end = std::min(line.glyph_end, run.glyphs.size());
-  for (std::size_t index = line.glyph_start; index < glyph_end; ++index) {
-    const TextGlyphRun& glyph = run.glyphs[index];
-    if (offset <= glyph.byte_offset) {
-      return x;
-    }
-    if (offset < glyph.byte_offset + glyph.byte_length) {
-      return x;
-    }
-    x += glyph.advance;
-  }
-  return x;
+  return line.origin.x + text_visual_caret_x(measurement, line.column_start, line.column_end, byte_offset);
 }
 
-TextWrapLayout text_selection_wrap_layout(
-    std::string_view text,
-    const FontDescriptor& font,
-    float font_size,
-    DpiScale scale,
-    float max_width,
-    TextMeasurement& measurement) {
-  measurement = measure_text(text, font, font_size, scale);
-  return wrap_text_measurement(measurement, max_width);
-}
-
-Rect text_line_rect_for_range(
-    Rect bounds,
-    const TextMeasurement& measurement,
-    const TextWrapLine& line,
-    std::size_t start,
-    std::size_t end) {
-  const float start_x = text_line_x_for_byte_offset(measurement, line, start);
-  const float end_x = text_line_x_for_byte_offset(measurement, line, end);
-  return Rect{
-      .origin =
-          {
-              .x = bounds.origin.x + start_x,
-              .y = bounds.origin.y + line.origin.y,
-          },
-      .size =
-          {
-              .width = std::max(0.0F, end_x - start_x),
-              .height = line.metrics.line_height,
-          },
-  };
+template<class Emit>
+void visit_selected_rects(Rect bounds, const TextMeasurement& measurement,
+                          const TextWrapLayout& layout, std::size_t start, std::size_t end, Emit emit) {
+  for (const auto& line : layout.lines) {
+    const auto a = std::max(start, line.byte_start);
+    const auto b = std::min(end, line.byte_end);
+    if (a >= b) continue;
+    // A single logical range may be disjoint on screen. Do not subtract
+    // two carets: the two boundary positions can even be identical.
+    for (auto range : text_visual_ranges(measurement, line.column_start, line.column_end, a, b)) {
+      const Rect rect{{bounds.origin.x + line.origin.x + range.x, bounds.origin.y + line.origin.y},
+                      {range.width, line.metrics.line_height}};
+      emit(rect, line, TextSelectionRange{a, b, false});
+    }
+  }
 }
 
 } // namespace
 
 std::vector<TextRangeLineRect> text_range_line_rects(
     Rect bounds,
-    std::string_view text,
-    const FontDescriptor& font,
-    float font_size,
-    DpiScale scale,
+    const TextMeasurement& measurement,
+    const TextWrapLayout& wrap_layout,
     std::size_t start,
     std::size_t end) {
-  TextMeasurement measurement;
-  const TextWrapLayout wrap_layout = text_selection_wrap_layout(
-      text, font, font_size, scale, bounds.size.width, measurement);
   std::vector<TextRangeLineRect> rects;
-  for (const TextWrapLine& line : wrap_layout.lines) {
-    const std::size_t line_start = std::max(start, line.byte_start);
-    const std::size_t line_end = std::min(end, line.byte_end);
-    if (line_start >= line_end) {
-      continue;
-    }
-    rects.push_back(TextRangeLineRect{
-        .rect = text_line_rect_for_range(
-            bounds, measurement, line, line_start, line_end),
-        .baseline = bounds.origin.y + line.origin.y + line.metrics.baseline,
-        .font_metrics = measurement.shape_run.font_metrics,
-    });
-  }
+  visit_selected_rects(bounds, measurement, wrap_layout, start, end,
+      [&](Rect rect, const TextWrapLine& line, TextSelectionRange) {
+        rects.push_back({rect, rect.origin.y + line.metrics.baseline, measurement.shape_run.font_metrics});
+      });
   return rects;
 }
 
@@ -118,26 +59,25 @@ void paint_text_selection_ranges(
     return;
   }
 
-  TextMeasurement measurement;
-  const TextWrapLayout wrap_layout = text_selection_wrap_layout(
-      text,
-      font,
-      font_size,
-      scale,
-      bounds.size.width,
-      measurement);
-  for (const TextWrapLine& line : wrap_layout.lines) {
-    const std::size_t start = std::max(selection.start, line.byte_start);
-    const std::size_t end = std::min(selection.end, line.byte_end);
-    if (start >= end) {
-      continue;
-    }
-    paint_list.fill_text_selection(
-        text_line_rect_for_range(bounds, measurement, line, start, end),
-        color,
-        TextSelectionRange{.start = start, .end = end, .collapsed = false},
-        font_size);
-  }
+  const auto measurement = measure_text(text, font, font_size, scale);
+  paint_text_selection_ranges(paint_list, bounds, color, measurement,
+                              wrap_text_measurement(measurement, bounds.size.width), selection);
+}
+
+void paint_text_selection_ranges(
+    PaintList& paint_list, Rect bounds, Color color, const TextMeasurement& measurement,
+    const TextWrapLayout& wrap_layout, TextSelectionRange selection) {
+  visit_selected_rects(bounds, measurement, wrap_layout, selection.start, selection.end,
+      [&](Rect rect, const TextWrapLine&, TextSelectionRange range) {
+        paint_list.fill_text_selection(rect, color, range, measurement.shape_run.font_size);
+      });
+}
+
+void paint_text_caret_geometry(
+    PaintList& list, Rect bounds, Color color, const TextMeasurement& measurement,
+    const TextWrapLayout& layout, std::size_t byte_offset) {
+  list.fill_text_caret(text_caret_rect(bounds.origin, measurement, layout, byte_offset),
+                       color, byte_offset, measurement.shape_run.font_size);
 }
 
 void paint_text_caret_geometry(
@@ -148,9 +88,10 @@ void paint_text_caret_geometry(
     const FontDescriptor& font,
     float font_size,
     DpiScale scale,
-    std::size_t byte_offset) {
+    std::size_t byte_offset,
+    std::optional<TextCaretAffinity> affinity) {
   paint_list.fill_text_caret(
-      text_caret_rect(bounds, text, font, font_size, scale, byte_offset),
+      text_caret_rect(bounds, text, font, font_size, scale, byte_offset, affinity),
       color,
       byte_offset,
       font_size);
@@ -162,15 +103,23 @@ Rect text_caret_rect(
     const FontDescriptor& font,
     float font_size,
     DpiScale scale,
-    std::size_t byte_offset) {
-  TextMeasurement measurement;
-  const TextWrapLayout wrap_layout = text_selection_wrap_layout(
-      text,
-      font,
-      font_size,
-      scale,
-      bounds.size.width,
-      measurement);
+    std::size_t byte_offset,
+    std::optional<TextCaretAffinity> affinity) {
+  const auto measurement = measure_text(text, font, font_size, scale);
+  return text_caret_rect(bounds.origin, measurement, wrap_text_measurement(measurement, bounds.size.width),
+                         byte_offset, affinity);
+}
+
+Rect text_caret_rect(Point origin, const TextMeasurement& measurement,
+                     const TextWrapLayout& wrap_layout, std::size_t byte_offset,
+                     std::optional<TextCaretAffinity> affinity) {
+  if (affinity) {
+    if (auto location = text_visual_location(measurement, wrap_layout.lines, {byte_offset, *affinity})) {
+      location->caret.origin.x += origin.x;
+      location->caret.origin.y += origin.y;
+      return location->caret;
+    }
+  }
   const TextWrapLine* caret_line = wrap_layout.lines.empty()
       ? nullptr
       : &wrap_layout.lines.back();
@@ -186,10 +135,10 @@ Rect text_caret_rect(
       : text_line_x_for_byte_offset(measurement, *caret_line, byte_offset);
   const float y = caret_line == nullptr ? 0.0F : caret_line->origin.y;
   const float height = caret_line == nullptr
-      ? font_size
+      ? measurement.shape_run.font_size
       : caret_line->metrics.line_height;
   return Rect{
-      .origin = {.x = bounds.origin.x + x, .y = bounds.origin.y + y},
+      .origin = {.x = origin.x + x, .y = origin.y + y},
       .size = {.width = 1.0F, .height = height},
   };
 }

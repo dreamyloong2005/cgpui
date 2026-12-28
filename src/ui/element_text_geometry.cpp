@@ -30,7 +30,7 @@ std::optional<Rect> TextElement::caret_rect(DpiScale scale) const {
       effective_style_.font,
       effective_style_.font_size,
       scale,
-      model_->cursor());
+      model_->cursor(), model_->caret_affinity());
 }
 
 std::optional<Rect> TextElement::composition_start_rect(

@@ -1,0 +1,18 @@
+# Optional S2 producer and shader pack, not a dependency of the UI or device.
+[package]
+namespace = "cgpui"
+name = "image-filter"
+version = "0.1.0"
+
+[targets.cgpui_image_filter]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/filter/*.cpp"]
+
+[build-dependencies]
+cgpui.build-support = { path = "../../tools/mcpp" }

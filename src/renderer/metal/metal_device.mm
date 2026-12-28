@@ -8,12 +8,22 @@ class MetalRenderer final : public Renderer {
   explicit MetalRenderer(std::shared_ptr<MetalRendererState> state)
       : state_(std::move(state)) {}
 
+  ~MetalRenderer() override { metal_close_native_passes(state_->native); }
+
   Result<void> resize(Size framebuffer_size, DpiScale scale) override {
     return state_->resize(framebuffer_size, scale);
   }
 
   Result<std::unique_ptr<RenderFrame>> begin_frame() override {
     return make_metal_frame(state_);
+  }
+
+  RendererBackendInfo backend_info() const override {
+    const char* name = state_->device.name.UTF8String;
+    return RendererBackendInfo{
+        .backend = RendererBackend::metal,
+        .adapter_name = name != nullptr ? name : "",
+        .device_generation = 1};
   }
 
   const RendererFrameDiagnosticSnapshot*
@@ -27,6 +37,14 @@ class MetalRenderer final : public Renderer {
 
   RendererEffectSupport backdrop_blur_support() const override {
     return RendererEffectSupport{.supported = true};
+  }
+  RendererEffectSupport effect_support() const override {
+    return RendererEffectSupport{.supported = true};
+  }
+  Result<void> prepare_effect(const EffectHandle& program) override {
+    auto pipeline = metal_effect_pipeline(*state_, program);
+    if (!pipeline) return std::unexpected(pipeline.error());
+    return {};
   }
   bool popup_windows_supported() const override {
     return true;

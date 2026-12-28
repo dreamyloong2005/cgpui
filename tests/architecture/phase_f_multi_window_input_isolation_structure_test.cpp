@@ -65,5 +65,10 @@ int main() {
       line_count(records) > 145 || line_count(behavior) > 210) return 7;
   if (!contains(manifests, "\"window_runtime_multi_window_input_test.cpp\"") ||
       !contains(manifests, "\"phase_f_multi_window_input_isolation_structure_test.cpp\"")) return 8;
+  for (const auto* path : {"src/ui/runtime_run.cpp", "src/ui/runtime_window_activation.cpp"}) {
+    const auto startup = read_source(path);
+    if (!contains(startup, "lifecycle_state().focused") ||
+        contains(startup, "GetFocus(") || contains(startup, "WindowFocused{")) return 9;
+  }
   return 0;
 }

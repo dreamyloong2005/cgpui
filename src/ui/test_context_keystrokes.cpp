@@ -19,7 +19,12 @@ KeyboardKey key_from_chord(const KeyBindingChord& chord) {
 } // namespace
 
 void TestContextCapability::dispatch_keystroke(KeyboardKey key) const {
-  context_->runtime.handle_event(PlatformEvent{key});
+  const auto id = runtime_id();
+  if (id == context_->runtime.root_window_runtime_id()) {
+    context_->runtime.handle_event(key);
+  } else {
+    context_->runtime.handle_native_additional_window_event(id, key);
+  }
 }
 
 bool TestContextCapability::simulate_keystrokes(

@@ -1,10 +1,12 @@
 #include "vulkan_internal.hpp"
+#include "vulkan_create_child_internal.hpp"
+#include "vulkan_ui_color_dependency_internal.hpp"
 
 namespace cgpui {
 
 Result<void> VulkanRendererState::create_swapchain_render_pass(
-    VulkanSwapchainResources& resources) {
-  const VkAttachmentDescription color_attachment{
+    VulkanSwapchainResources& resources, bool partial_redraw) {
+  VkAttachmentDescription color_attachment{
       .format = resources.format,
       .samples = VK_SAMPLE_COUNT_1_BIT,
       .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
@@ -23,14 +25,6 @@ Result<void> VulkanRendererState::create_swapchain_render_pass(
       .colorAttachmentCount = 1,
       .pColorAttachments = &color_attachment_reference,
   };
-  const VkSubpassDependency dependency{
-      .srcSubpass = VK_SUBPASS_EXTERNAL,
-      .dstSubpass = 0,
-      .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .srcAccessMask = 0,
-      .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  };
   const VkRenderPassCreateInfo render_pass_info{
       .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
       .attachmentCount = 1,
@@ -38,16 +32,17 @@ Result<void> VulkanRendererState::create_swapchain_render_pass(
       .subpassCount = 1,
       .pSubpasses = &subpass,
       .dependencyCount = 1,
-      .pDependencies = &dependency,
+      .pDependencies = &vulkan_ui_color_dependency,
   };
-  if (auto result = require_vk_success(
-          vkCreateRenderPass(
-              device_, &render_pass_info, nullptr, &resources.render_pass),
-          "vkCreateRenderPass failed");
-      !result) {
-    return std::unexpected(result.error());
-  }
-  return {};
+  auto result = vulkan_create_child(device_, vkCreateRenderPass, render_pass_info,
+                                    resources.render_pass, "vkCreateRenderPass failed");
+  if (!result || !partial_redraw) return result;
+
+  // CLEAR applies only inside renderArea. Keep the rest of this reacquired
+  // image intact; changing the initial layout preserves pass compatibility.
+  color_attachment.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+  return vulkan_create_child(device_, vkCreateRenderPass, render_pass_info,
+                             resources.damage_pass, "vkCreateRenderPass failed for partial redraw");
 }
 
 Result<void> VulkanRendererState::create_swapchain_framebuffers(

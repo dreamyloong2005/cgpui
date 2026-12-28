@@ -1,10 +1,12 @@
 #include "cgpui/renderer/renderer.hpp"
+#include "vulkan_frame_batches_internal.hpp"
 #include "vulkan_frame_diagnostic_snapshot_internal.hpp"
 
 #include <array>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -77,7 +79,7 @@ int test_builds_live_resource_accounting() {
   const std::vector batches = command_batches();
   const cgpui::VulkanFrameDiagnosticResources resources =
       cgpui::vulkan_build_frame_diagnostic_resources(
-          draw_order,
+          {64, 64}, draw_order,
           solid_draws,
           rounded_draws,
           text_bindings,
@@ -94,6 +96,27 @@ int test_builds_live_resource_accounting() {
                  resources.dropped_resources.counts.text_caret_count == 1
              ? 0
              : 10;
+}
+
+int test_effect_batch_boundaries() {
+  using namespace cgpui;
+  using Kind = RendererPrimitiveKind;
+  const std::array<VulkanFrameDrawOrderEntry, 4> order{{
+      {Kind::solid_rect, 0}, {Kind::effect, 0}, {Kind::effect, 1}, {Kind::solid_rect, 1}}};
+  const std::array<SolidRect, 2> rects{};
+  const std::array<EffectDraw, 2> draws{};
+  const auto batches = vulkan_build_frame_batches(order, {.rects = rects, .effects = draws});
+  if (batches.size() != order.size()) return 11;
+  for (std::size_t i = 0; i < order.size(); ++i)
+    if (batches[i].key.primitive_kind != order[i].primitive_kind ||
+        batches[i].command_indices != std::vector{order[i].command_index}) return 13;
+  const std::array<VulkanRoundedRectDrawRange, 2> solids{{{.source_index = 0}, {.source_index = 1}}};
+  // The first effect was fully clipped. Count the second exactly once.
+  const std::array effects{VulkanRoundedRectDrawRange{.source_index = 1}};
+  const auto resources = vulkan_build_frame_diagnostic_resources(
+      {64, 64}, order, solids, {}, {}, {}, batches, {}, {}, effects);
+  return resources.planned_draws.effect_count == 2 && resources.submitted_draws.effect_count == 1 &&
+      resources.submitted_command_count == 3 && resources.submitted_batch_count == 3 ? 0 : 12;
 }
 
 int test_builds_frame_snapshot() {
@@ -116,7 +139,7 @@ int test_builds_frame_snapshot() {
   };
   const cgpui::VulkanFrameDiagnosticResources resources =
       cgpui::vulkan_build_frame_diagnostic_resources(
-          draw_order, solid_draws, {}, {}, {}, batches);
+          {64, 64}, draw_order, solid_draws, {}, {}, {}, batches);
   const cgpui::RendererFrameDiagnosticSnapshot snapshot =
       cgpui::vulkan_build_frame_diagnostic_snapshot(
           draw_order.size(),
@@ -139,6 +162,26 @@ int test_builds_frame_snapshot() {
                  snapshot.dropped_resources.resources.size() == 1
              ? 0
              : 20;
+}
+
+int test_dirty_glyph_and_image_bytes() {
+  using namespace cgpui;
+  const RendererUploadByteCounts images{.image_byte_count = 5, .total_byte_count = 5};
+  const auto reused = vulkan_merge_upload_byte_counts({}, images);
+  if (reused.glyph_atlas_byte_count || reused.total_byte_count != 5 || reused.saturated) return 21;
+  std::array commands{
+      GlyphAtlasProductionUploadCommand{.byte_offset = 40, .byte_size = 3},
+      GlyphAtlasProductionUploadCommand{.page_index = 1, .byte_size = 7}};
+  const auto added = vulkan_merge_upload_byte_counts(commands, images);
+  if (added.glyph_atlas_byte_count != 10 || added.image_byte_count != 5 ||
+      added.total_byte_count != 15 || added.saturated) return 22;
+  constexpr auto max_bytes = std::numeric_limits<std::size_t>::max();
+  commands[1].byte_size = max_bytes;
+  const auto saturated = vulkan_merge_upload_byte_counts(commands, {});
+  if (!saturated.saturated || saturated.glyph_atlas_byte_count != max_bytes) return 23;
+  commands[1].byte_size = max_bytes - 3;
+  const auto sum = vulkan_merge_upload_byte_counts(commands, images);
+  return sum.saturated && sum.total_byte_count == max_bytes ? 0 : 24;
 }
 
 int test_default_renderer_has_no_snapshot() {
@@ -174,6 +217,10 @@ int test_structure() {
 } // namespace
 
 int main() {
+  if (const int result = test_effect_batch_boundaries(); result != 0) return result;
+  if (const int result = test_dirty_glyph_and_image_bytes(); result != 0) {
+    return result;
+  }
   if (const int result = test_builds_live_resource_accounting(); result != 0) {
     return result;
   }

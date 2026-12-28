@@ -35,9 +35,13 @@ int main() {
         "nested desired extents, cancellation and illegal admission must stay explicit");
     for (const auto* file : {"src/ui/runtime_renderer_resize_results.cpp", "src/ui/runtime_event_windows.cpp"})
       require(has(read(file), "surface_resizes_.request("), "root and child must share the resize owner");
+    require(has(read("src/ui/runtime_surface_extent_internal.hpp"), "runtime_surface_suspended(") &&
+        before(owner, "runtime_surface_suspended(size, scale)", "renderer.resize(size, scale)"),
+        "empty extents must suspend in the resize owner, not a backend");
     for (const auto* file : {"src/ui/runtime_renderer_frame_results.cpp", "src/ui/runtime_window_frame_results.cpp"})
-      require(before(read(file), "surface_resizes_.retry(", "render_view("),
-          "pending resize must complete before any new frame render");
+      require(before(read(file), "runtime_surface_suspended(", "surface_resizes_.retry(") &&
+          before(read(file), "surface_resizes_.retry(", "render_view("),
+          "suspended frames must not retry and pending resize must complete before render");
     const auto readiness = read("src/ui/runtime_frame_readiness.cpp");
     require(has(readiness, "ErrorCode::renderer_recovery_pending") &&
         has(readiness, "surface_resizes_.clear_all()"),
@@ -51,7 +55,7 @@ int main() {
         has(read("include/cgpui/renderer/renderer_frame.hpp"), "requested size/scale is not yet applied"),
         "unfinished recovery must have a distinct neutral public contract");
     const auto manifest = read("tests/ui/mcpp.toml");
-    for (const auto* test : {"runtime_surface_resizes_test.cpp",
+    for (const auto* test : {"runtime_surface_resizes_test.cpp", "window_runtime_suspended_resize_test.cpp",
         "window_runtime_recovery_pending_frame_test.cpp", "window_runtime_recovery_pending_resize_test.cpp",
         "window_runtime_recovery_pending_lifetime_test.cpp"})
       require(has(manifest, test), "resize/recovery behavior test must be discovered");

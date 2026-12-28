@@ -1,0 +1,52 @@
+[package]
+namespace = "cgpui"
+name = "tests-dock"
+version = "0.1.0"
+
+[dependencies]
+cgpui.dock = { path = "../../packages/dock" }
+cgpui.app = { path = "../../packages/app" }
+cgpui.example-dock = { path = "../../examples/dock" }
+
+[build]
+sources = ["restore_probe.cpp", "system_probe.cpp", "system_drag.cpp",
+           "placement_probe.cpp", "placement_sequence.cpp",
+           "manual_snapshot.cpp", "manual_log.cpp", "drop_desktop.cpp", "native_progress.cpp"]
+
+[target.'cfg(os = "windows")'.build]
+sources = ["system_win32.cpp", "placement_win32.cpp", "../support/native_probe_loop.cpp",
+           "../support/win32_desktop_test_support.cpp"]
+
+[target.'cfg(os = "linux")'.build]
+sources = ["system_x11.cpp", "placement_x11.cpp", "../support/native_probe_loop.cpp"]
+
+[target.'cfg(os = "macos")'.build]
+sources = ["system_macos.mm", "placement_macos.mm", "../support/native_probe_loop_macos.mm"]
+
+[targets.cgpui_dock_probe_support]
+kind = "lib"
+
+[targets.lab_dock_probe]
+kind = "bin"
+main = "native.cpp"
+
+# Opt-in: native focus and message routing, never part of unattended discovery.
+[targets.lab_dock_system]
+kind = "bin"
+main = "system_main.cpp"
+
+# Interactive observation is not an automated physical-device verdict.
+[targets.lab_dock_manual]
+kind = "bin"
+main = "manual_main.cpp"
+
+# Changes the state of its own floating window on a visible desktop.
+[targets.lab_dock_placement]
+kind = "bin"
+main = "placement_main.cpp"
+
+[test]
+discover = ["model_test.cpp", "persistence_test.cpp", "host_test.cpp", "workspace_test.cpp",
+            "display_test.cpp", "recovery_test.cpp", "deferred_placement_test.cpp", "manual_test.cpp",
+            "native_progress_test.cpp", "x11_window_state_test.cpp", "placement_sequence_test.cpp",
+            "probe_loop_test.cpp"]

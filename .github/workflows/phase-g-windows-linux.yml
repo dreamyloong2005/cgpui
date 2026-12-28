@@ -5,8 +5,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: { contents: read }
 
 jobs:
   windows-debug:
@@ -16,18 +15,19 @@ jobs:
       - name: Test SDK installed-header closure and Windows driver fixtures
         shell: pwsh
         run: |
-          python -B tests/ci/sdk_package_headers_test.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -B tests/ci/dx12_package_graph_test.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tests/ci/sdk_package_headers_test.py || exit $LASTEXITCODE
+          python -B tests/ci/dx12_package_graph_test.py || exit $LASTEXITCODE
+          python -B tests/ci/resource_manifest_test.py || exit $LASTEXITCODE
+          python -B -m unittest discover -s tests/ci -p "media_*_loopback_test.py" -v || exit $LASTEXITCODE
+          python -B -m unittest discover -s tests/ci -p "studio_*_test.py" -v || exit $LASTEXITCODE
+          python -B -m unittest discover -s tests/ci -p "*_fixture_test.py" -v || exit $LASTEXITCODE
           foreach ($hostName in @('pwsh', 'powershell.exe')) {
             $env:CGPUI_DRIVER_TEST_POWERSHELL = (Get-Command $hostName -CommandType Application -ErrorAction Stop).Source
             python -B -m unittest discover -s tests/ci -p "windows_test_driver*test.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: windows
+        with: { platform: windows }
       - name: Build and package Windows Debug
         shell: pwsh
         run: ./scripts/ci/windows-debug.ps1
@@ -46,11 +46,14 @@ jobs:
         run: |
           python3 -B tests/ci/sdk_package_headers_test.py
           python3 -B tests/ci/dx12_package_graph_test.py
+          python3 -B tests/ci/resource_manifest_test.py
+          python3 -B -m unittest discover -s tests/ci -p "media_*_loopback_test.py" -v
+          python3 -B -m unittest discover -s tests/ci -p "studio_*_test.py" -v
+          python3 -B -m unittest discover -s tests/ci -p "*_fixture_test.py" -v
       - name: Test CI error annotations
         run: bash ./tests/ci/run_with_github_annotation_test.sh
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: linux
+        with: { platform: linux }
       - name: Verify GCC for the Linux build program and target
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-gcc-probe.log" -- python3 ./tests/ci/linux_gcc_toolchain_test.py
       - name: Build and package Linux Debug
@@ -67,8 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: windows
+        with: { platform: windows }
       - name: Build and package Windows Release
         shell: pwsh
         run: ./scripts/ci/windows-release.ps1
@@ -78,14 +80,13 @@ jobs:
           name: cgpui-windows-release
           path: build/phase-g-ci/windows-release/package
           if-no-files-found: error
-
+      - uses: ./.github/actions/component-lab-size
   linux-release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: linux
+        with: { platform: linux }
       - name: Build and package Linux Release
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-release.log" -- bash ./scripts/ci/linux-release.sh
       - name: Upload Linux Release package
@@ -102,34 +103,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: windows
+        with: { platform: windows }
       - name: Enable software Vulkan for the hosted Win32 smoke tests
         shell: bash
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/windows-vulkan.log" -- pwsh -NoProfile -File ./scripts/ci/windows-software-vulkan.ps1
       - name: Build and run Windows examples and smoke tests
         shell: bash
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/windows-smoke.log" -- pwsh -NoProfile -File ./scripts/ci/windows-example-smoke.ps1
+      - name: Check indexed video and audio over private WinHTTP loopback
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: python -B scripts/ci/media_range_smoke.py --profile dev --loopback --audit-imports --mjpeg --images
 
   linux-examples-smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: linux
-      - name: Install the headless Wayland smoke environment
-        run: sudo apt-get install -y mesa-vulkan-drivers weston fonts-dejavu-core fonts-wqy-zenhei
+        with: { platform: linux }
+      - run: sudo apt-get install -y mesa-vulkan-drivers weston fonts-dejavu-core fonts-wqy-zenhei libsndfile1-dev libpulse-dev flac pulseaudio pulseaudio-utils
       - name: Build and run Linux examples and smoke tests
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-example-smoke.log" -- bash ./scripts/ci/linux-example-smoke.sh
+      - run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-media.log" -- python3 -B scripts/ci/media_offline.py
+      - name: Check indexed video and audio over private Linux curl loopback
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 -B scripts/ci/media_range_smoke.py --profile dev-lines --loopback --audit-imports --mjpeg --images
+      - run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-route.log" -- python3 -B scripts/ci/media_routing.py
 
   windows-architecture-header:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: windows
+        with: { platform: windows }
       - name: Build and run Windows architecture and header tests
         shell: pwsh
         run: ./scripts/ci/windows-architecture-header.ps1
@@ -139,7 +145,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-phase-g-dependencies
-        with:
-          platform: linux
+        with: { platform: linux }
       - name: Build and run Linux architecture and header tests
         run: bash ./scripts/ci/run-with-github-annotation.sh "$RUNNER_TEMP/linux-architecture-header.log" -- bash ./scripts/ci/linux-architecture-header.sh

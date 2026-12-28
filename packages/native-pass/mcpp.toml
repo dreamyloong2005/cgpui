@@ -1,0 +1,14 @@
+[package]
+namespace = "cgpui"
+name = "native-pass"
+version = "0.1.0"
+
+[targets.cgpui_native_pass]
+kind = "lib"
+
+[dependencies]
+cgpui.renderer = { path = "../renderer" }
+
+[build]
+include_dirs = ["../../include"]
+sources = ["../../src/renderer/native/*.cpp"]
